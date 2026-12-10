@@ -581,10 +581,10 @@ function suggestions(){
 }
 const qid=x=>`${x.c.id}|${x.mi}|${x.gi}`;
 function vCourts(){
-  const {F,busy,onCourt}=courtState(); const sug=suggestions(); const comps=hallComps(); const multi=comps.length>1;
+  const {F,busy,onCourt,free}=courtState(); const sug=suggestions(); const comps=hallComps(); const multi=comps.length>1;
   const wk=x=> multi?`<span class="pill" style="background:#eef0ef;color:#333">${esc(x.c.meta.wk||"Wettkampf")}</span> `:"";
   let h=`<div class="card"><div class="row"><h2 style="margin:0">Spielfelder</h2><span class="sp"></span><button class="btn pri" id="bScan2">📷 Ergebnisse scannen</button></div>
-  <p class="small muted">Freie Felder bekommen automatisch einen Vorschlag. Vorgeschlagen werden nur Spiele, deren Spieler gerade frei sind – Spieler mit vielen noch offenen Spielen kommen zuerst dran, damit das Turnier zügig durchläuft.</p>
+  <p class="small muted">Freie Felder bekommen automatisch einen Vorschlag. Vorgeschlagen werden nur Spiele, deren Spieler gerade frei sind – Spieler mit vielen noch offenen Spielen kommen zuerst dran, damit das Turnier zügig durchläuft. <b>▶ Spiel starten</b> setzt das Spiel aufs Feld (die Spieler bekommen ihren Laufzettel); <b>📱 QR</b> nur, wenn ein iPad den Code am Bildschirm scannen soll.</p>
   ${multi?`<p class="note info">Gemeinsame Halle: ${comps.map(c=>`<b>${esc(c.meta.wk||"Wettkampf")}</b>`).join(" + ")} teilen sich ${F} Felder (gleicher Tag und Ort).</p>`:""}<div class="courts">`;
   for(let k=1;k<=F;k++){ const list=onCourt[k]||[];
     h+=`<div class="court ${list.length?"busy":""}"><div class="cn">FELD ${k} · ${list.length?"belegt":"frei"}</div>`;
@@ -592,21 +592,22 @@ function vCourts(){
       if(c){ h+=`<div class="small muted">Vorschlag:</div><div>${wk(c)}<span class="pill">${shortRound(c.m)}</span> <span class="pill">${GAMES[c.gi].s}</span></div>
         <div class="who" style="color:var(--a)">${esc(gamePlayers(c.m,c.g,"a",c.c)||tName(c.m.a,c.c))}</div><div class="small muted">gegen</div><div class="who" style="color:var(--b)">${esc(gamePlayers(c.m,c.g,"b",c.c)||tName(c.m.b,c.c))}</div>
         ${c.full?"":`<div class="note">Aufstellung fehlt noch</div>`}
-        <div class="row"><button class="btn sm pri" data-qr="${qid(c)}|${k}">📱 QR zeigen &amp; starten</button></div>`; }
+        <div class="row"><button class="btn sm pri" data-start="${qid(c)}|${k}">▶ Spiel starten</button><button class="btn sm" data-qr="${qid(c)}|${k}">📱 QR</button></div>`; }
       else h+=`<div class="muted small">Kein Spiel frei – alle wartenden Spieler stehen gerade auf einem Feld.</div>`;
     }
     list.forEach(x=>{ const cur=x.g.s.map(s=>s.join(":")).filter(v=>v!==":").join("  ");
       h+=`<div>${wk(x)}<span class="pill">${GAMES[x.gi].s}</span> <span class="small muted">${LET[x.m.a]}–${LET[x.m.b]}</span></div>
       <div class="who" style="color:var(--a)">${esc(gamePlayers(x.m,x.g,"a",x.c))}</div><div class="small muted">gegen</div><div class="who" style="color:var(--b)">${esc(gamePlayers(x.m,x.g,"b",x.c))}</div>
       <div class="small">${cur?`Sätze: <b>${esc(cur)}</b>`:"läuft – Ergebnis kommt per QR"}</div>
-      <div class="row"><button class="btn sm" data-qr="${qid(x)}">📱 QR erneut</button><button class="btn sm" data-goto="${x.c.id}|${x.mi}">Spielbogen</button><button class="btn sm ghost" data-unlive="${qid(x)}">Feld freigeben</button></div>`; });
+      <div class="row"><button class="btn sm" data-qr="${qid(x)}">📱 QR</button><button class="btn sm" data-goto="${x.c.id}|${x.mi}">Spielbogen</button><button class="btn sm ghost" data-unlive="${qid(x)}">Feld freigeben</button></div>`; });
     h+=`</div>`; }
   h+=`</div></div><div class="card queue"><h2>Wartende Spiele <span class="small muted">(in Vorschlags-Reihenfolge)</span></h2><p class="small muted">Ausgegraut = mindestens ein Spieler steht gerade auf einem Feld.</p>`;
   const cand=candidates();
   cand.forEach(x=>{ const blocked=pKeys(x).some(p=>busy.has(p));
     h+=`<div class="qi ${blocked?"blocked":""}">${wk(x)}<span class="pill">${shortRound(x.m)}</span><span class="pill">${GAMES[x.gi].s}</span>
       <div class="tx"><b>${esc(tName(x.m.a,x.c))}</b> – <b>${esc(tName(x.m.b,x.c))}</b><br><span class="small">${esc(gamePlayers(x.m,x.g,"a",x.c)||"Aufstellung fehlt")} · gegen · ${esc(gamePlayers(x.m,x.g,"b",x.c)||"Aufstellung fehlt")}</span></div>
-      <button class="btn sm pri" data-qr="${qid(x)}">📱 QR</button></div>`; });
+      ${free.length?`<select data-startsel="${qid(x)}" title="Spiel auf einem freien Feld starten"><option value="">▶ Starten auf …</option>${free.map(k=>`<option value="${k}">Feld ${k}</option>`).join("")}</select>`:""}
+      <button class="btn sm" data-qr="${qid(x)}">📱 QR</button></div>`; });
   if(!cand.length) h+=`<p class="muted">Keine offenen Spiele.</p>`;
   return h+`</div>`;
 }
@@ -666,6 +667,7 @@ document.addEventListener("click", e=>{
   if(t.dataset.count) { const [mi,gi]=t.dataset.count.split(":").map(Number); return openCounter(mi,gi); }
   if(t.dataset.live) { const [mi,gi]=t.dataset.live.split(":").map(Number); const g=C.matches[mi].games[gi];
     if(!g.court){ toast("Bitte zuerst ein Feld wählen."); return; } g.st="live"; save(); render(); toast(`${GAMES[gi].s} läuft auf Feld ${g.court}`); return; }
+  if(t.dataset.start){ const r=parseRef(t.dataset.start); if(r.c) startGame(r.c,r.mi,r.gi,r.k); return; }
   if(t.dataset.unlive){ const r=parseRef(t.dataset.unlive); if(r.c){ r.c.matches[r.mi].games[r.gi].st=""; save(); render(); } return; }
   if(t.dataset.clear!=null){ if(!confirm("Sätze dieses Spiels löschen?")) return; const g=C.matches[view.match].games[+t.dataset.clear]; g.s=[["",""],["",""],["",""]]; if(g.st==="done") g.st=""; save(); render(); return; }
   if(t.dataset.prt){ const mi=view.match; if(t.dataset.prt==="end") return doPrint(prEnd(),`Endergebnis Badminton ${C.meta.wk} ${C.meta.ebene}`);
@@ -701,6 +703,7 @@ document.addEventListener("change", e=>{
   if(t.dataset.ps){ const m=C.matches[view.match], g=m.games[+t.dataset.gi]; (t.dataset.ps==="a"?g.pa:g.pb)[+t.dataset.slot]=t.value; save();
     const y=scrollY; render(); scrollTo(0,y); return; }
   if(t.dataset.court!=null){ const g=C.matches[view.match].games[+t.dataset.court]; g.court=t.value; if(!t.value && g.st==="live") g.st=""; save(); const y=scrollY; render(); scrollTo(0,y); return; }
+  if(t.dataset.startsel){ if(!t.value) return; const r=parseRef(t.dataset.startsel); if(r.c) startGame(r.c,r.mi,r.gi,+t.value); return; }
   if(t.dataset.sendc){ const [mi,gi]=t.dataset.sendc.split(":").map(Number); const g=C.matches[mi].games[gi]; g.court=t.value; g.st="live"; save(); render(); toast(`${GAMES[gi].s} → Feld ${t.value}`); return; }
 });
 
@@ -889,6 +892,15 @@ function fromExcel(S){
   return c;
 }
 
+/* Spiel auf ein Feld setzen (ohne QR-Fenster) */
+function startGame(c,mi,gi,k){
+  const m=c.matches[mi], g=m.games[gi]; const st=courtState(g);
+  if((st.onCourt[k]||[]).length){ toast(`Feld ${k} ist belegt`); render(); return; }
+  const clash=pKeys({c,m,mi,g,gi}).filter(p=>st.busy.has(p));
+  if(clash.length && !confirm(`${clash.map(x=>pName(+x.split(":")[1],x.split(":")[2],c)).join(", ")} ${clash.length>1?"stehen":"steht"} gerade noch auf einem anderen Feld. Trotzdem starten?`)){ render(); return; }
+  g.court=String(k); if(!gameRes(g).done) g.st="live"; save(); render();
+  toast(`${GAMES[gi].s} ${tName(m.a,c)} – ${tName(m.b,c)} läuft auf Feld ${k}`);
+}
 /* ================== QR: Laufzettel -> iPad, Ergebnis -> Zentrale ================== */
 function compKey(c){ return (c||C).id.replace(/[^a-z0-9]/gi,"").slice(0,6); }
 function zBase(){ if(DB.zbase) return DB.zbase; if(/^https?:/.test(location.protocol)) return new URL("zaehler.html",location.href).href.split("#")[0]; return ""; }
