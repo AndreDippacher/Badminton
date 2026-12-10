@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Meldebogen Badminton</title>
+<style>
+:root{--bg:#f4f6f9;--panel:#fff;--ink:#1f2733;--muted:#5f6b7a;--line:#dfe4eb;--accent:#0b6e4f;--accent-soft:#e6f3ee;--err:#b42318;--err-soft:#fdecea;--warn:#9a5b00;--warn-soft:#fff4e0}
+*{box-sizing:border-box}html,body{margin:0}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;background:var(--bg);color:var(--ink);font-size:15px;line-height:1.45}
+.kopf{background:var(--accent);color:#fff;padding:22px 20px 20px}
+.kopf-in,.haupt{max-width:1000px;margin:0 auto}
+.marke{font-size:13px;letter-spacing:.06em;text-transform:uppercase;opacity:.85}
+.kopf h1{margin:4px 0 2px;font-size:26px;line-height:1.2}
+.kopf .meta{margin:0;opacity:.9}
+.haupt{padding:18px 16px 60px}
+.karte{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px 20px;margin-bottom:16px}
+.karte h2{display:flex;align-items:center;gap:10px;margin:0 0 12px;font-size:19px}
+.nr{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--accent);color:#fff;font-size:15px;flex:none}
+.info{display:flex;flex-wrap:wrap;gap:6px 28px;background:var(--accent-soft);border-radius:10px;padding:12px 16px;margin-bottom:16px}
+.raster{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.feld label{display:block;font-size:13px;font-weight:600;color:var(--muted);margin-bottom:4px}
+.feld input{width:100%;padding:9px 10px;border:1px solid var(--line);border-radius:8px;font:inherit}
+.feld input:focus,.tab input:focus{outline:2px solid var(--accent);outline-offset:0;border-color:var(--accent)}
+.btn{display:inline-flex;align-items:center;gap:6px;cursor:pointer;border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:9px;padding:9px 14px;font:inherit;font-weight:600}
+.btn:hover{background:var(--bg)}
+.btn.haupt-btn{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.klein{padding:6px 11px;font-size:13.5px}
+.btn.gefahr{color:var(--err);border-color:#f1c3be}
+.knoepfe{display:flex;flex-wrap:wrap;gap:10px;margin:10px 0}
+.team{border:1px solid var(--line);border-radius:10px;padding:14px;margin-top:14px;background:#fcfdfe}
+.team-kopf{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 14px;margin-bottom:8px}
+.team-kopf h3{margin:0;font-size:17px}
+.team-kopf .regeln{color:var(--muted);font-size:13.5px;flex:1}
+.tab-wrap{overflow-x:auto}
+.tab{border-collapse:collapse;width:100%;min-width:560px;font-size:14px}
+.tab th,.tab td{border:1px solid var(--line);padding:4px 5px;text-align:center;vertical-align:middle}
+.tab th{background:var(--bg);font-size:12.5px;font-weight:600}
+.tab td.pz{font-weight:700;width:96px;white-space:nowrap;color:var(--muted)}
+.tab tr.ers td.pz{font-weight:600}
+.tab tr.grp td{background:var(--bg);font-weight:700;text-align:left;font-size:13px}
+.tab input{width:100%;min-width:0;padding:6px;border:1px solid transparent;border-radius:6px;font:inherit;background:transparent}
+.tab input:hover{border-color:var(--line)}
+.tab td.jg{width:90px}
+.tab .fehler{background:var(--err-soft)!important}
+.probleme{margin:10px 0 0;padding:0;list-style:none}
+.probleme li{padding:6px 10px;border-radius:8px;margin-top:4px;font-size:14px}
+.probleme li.f{background:var(--err-soft);color:var(--err)}
+.probleme li.w{background:var(--warn-soft);color:var(--warn)}
+.probleme li.ok{background:var(--accent-soft);color:var(--accent)}
+.schritte{margin:8px 0 0 0;padding-left:22px}
+.schritte li{margin:4px 0}
+.klein-text{color:var(--muted);font-size:13.5px}
+.meldung{padding:10px 14px;border-radius:8px;margin:8px 0;background:var(--accent-soft);color:var(--accent);font-weight:600}
+.meldung.w{background:var(--warn-soft);color:var(--warn)}
+.leer{color:var(--muted);padding:6px 0}
+.team .bt{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin-bottom:10px}
+@media (max-width:640px){.kopf h1{font-size:21px}.karte{padding:14px}}
+@media print{
+  body{background:#fff;font-size:11px}.kopf{background:#fff;color:#000;padding:0 0 8px;border-bottom:2px solid #000}
+  .karte{border:none;padding:0;margin:0 0 10px}.knoepfe,.nicht-drucken{display:none!important}
+  .tab{min-width:0;font-size:10.5px}.tab input{border:none;padding:1px}.team{border:none;padding:0;page-break-inside:avoid}
+  @page{size:A4;margin:12mm}
+}
+</style></head>
+<body><div id="app"><p style="padding:24px">Der Meldebogen wird geladen … Falls nichts passiert: bitte die Datei in einem aktuellen Browser öffnen (Chrome, Edge, Firefox oder Safari).</p></div>
+<script>(function meldebogen(CFG){
+  "use strict";
+  var app=document.getElementById("app");
+  if(!CFG){ app.innerHTML='<p style="padding:24px">Das ist die leere Vorlage. Der fertige Meldebogen wird in der Badminton-Auswertung unter „Mannschaften → Meldebogen erstellen“ erzeugt.</p>'; return; }
+  var SPEICHER="meldebogen_badminton_"+CFG.id;
+  var esc=function(s){ return String(s==null?"":s).replace(/[&<>"]/g,function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]; }); };
+  var datumDe=function(iso){ var m=/^(\d{4})-(\d{2})-(\d{2})/.exec(iso||""); return m?m[3]+"."+m[2]+"."+m[1]:(iso||""); };
+  var PL=[["J1","1. Junge"],["J2","2. Junge"],["J3","3. Junge"],["J4","4. Junge"],["M1","1. Mädchen"],["M2","2. Mädchen"],["M3","3. Mädchen"],["M4","4. Mädchen"],["E1","Ersatz 1"],["E2","Ersatz 2"]];
+  var leer=function(){ return {nachname:"",vorname:"",jahrgang:""}; };
+  var neueMannschaft=function(wk,nr){ var s={}; PL.forEach(function(p){ s[p[0]]=leer(); }); return {wk:wk,nr:nr,betreuer:"",handy:"",spieler:s}; };
+  var neueDaten=function(){ return {schule:{name:"",ort:"",schulnummer:"",ansprechpartner:"",email:"",telefon:""},mannschaften:[]}; };
+  var daten=neueDaten(), wieder="";
+  try{ var alt=JSON.parse(localStorage.getItem(SPEICHER)||"null"); if(alt&&alt.daten&&alt.daten.schule){ daten=alt.daten; wieder=alt.stand||""; } }catch(e){}
+  var merke=function(){ try{ localStorage.setItem(SPEICHER,JSON.stringify({daten:daten,stand:new Date().toLocaleString("de-DE")})); }catch(e){} };
+  var KL={}; CFG.klassen.forEach(function(k){ KL[k.wk]=k; });
+  var teamName=function(t){ var gleiche=daten.mannschaften.filter(function(x){ return x.wk===t.wk; }); return t.wk+(gleiche.length>1?" · Mannschaft "+t.nr:""); };
+
+  function seite(){
+    var v=CFG.veranstaltung, s=daten.schule, schluss=CFG.meldeschluss?datumDe(CFG.meldeschluss):"";
+    var vorbei=CFG.meldeschluss && new Date(CFG.meldeschluss+"T23:59:59")<new Date();
+    app.innerHTML='<header class="kopf"><div class="kopf-in"><div class="marke">Meldebogen Badminton</div><h1>'+esc(v.name)+'</h1><p class="meta">'+esc([datumDe(v.datum),v.ort].filter(Boolean).join(" · "))+'</p></div></header><main class="haupt">'+
+      '<div class="info">'+(schluss?"<span>Meldeschluss: <b>"+esc(schluss)+"</b></span>":"")+(CFG.email?'<span>Meldung an: <b><a href="mailto:'+esc(CFG.email)+'">'+esc(CFG.email)+"</a></b></span>":"")+(CFG.hinweis?"<span>"+esc(CFG.hinweis)+"</span>":"")+"</div>"+
+      (vorbei?'<p class="meldung w">Der Meldeschluss ist vorbei. Bitte sprecht euch mit dem Ausrichter ab.</p>':"")+
+      (wieder?'<p class="meldung nicht-drucken">Eure Eingaben vom '+esc(wieder)+" sind wieder da.</p>":"")+
+      '<section class="karte"><h2><span class="nr">1</span>Eure Schule</h2><div class="raster">'+
+      feld("name","Name der Schule (ohne Ort)",s.name,"z. B. Celtis-Gymnasium")+feld("ort","Ort",s.ort,"z. B. Schweinfurt")+feld("schulnummer","Schulnummer (falls bekannt)",s.schulnummer,"")+
+      feld("ansprechpartner","Ansprechpartner:in",s.ansprechpartner,"Vor- und Nachname")+feld("email","E-Mail",s.email,"für Rückfragen")+feld("telefon","Telefon (freiwillig)",s.telefon,"")+"</div></section>"+
+      '<section class="karte"><h2><span class="nr">2</span>Mannschaften</h2>'+
+      '<p>Klickt auf eine Wettkampfklasse, um eine Mannschaft anzulegen. Tragt die Spielerinnen und Spieler <b>nach Spielstärke</b> ein: der 1. Junge ist der stärkste Junge, das 1. Mädchen das stärkste Mädchen. Die genaue Aufstellung für die einzelnen Spiele gebt ihr erst am Wettkampftag ab.</p>'+
+      '<div class="knoepfe">'+CFG.klassen.map(function(k){ return '<button class="btn" data-act="team-neu" data-wk="'+esc(k.wk)+'">+ '+esc(k.wk)+(k.text?' <small style="font-weight:400;color:var(--muted)">'+esc(k.text)+"</small>":"")+"</button>"; }).join("")+"</div>"+
+      '<div id="teams"></div></section>'+
+      '<section class="karte"><h2><span class="nr">3</span>Prüfen, speichern, abschicken</h2><ul class="probleme" id="pruefung"></ul>'+
+      '<div class="knoepfe"><button class="btn haupt-btn" data-act="speichern">💾 Meldung als Datei speichern</button><button class="btn" data-act="drucken">🖨 Drucken</button>'+
+      '<label class="btn">📂 Gespeicherte Meldung öffnen<input type="file" accept=".json,application/json" data-act="laden" hidden></label><button class="btn gefahr" data-act="leeren">Alles leeren</button></div>'+
+      '<p id="hinweis" class="meldung" hidden></p>'+
+      '<ol class="schritte"><li>„Meldung als Datei speichern“ klicken. Es entsteht eine Datei „Meldung_Badminton_….json“.</li><li>Diese Datei per E-Mail'+(CFG.email?" an <b>"+esc(CFG.email)+"</b>":"")+" schicken"+(schluss?", spätestens am "+esc(schluss):"")+".</li>"+
+      "<li>Später etwas ändern? Die Datei hier öffnen, ändern, neu speichern und noch einmal schicken. Die neue Meldung ersetzt die alte.</li></ol>"+
+      '<p class="klein-text">Eure Eingaben bleiben auf diesem Computer gespeichert, auch wenn ihr den Browser schließt. Ins Internet wird nichts übertragen.</p></section></main>';
+    zeichneTeams();
+  }
+  function feld(n,l,w,ph){ return '<div class="feld"><label for="s-'+n+'">'+esc(l)+'</label><input id="s-'+n+'" data-schule="'+n+'" value="'+esc(w)+'" placeholder="'+esc(ph)+'"'+(n==="email"?' type="email"':"")+"></div>"; }
+  function zeile(p,lab,z,cls){ return '<tr class="'+(cls||"")+'" data-p="'+p+'"><td class="pz">'+esc(lab)+'</td><td><input data-f="nachname" value="'+esc(z.nachname)+'" aria-label="Nachname"></td><td><input data-f="vorname" value="'+esc(z.vorname)+'" aria-label="Vorname"></td><td class="jg"><input data-f="jahrgang" inputmode="numeric" maxlength="4" value="'+esc(z.jahrgang)+'" placeholder="z. B. 2012" aria-label="Jahrgang"></td></tr>'; }
+  function zeichneTeams(){
+    var box=document.getElementById("teams");
+    if(!daten.mannschaften.length){ box.innerHTML='<p class="leer">Noch keine Mannschaft angelegt.</p>'; pruefen(); return; }
+    box.innerHTML=daten.mannschaften.map(function(t,ti){ var k=KL[t.wk]||{};
+      var rows='<tr class="grp"><td colspan="4">Jungen</td></tr>'+PL.slice(0,4).map(function(p){ return zeile(p[0],p[1],t.spieler[p[0]]); }).join("")+
+        '<tr class="grp"><td colspan="4">Mädchen</td></tr>'+PL.slice(4,8).map(function(p){ return zeile(p[0],p[1],t.spieler[p[0]]); }).join("")+
+        '<tr class="grp"><td colspan="4">Ersatz (freiwillig)</td></tr>'+PL.slice(8).map(function(p){ return zeile(p[0],p[1],t.spieler[p[0]],"ers"); }).join("");
+      return '<div class="team" data-t="'+ti+'"><div class="team-kopf"><h3>'+esc(teamName(t))+'</h3><span class="regeln">'+esc(k.text||"")+'</span><button class="btn klein gefahr nicht-drucken" data-act="team-weg">Mannschaft entfernen</button></div>'+
+        '<div class="bt"><div class="feld"><label>Betreuer:in am Wettkampftag</label><input data-tf="betreuer" value="'+esc(t.betreuer)+'" placeholder="Vor- und Nachname"></div><div class="feld"><label>Handy am Wettkampftag (freiwillig)</label><input data-tf="handy" value="'+esc(t.handy)+'"></div></div>'+
+        '<div class="tab-wrap"><table class="tab"><thead><tr><th>Platz</th><th>Nachname</th><th>Vorname</th><th>Jahrgang</th></tr></thead><tbody>'+rows+'</tbody></table></div><ul class="probleme"></ul></div>';
+    }).join("");
+    pruefen();
+  }
+  var voll=function(z){ return z.nachname.trim()&&z.vorname.trim(); };
+  var leerZ=function(z){ return !z.nachname.trim()&&!z.vorname.trim()&&!String(z.jahrgang).trim(); };
+  function pruefen(){
+    var alle=[], s=daten.schule, personen={};
+    if(!s.name.trim()) alle.push({f:1,t:"Bitte den Namen der Schule eintragen."});
+    if(!s.ansprechpartner.trim()||!s.email.trim()) alle.push({w:1,t:"Bitte Ansprechpartner:in und E-Mail eintragen, damit Rückfragen möglich sind."});
+    else if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(s.email.trim())) alle.push({w:1,t:"Die E-Mail-Adresse sieht unvollständig aus."});
+    if(!daten.mannschaften.length) alle.push({f:1,t:"Noch keine Mannschaft angelegt."});
+    daten.mannschaften.forEach(function(t,ti){
+      var el=document.querySelector('.team[data-t="'+ti+'"]'); if(!el) return; var p=[], k=KL[t.wk]||{};
+      var j=0,m=0;
+      PL.forEach(function(pp){ var z=t.spieler[pp[0]], tr=el.querySelector('tr[data-p="'+pp[0]+'"]'); var bad=false;
+        if(!leerZ(z)){
+          if(!voll(z)){ p.push({f:1,t:pp[1]+": Vor- und Nachname eintragen."}); bad=true; }
+          var jg=String(z.jahrgang).trim();
+          if(jg && !/^(19|20)\d\d$/.test(jg)){ p.push({f:1,t:pp[1]+": Jahrgang bitte vierstellig (z. B. 2012)."}); bad=true; }
+          else if(jg && k.jgVon && (+jg<k.jgVon || (k.jgBis && +jg>k.jgBis))){ p.push({w:1,t:pp[1]+": Jahrgang "+jg+" passt nicht zur Wettkampfklasse ("+jgText(k)+")."}); bad=true; }
+          else if(!jg) p.push({w:1,t:pp[1]+": Jahrgang fehlt."});
+          if(voll(z)){ if(pp[0][0]==="J") j++; if(pp[0][0]==="M") m++;
+            var id=(z.nachname+"|"+z.vorname).trim().toLowerCase(); if(personen[id]) alle.push({f:1,t:(z.vorname+" "+z.nachname)+" steht doppelt in der Meldung."}); personen[id]=1; }
+        }
+        if(tr) tr.classList.toggle("fehler",bad);
+      });
+      if(j<4) p.push({w:1,t:"Erst "+j+" von 4 Jungen eingetragen."});
+      if(m<4) p.push({w:1,t:"Erst "+m+" von 4 Mädchen eingetragen."});
+      if(!t.betreuer.trim()) p.push({w:1,t:"Betreuer:in für den Wettkampftag fehlt."});
+      el.querySelector(".probleme").innerHTML=p.map(function(x){ return '<li class="'+(x.f?"f":"w")+'">'+esc(x.t)+"</li>"; }).join("");
+      p.forEach(function(x){ alle.push({f:x.f,w:x.w,t:teamName(t)+": "+x.t}); });
+    });
+    var box=document.getElementById("pruefung"); var fehler=alle.filter(function(x){ return x.f; }).length;
+    box.innerHTML=alle.length?alle.map(function(x){ return '<li class="'+(x.f?"f":"w")+'">'+esc(x.t)+"</li>"; }).join(""):'<li class="ok">✓ Alles vollständig. Ihr könnt die Meldung speichern und abschicken.</li>';
+    return {fehler:fehler};
+  }
+  function jgText(k){ return k.jgBis?"Jg. "+k.jgVon+"–"+k.jgBis:"Jg. "+k.jgVon+" und jünger"; }
+  function alsMeldung(){
+    var s=daten.schule, clean=function(z){ return {nachname:z.nachname.trim(),vorname:z.vorname.trim(),jahrgang:String(z.jahrgang).trim()?parseInt(z.jahrgang,10):""}; };
+    return {format:"badminton-meldung",version:1,meldebogenId:CFG.id,veranstaltung:{name:CFG.veranstaltung.name,datum:CFG.veranstaltung.datum},gespeichert:new Date().toISOString(),
+      schule:{name:s.name.trim(),ort:s.ort.trim(),schulnummer:s.schulnummer.trim(),ansprechpartner:s.ansprechpartner.trim(),email:s.email.trim(),telefon:s.telefon.trim()},
+      mannschaften:daten.mannschaften.map(function(t){ var sp={}; PL.slice(0,8).forEach(function(p){ if(!leerZ(t.spieler[p[0]])) sp[p[0]]=clean(t.spieler[p[0]]); });
+        return {wk:t.wk,nr:t.nr,betreuer:t.betreuer.trim(),handy:t.handy.trim(),spieler:sp,ersatz:PL.slice(8).map(function(p){ return t.spieler[p[0]]; }).filter(function(z){ return !leerZ(z); }).map(clean)}; })};
+  }
+  var bestaetigt=0;
+  function speichern(){
+    var h=document.getElementById("hinweis"), r=pruefen();
+    if(!daten.schule.name.trim()){ h.hidden=false; h.className="meldung w"; h.textContent="Bitte zuerst den Namen der Schule eintragen."; return; }
+    if(r.fehler && Date.now()-bestaetigt>8000){ bestaetigt=Date.now(); h.hidden=false; h.className="meldung w"; h.textContent="Es gibt noch "+r.fehler+" Fehler (rot markiert). Bitte erst korrigieren – oder noch einmal auf „Speichern“ klicken, um trotzdem zu speichern."; return; }
+    var json=JSON.stringify(alsMeldung(),null,2).replace(/[^\x00-\x7f]/g,function(c){ return "\\u"+("000"+c.charCodeAt(0).toString(16)).slice(-4); });
+    var slug=(daten.schule.name+(daten.schule.ort?" "+daten.schule.ort:"")).replace(/[^A-Za-z0-9ÄÖÜäöüß]+/g,"_").replace(/^_+|_+$/g,"").slice(0,60)||"Schule";
+    var a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([json],{type:"application/json"})); a.download="Meldung_Badminton_"+slug+".json";
+    document.body.appendChild(a); a.click(); setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); },1500);
+    h.hidden=false; h.className="meldung"; h.textContent="Gespeichert als „"+a.download+"“ (meist im Ordner „Downloads“). Jetzt diese Datei per E-Mail"+(CFG.email?" an "+CFG.email:"")+" schicken.";
+  }
+  function laden(datei){
+    var r=new FileReader(); r.onload=function(){ var h=document.getElementById("hinweis");
+      try{ var m=JSON.parse(r.result); if(!m||m.format!=="badminton-meldung") throw 0;
+        var neu=neueDaten(); Object.keys(neu.schule).forEach(function(f){ neu.schule[f]=String((m.schule||{})[f]||""); });
+        (m.mannschaften||[]).forEach(function(mt){ var t=neueMannschaft(mt.wk,parseInt(mt.nr,10)||1); t.betreuer=String(mt.betreuer||""); t.handy=String(mt.handy||"");
+          PL.slice(0,8).forEach(function(p){ var z=(mt.spieler||{})[p[0]]; if(z) t.spieler[p[0]]={nachname:String(z.nachname||""),vorname:String(z.vorname||""),jahrgang:z.jahrgang?String(z.jahrgang):""}; });
+          (mt.ersatz||[]).slice(0,2).forEach(function(z,i){ t.spieler["E"+(i+1)]={nachname:String(z.nachname||""),vorname:String(z.vorname||""),jahrgang:z.jahrgang?String(z.jahrgang):""}; });
+          neu.mannschaften.push(t); });
+        daten=neu; merke(); wieder=""; seite(); h=document.getElementById("hinweis"); h.hidden=false; h.className="meldung"; h.textContent="Meldung geladen. Ihr könnt sie jetzt ändern und neu speichern.";
+      }catch(e){ h.hidden=false; h.className="meldung w"; h.textContent="Diese Datei ist keine Meldung aus diesem Meldebogen."; } };
+    r.readAsText(datei);
+  }
+  app.addEventListener("click",function(e){ var b=e.target.closest("[data-act]"); if(!b) return; var act=b.getAttribute("data-act"), te=b.closest(".team"), ti=te?parseInt(te.getAttribute("data-t"),10):-1;
+    if(act==="team-neu"){ var wk=b.getAttribute("data-wk"); var nr=daten.mannschaften.filter(function(t){ return t.wk===wk; }).length+1; daten.mannschaften.push(neueMannschaft(wk,nr)); merke(); zeichneTeams();
+      var el=document.querySelector('.team[data-t="'+(daten.mannschaften.length-1)+'"]'); if(el){ el.scrollIntoView({behavior:"smooth",block:"start"}); } }
+    else if(act==="team-weg"){ if(b.getAttribute("data-sicher")!=="1"){ b.setAttribute("data-sicher","1"); b.textContent="Wirklich entfernen?"; setTimeout(function(){ b.removeAttribute("data-sicher"); b.textContent="Mannschaft entfernen"; },4000); return; }
+      var weg=daten.mannschaften.splice(ti,1)[0]; daten.mannschaften.filter(function(t){ return t.wk===weg.wk; }).forEach(function(t,i){ t.nr=i+1; }); merke(); zeichneTeams(); }
+    else if(act==="speichern") speichern();
+    else if(act==="drucken") window.print();
+    else if(act==="leeren"){ if(b.getAttribute("data-sicher")!=="1"){ b.setAttribute("data-sicher","1"); b.textContent="Wirklich alles leeren?"; setTimeout(function(){ b.removeAttribute("data-sicher"); b.textContent="Alles leeren"; },4000); return; }
+      daten=neueDaten(); merke(); wieder=""; seite(); }
+  });
+  app.addEventListener("input",function(e){ var el=e.target;
+    var sf=el.getAttribute&&el.getAttribute("data-schule"); if(sf){ daten.schule[sf]=el.value; merke(); pruefen(); return; }
+    var te=el.closest&&el.closest(".team"); if(!te) return; var t=daten.mannschaften[parseInt(te.getAttribute("data-t"),10)];
+    var tf=el.getAttribute("data-tf"); if(tf){ t[tf]=el.value; merke(); pruefen(); return; }
+    var f=el.getAttribute("data-f"), tr=el.closest("tr"); if(!f||!tr) return;
+    if(f==="jahrgang") el.value=el.value.replace(/\D/g,"").slice(0,4);
+    t.spieler[tr.getAttribute("data-p")][f]=el.value; merke(); pruefen(); });
+  app.addEventListener("change",function(e){ if(e.target.getAttribute&&e.target.getAttribute("data-act")==="laden"){ if(e.target.files[0]) laden(e.target.files[0]); e.target.value=""; } });
+  seite();
+})(/*CFG*/null);</script>
+</body></html>

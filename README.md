@@ -2,6 +2,8 @@
 
 - **index.html** – Auswertung für die Zentrale (PC/Mac): Rahmendaten, Mannschaften, Spielbögen, Spielfelder, Endergebnis, Druck, Ergebnis-Scanner per Webcam
 - **zaehler.html** – Zähl-App für die iPads an den Feldern (wird über den Laufzettel-QR geöffnet)
+- **betreuer.html** – Seite für die Betreuer (über den Betreuer-QR): Name, Ersatz für kranke Spieler, Aufstellung je Begegnung → QR an die Turnierleitung
+- **meldebogen-vorlage.html** – Vorlage für den Meldebogen, den die Auswertung per Knopfdruck erzeugt (Datei per E-Mail an die Schulen, Rücklauf als .json)
 - **sw.js** – sorgt dafür, dass beide Seiten nach dem ersten Öffnen auch ohne Internet laufen
 - **lib/** – QR-Bibliotheken (qrcode-generator, MIT, © Kazuhiko Arase; jsQR, Apache-2.0, © Cosmo Wolfe)
 

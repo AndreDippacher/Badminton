@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f6b4a">
+<title>Badminton – Betreuer: Aufstellung</title>
+<style>
+:root{--a:#1f5fbf;--aBg:#e9f0fb;--acc:#0f6b4a;--acc2:#e8f3ee;--ink:#18231c;--muted:#5d6b62;--line:#d9e0db;--err:#b42318;--warn:#8a5a00;--warnBg:#fff6dc}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:#f3f5f2;color:var(--ink);font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+button,input,select{font:inherit;color:inherit}
+.bar{background:var(--acc);color:#fff;padding:14px 16px;padding-top:max(14px,env(safe-area-inset-top))}
+.bar .k{font-size:12px;letter-spacing:.06em;text-transform:uppercase;opacity:.85}
+.bar h1{margin:2px 0 0;font-size:21px;line-height:1.2}
+.bar p{margin:2px 0 0;opacity:.9;font-size:14px}
+main{max-width:760px;margin:0 auto;padding:14px 14px 90px}
+.card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:14px}
+.card h2{display:flex;align-items:center;gap:10px;margin:0 0 10px;font-size:18px}
+.nr{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--acc);color:#fff;font-size:14px;flex:none}
+input[type=text],select{width:100%;border:1px solid var(--line);border-radius:10px;padding:10px;background:#fff;min-height:44px}
+input:focus,select:focus{outline:2px solid var(--acc);border-color:var(--acc)}
+.muted{color:var(--muted)} .small{font-size:14px}
+.roster{display:grid;grid-template-columns:44px 1fr auto;gap:6px 8px;align-items:center}
+.roster .pl{font-weight:800;color:var(--muted);font-size:14px}
+.roster input.chg{background:#fff9e8;border-color:#e3b341}
+.chip{display:inline-block;background:var(--acc2);color:var(--acc);border-radius:99px;padding:2px 9px;font-size:12px;font-weight:700}
+.btn{border:1px solid var(--line);background:#fff;border-radius:12px;padding:10px 14px;font-weight:700;min-height:44px;cursor:pointer}
+.btn.sm{min-height:34px;padding:5px 10px;font-size:14px}
+.btn.pri{background:var(--acc);color:#fff;border-color:var(--acc)}
+.btn.big{width:100%;font-size:18px;min-height:56px}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.tabs button{border:1px solid var(--line);background:#fff;border-radius:99px;padding:7px 12px;font-weight:700;cursor:pointer;font-size:14px}
+.tabs button.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+.tabs button .ok{margin-left:4px}
+.games{display:grid;gap:8px}
+.game{display:grid;grid-template-columns:100px 1fr;gap:8px;align-items:center;border-top:1px dashed var(--line);padding-top:8px}
+.game .gl{font-weight:800}
+.game .gl small{display:block;font-weight:500;color:var(--muted);font-size:12px}
+.game .sel{display:grid;gap:6px}
+.warn{background:var(--warnBg);color:var(--warn);border-radius:10px;padding:8px 12px;font-size:14px;margin-top:6px}
+.okmsg{background:var(--acc2);color:var(--acc);border-radius:10px;padding:8px 12px;font-size:14px;margin-top:6px;font-weight:700}
+.ov{position:fixed;inset:0;background:rgba(10,20,15,.6);display:flex;align-items:center;justify-content:center;padding:12px;z-index:9}
+.box{background:#fff;border-radius:18px;padding:18px;max-width:560px;width:100%;max-height:96vh;overflow:auto;text-align:center}
+.qr svg{width:min(82vw,360px);height:auto}
+table.sum{width:100%;border-collapse:collapse;font-size:14px;text-align:left;margin-top:8px}
+table.sum td{border-top:1px solid var(--line);padding:4px 6px}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+@media (max-width:460px){ .game{grid-template-columns:1fr} }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script src="lib/qrcode.min.js"></script>
+<script>
+"use strict";
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const PIDS=["J1","J2","J3","J4","M1","M2","M3","M4"];
+const PLAB={J1:"1.J",J2:"2.J",J3:"3.J",J4:"4.J",M1:"1.M",M2:"2.M",M3:"3.M",M4:"4.M"};
+const GAMES=[{s:"1. JE",l:"1. Jungeneinzel",d:0,g:"J",def:["J1"]},{s:"1. ME",l:"1. Mädcheneinzel",d:0,g:"M",def:["M1"]},{s:"2. JE",l:"2. Jungeneinzel",d:0,g:"J",def:["J2"]},{s:"2. ME",l:"2. Mädcheneinzel",d:0,g:"M",def:["M2"]},
+  {s:"JD",l:"Jungendoppel",d:1,g:"J",def:["J1","J2"]},{s:"MD",l:"Mädchendoppel",d:1,g:"M",def:["M1","M2"]},{s:"Mixed",l:"Mixed",d:1,g:"X",def:["J3","M3"]}];
+function unb64u(s){ s=s.replace(/-/g,"+").replace(/_/g,"/"); while(s.length%4) s+="="; const bin=atob(s); const u=new Uint8Array(bin.length); for(let i=0;i<bin.length;i++) u[i]=bin.charCodeAt(i); return new TextDecoder().decode(u); }
+function b64u(str){ const b=new TextEncoder().encode(str); let s=""; b.forEach(x=>s+=String.fromCharCode(x)); return btoa(s).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,""); }
+function chk(s){ let h=0; for(const c of s) h=(h*31+c.charCodeAt(0))%1679616; return h.toString(36); }
+const LS={ get(k){ try{ return JSON.parse(localStorage.getItem(k)); }catch(e){ return null; } }, set(k,v){ try{ localStorage.setItem(k,JSON.stringify(v)); }catch(e){} } };
+
+let D=null,S=null,KEY="",cur=0;
+function init(){
+  const m=/[#&]d=([^&]+)/.exec(location.hash); D=null;
+  if(m){ try{ D=JSON.parse(unb64u(m[1])); }catch(e){} }
+  if(!D){ document.getElementById("app").innerHTML=`<div class="bar"><div class="k">Badminton · Betreuer</div><h1>Aufstellung abgeben</h1></div><main><div class="card">Bitte den <b>Betreuer-QR-Code</b> der Turnierleitung mit der Kamera-App scannen. Dann öffnet sich diese Seite mit eurer Mannschaft.</div></main>`; return; }
+  KEY=`bmb:${D.id}:${D.ti}`;
+  S=LS.get(KEY) || {b:D.b||"", p:{...D.p}, l:{}};
+  // falls die Zentrale zwischenzeitlich Namen geändert hat: nur unveränderte Felder nachziehen
+  PIDS.forEach(k=>{ if(S.p[k]==null) S.p[k]=D.p[k]||""; });
+  if(!D.m.some(x=>String(x[0])===String(cur))) cur=D.m.length?D.m[0][0]:0;
+  const firstOpen=D.m.find(x=>!S.l[x[0]]); if(firstOpen) cur=firstOpen[0];
+  save(); draw();
+}
+function save(){ LS.set(KEY,S); }
+const nm=k=>(S.p[k]||"").trim();
+function lineup(mi){ if(!S.l[mi]) S.l[mi]=GAMES.map(()=>["",""]); return S.l[mi]; }
+function warnings(L){
+  const w=[], cnt={}, sing={};
+  L.forEach((ps,gi)=>{ const g=GAMES[gi]; const sel=ps.slice(0,g.d?2:1);
+    if(sel.some(x=>!x)) w.push(`${g.s}: Spieler fehlt.`);
+    if(g.d && sel[0] && sel[0]===sel[1]) w.push(`${g.s}: zweimal derselbe Spieler.`);
+    if(g.g==="X" && sel[0] && sel[1] && sel[0][0]===sel[1][0]) w.push(`Mixed: bitte einen Jungen und ein Mädchen aufstellen.`);
+    sel.filter(Boolean).forEach(p=>{ cnt[p]=(cnt[p]||0)+1; if(!g.d) sing[p]=(sing[p]||0)+1; });
+    sel.filter(Boolean).forEach(p=>{ if(!nm(p)) w.push(`${g.s}: ${PLAB[p]} hat keinen Namen.`); }); });
+  Object.keys(cnt).forEach(p=>{ if(cnt[p]>2) w.push(`${nm(p)||PLAB[p]} ist in ${cnt[p]} Spielen aufgestellt (höchstens 2).`); });
+  Object.keys(sing).forEach(p=>{ if(sing[p]>1) w.push(`${nm(p)||PLAB[p]} spielt ${sing[p]} Einzel.`); });
+  return [...new Set(w)];
+}
+function sel(gi,slot,val){ const g=GAMES[gi];
+  const order=g.g==="M"?["M","J"]:g.g==="J"?["J","M"]:(slot===0?["J","M"]:["M","J"]);
+  return `<select data-g="${gi}" data-s="${slot}"><option value="">– Spieler wählen –</option>${order.map(x=>`<optgroup label="${x==="J"?"Jungen":"Mädchen"}">${PIDS.filter(p=>p[0]===x).map(p=>`<option value="${p}" ${val===p?"selected":""}>${PLAB[p]} ${esc(nm(p))}</option>`).join("")}</optgroup>`).join("")}</select>`; }
+function draw(){
+  const L=lineup(cur); const W=warnings(L); const mt=D.m.find(x=>String(x[0])===String(cur));
+  const x=(D.x||[]).filter(Boolean);
+  document.getElementById("app").innerHTML=`<div class="bar"><div class="k">Badminton · Betreuer · ${esc(D.w||"")}</div><h1>${esc(D.s)}</h1><p>${esc((D.e||[]).filter(Boolean).join(" · "))}</p></div><main>
+  <div class="card"><h2><span class="nr">1</span>Betreuer/in</h2><input type="text" id="bn" value="${esc(S.b)}" placeholder="Vor- und Nachname"></div>
+  <div class="card"><h2><span class="nr">2</span>Mannschaft</h2>
+  <p class="small muted" style="margin-top:0">Ist jemand krank? Einfach den Namen überschreiben – die Ersatzperson übernimmt diesen Platz.${x.length?` Gemeldete Ersatzspieler: ${x.map(n=>`<span class="chip">${esc(n)}</span>`).join(" ")}`:""}</p>
+  <datalist id="ers">${x.map(n=>`<option value="${esc(n)}">`).join("")}</datalist>
+  <div class="roster">${PIDS.map(p=>{ const chg=(S.p[p]||"")!==(D.p[p]||""); return `<span class="pl">${PLAB[p]}</span><input type="text" list="ers" data-p="${p}" value="${esc(S.p[p]||"")}" class="${chg?"chg":""}" placeholder="Nachname Vorname"><span>${chg?`<button class="btn sm" data-undo="${p}" title="Gemeldeten Namen wiederherstellen">↺</button>`:""}</span>`; }).join("")}</div>
+  </div>
+  <div class="card"><h2><span class="nr">3</span>Aufstellung</h2>
+  ${D.m.length?`<div class="tabs">${D.m.map(([mi,rd,geg])=>`<button data-m="${mi}" class="${String(mi)===String(cur)?"on":""}">${rd}. Runde: gegen ${esc(geg)}${S.l[mi]&&!warnings(S.l[mi]).length?'<span class="ok">✓</span>':""}</button>`).join("")}</div>`:"<p>Keine Begegnungen.</p>"}
+  ${mt?`<div class="row" style="margin-bottom:6px"><button class="btn sm" data-act="vor">Vorschlag nach Platzziffer</button>${D.m.length>1?`<button class="btn sm" data-act="copy">wie andere Begegnung</button>`:""}<button class="btn sm" data-act="leer">leeren</button></div>
+  <div class="games">${GAMES.map((g,gi)=>`<div class="game"><div class="gl">${g.s}<small>${g.l}</small></div><div class="sel">${sel(gi,0,L[gi][0])}${g.d?sel(gi,1,L[gi][1]):""}</div></div>`).join("")}</div>
+  ${W.length?W.map(t=>`<div class="warn">⚠ ${esc(t)}</div>`).join(""):`<div class="okmsg">✓ Aufstellung vollständig</div>`}`:""}
+  </div>
+  ${mt?`<button class="btn pri big" data-act="qr">QR für die Turnierleitung zeigen</button>
+  <p class="small muted" style="text-align:center">Die Turnierleitung scannt den Code ein – Betreuername, Ersatzspieler und Aufstellung gegen <b>${esc(mt[2])}</b> werden übernommen. Für jede Begegnung einen eigenen Code zeigen.</p>`:""}
+  </main>`;
+}
+function payload(){
+  const L=lineup(cur); const changed={}; PIDS.forEach(k=>{ if((S.p[k]||"")!==(D.p[k]||"")) changed[k]=(S.p[k]||"").trim(); });
+  const l=L.map((ps,gi)=>ps.slice(0,GAMES[gi].d?2:1).join("")).join(",");
+  const body=`BMA1|${D.id}|${D.ti}|${cur}|${b64u(JSON.stringify({b:S.b.trim(),p:changed,l}))}`;
+  return body+"|"+chk(body);
+}
+function showQR(){
+  const L=lineup(cur), W=warnings(L), mt=D.m.find(x=>String(x[0])===String(cur));
+  const q=qrcode(0,"M"); q.addData(payload()); q.make();
+  const d=document.createElement("div"); d.className="ov";
+  d.innerHTML=`<div class="box"><h2 style="margin:0 0 4px">Aufstellung gegen ${esc(mt[2])}</h2><div class="small muted">${esc(D.s)} · ${mt[1]}. Runde</div>
+  ${W.length?`<div class="warn" style="text-align:left">Noch nicht vollständig: ${W.map(esc).join(" ")}</div>`:""}
+  <div class="qr" style="margin:10px 0">${q.createSvgTag({cellSize:8,margin:2,scalable:true})}</div>
+  <p class="small">Diesen Code der <b>Turnierleitung</b> zeigen.</p>
+  <table class="sum">${GAMES.map((g,gi)=>`<tr><td><b>${g.s}</b></td><td>${L[gi].slice(0,g.d?2:1).filter(Boolean).map(p=>esc(nm(p))).join(" / ")||"–"}</td></tr>`).join("")}</table>
+  <button class="btn" style="margin-top:12px" data-act="close">Zurück</button></div>`;
+  document.body.appendChild(d);
+}
+document.addEventListener("input",e=>{ const t=e.target;
+  if(t.id==="bn"){ S.b=t.value; save(); return; }
+  if(t.dataset.p){ S.p[t.dataset.p]=t.value; t.classList.toggle("chg",t.value!==(D.p[t.dataset.p]||"")); save(); } });
+document.addEventListener("change",e=>{ const t=e.target;
+  if(t.dataset.p){ save(); draw(); return; }
+  if(t.dataset.g!=null){ lineup(cur)[+t.dataset.g][+t.dataset.s]=t.value; save(); const y=scrollY; draw(); scrollTo(0,y); } });
+document.addEventListener("click",e=>{
+  const b=e.target.closest("button"); if(!b) return;
+  if(b.dataset.m!=null){ cur=b.dataset.m; draw(); return; }
+  if(b.dataset.undo){ S.p[b.dataset.undo]=D.p[b.dataset.undo]||""; save(); draw(); return; }
+  const a=b.dataset.act;
+  if(a==="vor"){ S.l[cur]=GAMES.map(g=>g.def.concat([""]).slice(0,2)); save(); draw(); }
+  else if(a==="copy"){ const other=D.m.map(x=>x[0]).filter(mi=>String(mi)!==String(cur) && S.l[mi]); if(!other.length){ alert("Für keine andere Begegnung ist schon eine Aufstellung eingetragen."); return; }
+    S.l[cur]=JSON.parse(JSON.stringify(S.l[other[other.length-1]])); save(); draw(); }
+  else if(a==="leer"){ S.l[cur]=GAMES.map(()=>["",""]); save(); draw(); }
+  else if(a==="qr") showQR();
+  else if(a==="close") document.querySelectorAll(".ov").forEach(x=>x.remove());
+});
+window.addEventListener("hashchange",init);
+if("serviceWorker" in navigator && location.protocol==="https:") navigator.serviceWorker.register("sw.js").catch(()=>{});
+init();
+</script>
+</body>
+</html>
