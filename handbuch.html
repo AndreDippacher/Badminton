@@ -112,6 +112,7 @@ footer{color:var(--muted);font-size:13px;text-align:center;padding:10px}
 <li>Anhang speichern und mit Doppelklick im Browser öffnen.</li>
 <li>Schule, Ansprechpartner und E-Mail eintragen.</li>
 <li>Auf die Wettkampfklasse klicken → Mannschaft anlegen. Betreuer, 4 Jungen und 4 Mädchen <b>nach Spielstärke</b> (1. = stärkste/r), dazu bis zu 2 Ersatzspieler mit Jahrgang.</li>
+<li>Freiwillig: <b>Standard-Aufstellung</b> – wer spielt welches der 7 Spiele? Sie gilt am Wettkampftag für alle Begegnungen und kann dort noch geändert werden („Vorschlag nach Spielstärke“ hilft).</li>
 <li>Der Bogen prüft fehlende Angaben, Jahrgänge und doppelte Namen.</li>
 <li><span class="btnl">💾 Meldung als Datei speichern</span> → es entsteht <i>Meldung_Badminton_….json</i> → per E-Mail zurückschicken.</li>
 </ol>
@@ -135,8 +136,11 @@ footer{color:var(--muted);font-size:13px;text-align:center;padding:10px}
 
 <div class="card" id="tag"><h2><span class="n">5</span>Am Wettkampftag</h2>
 <ol>
-<li><b>Auslosung</b> (vor Beginn): <span class="btnl">🎲 Auslosen</span> – die Namen wirbeln durch die Plätze A, B, C … und bleiben stehen. Am besten am Beamer zeigen. <span class="btnl">🖨 Aushang drucken</span> gibt ein Blatt mit Auslosung und Spielplan. Mit <span class="btnl">✓ Übernehmen</span> festlegen. Nur möglich, solange noch keine Ergebnisse eingetragen sind.</li>
-<li><b>Betreuer-Zettel</b> drucken (Ablauf-Liste oder Reiter <span class="btnl">6 Drucken</span>) und an die Betreuer ausgeben.</li>
+<li><b>Betreuer-Zettel</b> drucken (Reiter <span class="btnl">2 Mannschaften</span> → Schritt 3, Ablauf-Liste oder Reiter <span class="btnl">6 Drucken</span>) und an die Betreuer ausgeben. Das geht <b>vor oder nach der Auslosung</b> – die Zettel bleiben gültig.</li>
+<li><b>Auslosung</b> (vor Beginn): <span class="btnl">🎲 Auslosen</span>. Zwei Wege:
+  <ul><li><b>Per Klick ziehen:</b> Die Schulnamen stehen als Karten da. Nacheinander klickt jede Betreuerin/jeder Betreuer auf die eigene Schule – der Buchstabe wird zufällig aus den noch freien gezogen. Ideal am Beamer.</li>
+  <li><b>Von Hand eintragen:</b> wenn klassisch mit Losen aus dem Hut gelost wurde – Buchstaben je Schule auswählen.</li></ul>
+  Danach zeigt das Fenster den Spielplan; <span class="btnl">🖨 Aushang drucken</span> gibt ein Blatt zum Aufhängen. Mit <span class="btnl">✓ Übernehmen</span> festlegen. Nur möglich, solange noch keine Ergebnisse eingetragen sind. Standard-Aufstellungen und Aufstellungen „gegen Schule X“ werden nach der Auslosung automatisch den richtigen Begegnungen zugeordnet.</li>
 <li><b>Aufstellungen</b> einsammeln: Die Betreuer zeigen dir ihren Aufstellungs-QR am Handy → <span class="btnl">📷 Ergebnisse scannen</span> (grüner Knopf unten rechts) → prüfen → <span class="btnl">Übernehmen</span>.</li>
 <li><b>Spielen:</b> Reiter <span class="btnl">4 Spielfelder</span> – freie Felder bekommen einen Vorschlag → <span class="btnl">📱 QR zeigen &amp; starten</span> → das Feld-iPad scannt → <span class="btnl">✓ Spiel läuft auf diesem Feld</span>.</li>
 <li><b>Ergebnisse:</b> Am Spielende bringt das iPad (oder ein Helfer) den Ergebnis-QR zur Zentrale → <span class="btnl">📷 Ergebnisse scannen</span> → <span class="btnl">Übernehmen</span>. Das Feld wird frei und bekommt sofort den nächsten Vorschlag.</li>
@@ -150,11 +154,12 @@ footer{color:var(--muted);font-size:13px;text-align:center;padding:10px}
 <li>Den <b>QR-Code auf dem Betreuer-Zettel</b> mit der Kamera-App des Handys scannen → die Betreuer-Seite öffnet sich mit Ihrer Mannschaft.</li>
 <li><b>Ihren Namen</b> eintragen.</li>
 <li><b>Krankes Kind?</b> Den Namen einfach überschreiben – die Ersatzperson übernimmt diesen Platz. Gemeldete Ersatzspieler werden vorgeschlagen. <span class="btnl">↺</span> stellt den ursprünglichen Namen wieder her.</li>
-<li><b>Aufstellung:</b> Oben die Begegnung wählen (z. B. „1. Runde: gegen …“). Für jedes der 7 Spiele die Spieler auswählen. Hilfen: <span class="btnl">Vorschlag nach Platzziffer</span>, <span class="btnl">wie andere Begegnung</span>.</li>
+<li><b>Standard-Aufstellung:</b> Für jedes der 7 Spiele die Spieler auswählen. Sie gilt für <b>alle</b> Begegnungen. Wurde sie schon im Meldebogen abgegeben, ist sie bereits eingetragen. Hilfe: <span class="btnl">Vorschlag nach Platzziffer</span>.</li>
+<li><b>Gegen eine bestimmte Schule anders spielen?</b> Oben „gegen …“ wählen, <span class="btnl">Standard übernehmen</span> und ändern. Alle anderen Begegnungen behalten die Standard-Aufstellung.</li>
 <li>Hinweise beachten: höchstens <b>2 Einsätze</b> pro Kind, höchstens <b>1 Einzel</b>, im Mixed ein Junge und ein Mädchen.</li>
-<li><span class="btnl">QR für die Turnierleitung zeigen</span> → der Turnierleitung zeigen. Mit <span class="btnl">✕</span> oder <span class="btnl">← Zurück zur Aufstellung</span> geht es zurück. Für jede Begegnung einen eigenen Code zeigen.</li>
+<li><span class="btnl">QR für die Turnierleitung zeigen</span> → der Turnierleitung zeigen. Mit <span class="btnl">✕</span> oder <span class="btnl">← Zurück zur Aufstellung</span> geht es zurück. Für die Standard-Aufstellung und jede Sonder-Aufstellung einen eigenen Code zeigen.</li>
 </ol>
-<div class="tip">Bei K.-o.-System: Für Finale bzw. Spiel um Platz 3 den Betreuer-QR nach dem Halbfinale <b>noch einmal scannen</b> – erst dann steht der Gegner fest.</div>
+<div class="tip">Das alles geht schon <b>vor der Auslosung</b>: Die Zuordnung zu den Begegnungen übernimmt die Auswertung. Beim K.-o.-System wird eine Aufstellung „gegen Schule X“ automatisch eingetragen, sobald feststeht, dass ihr im Finale oder Spiel um Platz 3 gegen diese Schule spielt.</div>
 </div>
 
 <div class="card" id="feld"><h2><span class="n">7</span>Am Feld: Ergebnis eintragen (iPad)</h2>

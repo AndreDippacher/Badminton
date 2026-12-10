@@ -67,12 +67,15 @@ function b64u(str){ const b=new TextEncoder().encode(str); let s=""; b.forEach(x
 function chk(s){ let h=0; for(const c of s) h=(h*31+c.charCodeAt(0))%1679616; return h.toString(36); }
 const LS={ get(k){ try{ return JSON.parse(localStorage.getItem(k)); }catch(e){ return null; } }, set(k,v){ try{ localStorage.setItem(k,JSON.stringify(v)); }catch(e){} } };
 
-let D=null,S=null,KEY="",cur=0;
+let D=null,S=null,KEY="",cur="std";
 /* Datensparsamkeit: Namen nicht in der Adresszeile/im Verlauf stehen lassen, Daten nach 3 Tagen automatisch löschen */
 const TTL=3*864e5;
 function cleanup(){ try{ Object.keys(localStorage).forEach(k=>{ if(!k.startsWith("bmb:")) return; let v=null; try{ v=JSON.parse(localStorage.getItem(k)); }catch(_){}
   if(!v||!v.ts||Date.now()-v.ts>TTL) localStorage.removeItem(k); }); }catch(e){} }
 function wipe(){ try{ Object.keys(localStorage).filter(k=>k.startsWith("bmb:")).forEach(k=>localStorage.removeItem(k)); }catch(e){} }
+const str2l=s=>{ const g=String(s||"").split(","); return GAMES.map((_,i)=>{ const ids=(g[i]||"").match(/[JM][1-4]/g)||[]; return [ids[0]||"",ids[1]||""]; }); };
+const l2str=L=>L.map((ps,gi)=>ps.slice(0,GAMES[gi].d?2:1).join("")).join(",");
+function msg(title,text){ document.getElementById("app").innerHTML=`<div class="bar"><div class="k">Badminton · Betreuer</div><h1>${title}</h1></div><main><div class="card">${text}</div></main>`; }
 function init(){
   cleanup();
   let h=location.hash;
@@ -80,27 +83,26 @@ function init(){
   else { const c=LS.get("bmb:cur"); h=c&&c.h||""; }
   const m=/[#&]d=([^&]+)/.exec(h); D=null;
   if(m){ try{ D=JSON.parse(unb64u(m[1])); }catch(e){} }
-  if(!D){ document.getElementById("app").innerHTML=`<div class="bar"><div class="k">Badminton · Betreuer</div><h1>Aufstellung abgeben</h1></div><main><div class="card">Bitte den <b>Betreuer-QR-Code</b> der Turnierleitung mit der Kamera-App scannen. Dann öffnet sich diese Seite mit eurer Mannschaft.</div></main>`; return; }
-  KEY=`bmb:${D.id}:${D.ti}`;
+  if(!D) return msg("Aufstellung abgeben","Bitte den <b>Betreuer-QR-Code</b> der Turnierleitung mit der Kamera-App scannen. Dann öffnet sich diese Seite mit eurer Mannschaft.");
+  if(D.v!==2) return msg("Neuer Zettel nötig","Dieser Betreuer-QR stammt aus einer älteren Version. Bitte bei der Turnierleitung einen neuen Betreuer-Zettel holen.");
+  KEY=`bmb:${D.id}:${D.tid}`;
   S=LS.get(KEY) || {b:D.b||"", p:{...D.p}, l:{}};
-  // falls die Zentrale zwischenzeitlich Namen geändert hat: nur unveränderte Felder nachziehen
   PIDS.forEach(k=>{ if(S.p[k]==null) S.p[k]=D.p[k]||""; });
-  if(!D.m.some(x=>String(x[0])===String(cur))) cur=D.m.length?D.m[0][0]:0;
-  const firstOpen=D.m.find(x=>!S.l[x[0]]); if(firstOpen) cur=firstOpen[0];
+  if(!S.l.std && D.std) S.l.std=str2l(D.std);           // Standard-Aufstellung aus dem Meldebogen übernehmen
   save(); draw();
 }
 function save(){ S.ts=Date.now(); LS.set(KEY,S); }
 const nm=k=>(S.p[k]||"").trim();
-const rl=r=>typeof r==="number"?r+". Runde":String(r);
-function lineup(mi){ if(!S.l[mi]) S.l[mi]=GAMES.map(()=>["",""]); return S.l[mi]; }
+const oppName=t=>t==="std"?"Standard":((D.o.find(o=>o[0]===t)||[])[1]||"?");
+function lineup(t){ if(!S.l[t]) S.l[t]=GAMES.map(()=>["",""]); return S.l[t]; }
+function hasLineup(t){ return S.l[t] && S.l[t].some(ps=>ps[0]); }
 function warnings(L){
   const w=[], cnt={}, sing={};
   L.forEach((ps,gi)=>{ const g=GAMES[gi]; const sel=ps.slice(0,g.d?2:1);
     if(sel.some(x=>!x)) w.push(`${g.s}: Spieler fehlt.`);
     if(g.d && sel[0] && sel[0]===sel[1]) w.push(`${g.s}: zweimal derselbe Spieler.`);
     if(g.g==="X" && sel[0] && sel[1] && sel[0][0]===sel[1][0]) w.push(`Mixed: bitte einen Jungen und ein Mädchen aufstellen.`);
-    sel.filter(Boolean).forEach(p=>{ cnt[p]=(cnt[p]||0)+1; if(!g.d) sing[p]=(sing[p]||0)+1; });
-    sel.filter(Boolean).forEach(p=>{ if(!nm(p)) w.push(`${g.s}: ${PLAB[p]} hat keinen Namen.`); }); });
+    sel.filter(Boolean).forEach(p=>{ cnt[p]=(cnt[p]||0)+1; if(!g.d) sing[p]=(sing[p]||0)+1; if(!nm(p)) w.push(`${g.s}: ${PLAB[p]} hat keinen Namen.`); }); });
   Object.keys(cnt).forEach(p=>{ if(cnt[p]>2) w.push(`${nm(p)||PLAB[p]} ist in ${cnt[p]} Spielen aufgestellt (höchstens 2).`); });
   Object.keys(sing).forEach(p=>{ if(sing[p]>1) w.push(`${nm(p)||PLAB[p]} spielt ${sing[p]} Einzel.`); });
   return [...new Set(w)];
@@ -109,8 +111,8 @@ function sel(gi,slot,val){ const g=GAMES[gi];
   const order=g.g==="M"?["M","J"]:g.g==="J"?["J","M"]:(slot===0?["J","M"]:["M","J"]);
   return `<select data-g="${gi}" data-s="${slot}"><option value="">– Spieler wählen –</option>${order.map(x=>`<optgroup label="${x==="J"?"Jungen":"Mädchen"}">${PIDS.filter(p=>p[0]===x).map(p=>`<option value="${p}" ${val===p?"selected":""}>${PLAB[p]} ${esc(nm(p))}</option>`).join("")}</optgroup>`).join("")}</select>`; }
 function draw(){
-  const L=lineup(cur); const W=warnings(L); const mt=D.m.find(x=>String(x[0])===String(cur));
-  const x=(D.x||[]).filter(Boolean);
+  const L=lineup(cur); const W=warnings(L); const x=(D.x||[]).filter(Boolean);
+  const tabs=[["std","Standard – für alle"],...D.o.map(o=>[o[0],"gegen "+o[1]])];
   document.getElementById("app").innerHTML=`<div class="bar"><div class="k">Badminton · Betreuer · ${esc(D.w||"")}</div><h1>${esc(D.s)}</h1><p>${esc((D.e||[]).filter(Boolean).join(" · "))}</p></div><main>
   <div class="card"><h2><span class="nr">1</span>Betreuer/in</h2><input type="text" id="bn" value="${esc(S.b)}" placeholder="Vor- und Nachname"></div>
   <div class="card"><h2><span class="nr">2</span>Mannschaft</h2>
@@ -119,28 +121,29 @@ function draw(){
   <div class="roster">${PIDS.map(p=>{ const chg=(S.p[p]||"")!==(D.p[p]||""); return `<span class="pl">${PLAB[p]}</span><input type="text" list="ers" data-p="${p}" value="${esc(S.p[p]||"")}" class="${chg?"chg":""}" placeholder="Nachname Vorname"><span>${chg?`<button class="btn sm" data-undo="${p}" title="Gemeldeten Namen wiederherstellen">↺</button>`:""}</span>`; }).join("")}</div>
   </div>
   <div class="card"><h2><span class="nr">3</span>Aufstellung</h2>
-  ${D.m.length?`<div class="tabs">${D.m.map(([mi,rd,geg])=>`<button data-m="${mi}" class="${String(mi)===String(cur)?"on":""}">${esc(rl(rd))}: gegen ${esc(geg)}${S.l[mi]&&!warnings(S.l[mi]).length?'<span class="ok">✓</span>':""}</button>`).join("")}</div>`:"<p>Keine Begegnungen.</p>"}
-  ${mt?`<div class="row" style="margin-bottom:6px"><button class="btn sm" data-act="vor">Vorschlag nach Platzziffer</button>${D.m.length>1?`<button class="btn sm" data-act="copy">wie andere Begegnung</button>`:""}<button class="btn sm" data-act="leer">leeren</button></div>
+  <p class="small muted" style="margin-top:0">Die <b>Standard-Aufstellung</b> gilt für alle Begegnungen. Nur wenn ihr gegen eine bestimmte Schule anders spielen wollt, dort eine eigene Aufstellung eintragen.</p>
+  <div class="tabs">${tabs.map(([t,lab])=>`<button data-m="${esc(t)}" class="${t===cur?"on":""}">${esc(lab)}${hasLineup(t)&&!warnings(S.l[t]).length?'<span class="ok">✓</span>':""}</button>`).join("")}</div>
+  ${cur!=="std"&&!hasLineup(cur)?`<p class="small" style="margin:0 0 6px">Noch keine eigene Aufstellung gegen ${esc(oppName(cur))} – es gilt die Standard-Aufstellung.</p>`:""}
+  <div class="row" style="margin-bottom:6px"><button class="btn sm" data-act="vor">Vorschlag nach Platzziffer</button>${cur!=="std"?`<button class="btn sm" data-act="copy">Standard übernehmen</button>`:""}<button class="btn sm" data-act="leer">leeren</button></div>
   <div class="games">${GAMES.map((g,gi)=>`<div class="game"><div class="gl">${g.s}<small>${g.l}</small></div><div class="sel">${sel(gi,0,L[gi][0])}${g.d?sel(gi,1,L[gi][1]):""}</div></div>`).join("")}</div>
-  ${W.length?W.map(t=>`<div class="warn">⚠ ${esc(t)}</div>`).join(""):`<div class="okmsg">✓ Aufstellung vollständig</div>`}`:""}
+  ${W.length?W.map(t=>`<div class="warn">⚠ ${esc(t)}</div>`).join(""):`<div class="okmsg">✓ Aufstellung vollständig</div>`}
   </div>
-  ${mt?`<button class="btn pri big" data-act="qr">QR für die Turnierleitung zeigen</button>
-  <p class="small muted" style="text-align:center">Die Turnierleitung scannt den Code ein – Betreuername, Ersatzspieler und Aufstellung gegen <b>${esc(mt[2])}</b> werden übernommen. Für jede Begegnung einen eigenen Code zeigen.</p>`:""}
+  <button class="btn pri big" data-act="qr">QR für die Turnierleitung zeigen</button>
+  <p class="small muted" style="text-align:center">Die Turnierleitung scannt den Code ein. Übernommen werden Betreuername, Ersatzspieler und die Aufstellung „${esc(cur==="std"?"Standard":"gegen "+oppName(cur))}“. Für jede Aufstellung einen eigenen Code zeigen.</p>
   <div class="card small muted" style="margin-top:18px"><b>Datenschutz:</b> Die Namen bleiben nur auf diesem Handy und werden nach 3 Tagen automatisch gelöscht. Übertragen wird nur über den QR-Code an die Turnierleitung – nichts geht ins Internet.
   <div style="margin-top:8px"><button class="btn sm" data-act="wipe">Daten auf diesem Handy jetzt löschen</button></div></div>
   </main>`;
 }
 function payload(){
-  const L=lineup(cur); const changed={}; PIDS.forEach(k=>{ if((S.p[k]||"")!==(D.p[k]||"")) changed[k]=(S.p[k]||"").trim(); });
-  const l=L.map((ps,gi)=>ps.slice(0,GAMES[gi].d?2:1).join("")).join(",");
-  const body=`BMA1|${D.id}|${D.ti}|${cur}|${b64u(JSON.stringify({b:S.b.trim(),p:changed,l}))}`;
+  const changed={}; PIDS.forEach(k=>{ if((S.p[k]||"")!==(D.p[k]||"")) changed[k]=(S.p[k]||"").trim(); });
+  const body=`BMA2|${D.id}|${D.tid}|${cur}|${b64u(JSON.stringify({b:S.b.trim(),p:changed,l:l2str(lineup(cur))}))}`;
   return body+"|"+chk(body);
 }
 function showQR(){
-  const L=lineup(cur), W=warnings(L), mt=D.m.find(x=>String(x[0])===String(cur));
+  const L=lineup(cur), W=warnings(L);
   const q=qrcode(0,"M"); q.addData(payload()); q.make();
   const d=document.createElement("div"); d.className="ov";
-  d.innerHTML=`<div class="box"><button class="x" data-act="close" aria-label="Schließen">✕</button><h2 style="margin:0 44px 4px">Aufstellung gegen ${esc(mt[2])}</h2><div class="small muted">${esc(D.s)} · ${esc(rl(mt[1]))}</div>
+  d.innerHTML=`<div class="box"><button class="x" data-act="close" aria-label="Schließen">✕</button><h2 style="margin:0 44px 4px">${cur==="std"?"Standard-Aufstellung":"Aufstellung gegen "+esc(oppName(cur))}</h2><div class="small muted">${esc(D.s)}</div>
   ${W.length?`<div class="warn" style="text-align:left">Noch nicht vollständig: ${W.map(esc).join(" ")}</div>`:""}
   <div class="qr" style="margin:10px 0" title="Antippen = größer">${q.createSvgTag({cellSize:8,margin:2,scalable:true})}</div>
   <p class="small">Diesen Code der <b>Turnierleitung</b> zeigen. <span class="muted">Antippen = größer.</span></p>
@@ -162,12 +165,11 @@ document.addEventListener("click",e=>{
   if(b.dataset.undo){ S.p[b.dataset.undo]=D.p[b.dataset.undo]||""; save(); draw(); return; }
   const a=b.dataset.act;
   if(a==="vor"){ S.l[cur]=GAMES.map(g=>g.def.concat([""]).slice(0,2)); save(); draw(); }
-  else if(a==="copy"){ const other=D.m.map(x=>x[0]).filter(mi=>String(mi)!==String(cur) && S.l[mi]); if(!other.length){ alert("Für keine andere Begegnung ist schon eine Aufstellung eingetragen."); return; }
-    S.l[cur]=JSON.parse(JSON.stringify(S.l[other[other.length-1]])); save(); draw(); }
+  else if(a==="copy"){ if(!hasLineup("std")){ alert("Es ist noch keine Standard-Aufstellung eingetragen."); return; } S.l[cur]=JSON.parse(JSON.stringify(S.l.std)); save(); draw(); }
   else if(a==="leer"){ S.l[cur]=GAMES.map(()=>["",""]); save(); draw(); }
   else if(a==="qr") showQR();
   else if(a==="close") document.querySelectorAll(".ov").forEach(x=>x.remove());
-  else if(a==="wipe"){ if(confirm("Alle Namen und Aufstellungen auf diesem Handy löschen?")){ wipe(); D=null; document.getElementById("app").innerHTML=`<div class="bar"><div class="k">Badminton · Betreuer</div><h1>Daten gelöscht</h1></div><main><div class="card">Alle Daten auf diesem Handy sind gelöscht. Zum Weitermachen den Betreuer-QR noch einmal scannen.</div></main>`; } }
+  else if(a==="wipe"){ if(confirm("Alle Namen und Aufstellungen auf diesem Handy löschen?")){ wipe(); D=null; msg("Daten gelöscht","Alle Daten auf diesem Handy sind gelöscht. Zum Weitermachen den Betreuer-QR noch einmal scannen."); } }
 });
 window.addEventListener("hashchange",init);
 if("serviceWorker" in navigator && location.protocol==="https:") navigator.serviceWorker.register("sw.js").catch(()=>{});

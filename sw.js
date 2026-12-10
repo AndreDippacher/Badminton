@@ -1,4 +1,4 @@
-const CACHE="badminton-v8";
+const CACHE="badminton-v9";
 const FILES=["./","index.html","zaehler.html","lib/qrcode.min.js","lib/jsQR.min.js","betreuer.html","meldebogen-vorlage.html","handbuch.html"];
 self.addEventListener("install",e=>{ e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES)).then(()=>self.skipWaiting())); });
 self.addEventListener("activate",e=>{ e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==CACHE).map(x=>caches.delete(x)))).then(()=>self.clients.claim())); });

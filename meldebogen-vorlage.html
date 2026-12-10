@@ -51,6 +51,9 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-s
 .meldung{padding:10px 14px;border-radius:8px;margin:8px 0;background:var(--accent-soft);color:var(--accent);font-weight:600}
 .meldung.w{background:var(--warn-soft);color:var(--warn)}
 .leer{color:var(--muted);padding:6px 0}
+.aufst{margin-top:12px;border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:#fff}
+.aufst summary{cursor:pointer}
+.aufst select{padding:6px;border:1px solid var(--line);border-radius:6px;font:inherit;margin:2px 6px 2px 0;max-width:260px}
 .team .bt{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin-bottom:10px}
 @media (max-width:640px){.kopf h1{font-size:21px}.karte{padding:14px}}
 @media print{
@@ -70,7 +73,9 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-s
   var datumDe=function(iso){ var m=/^(\d{4})-(\d{2})-(\d{2})/.exec(iso||""); return m?m[3]+"."+m[2]+"."+m[1]:(iso||""); };
   var PL=[["J1","1. Junge"],["J2","2. Junge"],["J3","3. Junge"],["J4","4. Junge"],["M1","1. Mädchen"],["M2","2. Mädchen"],["M3","3. Mädchen"],["M4","4. Mädchen"],["E1","Ersatz 1"],["E2","Ersatz 2"]];
   var leer=function(){ return {nachname:"",vorname:"",jahrgang:""}; };
-  var neueMannschaft=function(wk,nr){ var s={}; PL.forEach(function(p){ s[p[0]]=leer(); }); return {wk:wk,nr:nr,betreuer:"",handy:"",spieler:s}; };
+  var SP=[["1. JE","1. Jungeneinzel",0,"J"],["1. ME","1. Mädcheneinzel",0,"M"],["2. JE","2. Jungeneinzel",0,"J"],["2. ME","2. Mädcheneinzel",0,"M"],["JD","Jungendoppel",1,"J"],["MD","Mädchendoppel",1,"M"],["Mixed","Mixed",1,"X"]];
+  var leereAufst=function(){ return SP.map(function(){ return ["",""]; }); };
+  var neueMannschaft=function(wk,nr){ var s={}; PL.forEach(function(p){ s[p[0]]=leer(); }); return {wk:wk,nr:nr,betreuer:"",handy:"",spieler:s,aufst:leereAufst()}; };
   var neueDaten=function(){ return {schule:{name:"",ort:"",schulnummer:"",ansprechpartner:"",email:"",telefon:""},mannschaften:[]}; };
   var daten=neueDaten(), wieder="";
   try{ var alt=JSON.parse(localStorage.getItem(SPEICHER)||"null"); if(alt&&alt.daten&&alt.daten.schule){ daten=alt.daten; wieder=alt.stand||""; } }catch(e){}
@@ -112,10 +117,25 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-s
         '<tr class="grp"><td colspan="4">Ersatz (freiwillig)</td></tr>'+PL.slice(8).map(function(p){ return zeile(p[0],p[1],t.spieler[p[0]],"ers"); }).join("");
       return '<div class="team" data-t="'+ti+'"><div class="team-kopf"><h3>'+esc(teamName(t))+'</h3><span class="regeln">'+esc(k.text||"")+'</span><button class="btn klein gefahr nicht-drucken" data-act="team-weg">Mannschaft entfernen</button></div>'+
         '<div class="bt"><div class="feld"><label>Betreuer:in am Wettkampftag</label><input data-tf="betreuer" value="'+esc(t.betreuer)+'" placeholder="Vor- und Nachname"></div><div class="feld"><label>Handy am Wettkampftag (freiwillig)</label><input data-tf="handy" value="'+esc(t.handy)+'"></div></div>'+
-        '<div class="tab-wrap"><table class="tab"><thead><tr><th>Platz</th><th>Nachname</th><th>Vorname</th><th>Jahrgang</th></tr></thead><tbody>'+rows+'</tbody></table></div><ul class="probleme"></ul></div>';
+        '<div class="tab-wrap"><table class="tab"><thead><tr><th>Platz</th><th>Nachname</th><th>Vorname</th><th>Jahrgang</th></tr></thead><tbody>'+rows+'</tbody></table></div>'+aufstHTML(t)+'<ul class="probleme"></ul></div>';
     }).join("");
     pruefen();
   }
+  function pname(t,p){ var z=t.spieler[p]; var n=(z.vorname+" "+z.nachname).trim(); return n||""; }
+  function aufstHTML(t){ if(!t.aufst) t.aufst=leereAufst();
+    var sel=function(gi,slot){ var g=SP[gi], v=t.aufst[gi][slot]; var order=g[3]==="M"?["M","J"]:g[3]==="J"?["J","M"]:(slot===0?["J","M"]:["M","J"]);
+      return '<select data-a="'+gi+'" data-s="'+slot+'"><option value="">–</option>'+order.map(function(x){ return '<optgroup label="'+(x==="J"?"Jungen":"Mädchen")+'">'+PL.slice(0,8).filter(function(p){ return p[0][0]===x; }).map(function(p){ return '<option value="'+p[0]+'"'+(v===p[0]?" selected":"")+'>'+esc(p[1]+(pname(t,p[0])?" – "+pname(t,p[0]):""))+"</option>"; }).join("")+"</optgroup>"; }).join("")+"</select>"; };
+    return '<details class="aufst"'+(t.aufst.some(function(x){ return x[0]; })?" open":"")+'><summary><b>Standard-Aufstellung</b> (freiwillig) – gilt am Wettkampftag für alle Begegnungen, kann dort noch geändert werden</summary>'+
+      '<div class="knoepfe nicht-drucken" style="margin:8px 0"><button class="btn klein" data-act="aufst-vor">Vorschlag nach Spielstärke</button><button class="btn klein" data-act="aufst-leer">leeren</button></div>'+
+      '<table class="tab" style="min-width:0"><tbody>'+SP.map(function(g,gi){ return '<tr><td class="pz">'+g[0]+'</td><td style="text-align:left">'+sel(gi,0)+(g[2]?sel(gi,1):"")+"</td></tr>"; }).join("")+"</tbody></table></details>"; }
+  function aufstWarn(t){ var w=[], cnt={}, sing={}; if(!t.aufst||!t.aufst.some(function(x){ return x[0]; })) return w;
+    t.aufst.forEach(function(ps,gi){ var g=SP[gi]; var s=ps.slice(0,g[2]?2:1);
+      if(s.some(function(x){ return !x; })) w.push({w:1,t:"Aufstellung "+g[0]+": Spieler fehlt."});
+      if(g[2]&&s[0]&&s[0]===s[1]) w.push({f:1,t:"Aufstellung "+g[0]+": zweimal dieselbe Person."});
+      s.filter(Boolean).forEach(function(p){ cnt[p]=(cnt[p]||0)+1; if(!g[2]) sing[p]=(sing[p]||0)+1; if(!pname(t,p)) w.push({w:1,t:"Aufstellung "+g[0]+": Platz "+p+" hat noch keinen Namen."}); }); });
+    Object.keys(cnt).forEach(function(p){ if(cnt[p]>2) w.push({f:1,t:"Aufstellung: "+(pname(t,p)||p)+" steht in "+cnt[p]+" Spielen (höchstens 2)."}); });
+    Object.keys(sing).forEach(function(p){ if(sing[p]>1) w.push({f:1,t:"Aufstellung: "+(pname(t,p)||p)+" spielt "+sing[p]+" Einzel (höchstens 1)."}); });
+    return w; }
   var voll=function(z){ return z.nachname.trim()&&z.vorname.trim(); };
   var leerZ=function(z){ return !z.nachname.trim()&&!z.vorname.trim()&&!String(z.jahrgang).trim(); };
   function pruefen(){
@@ -142,6 +162,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-s
       if(j<4) p.push({w:1,t:"Erst "+j+" von 4 Jungen eingetragen."});
       if(m<4) p.push({w:1,t:"Erst "+m+" von 4 Mädchen eingetragen."});
       if(!t.betreuer.trim()) p.push({w:1,t:"Betreuer:in für den Wettkampftag fehlt."});
+      aufstWarn(t).forEach(function(x){ p.push(x); });
       el.querySelector(".probleme").innerHTML=p.map(function(x){ return '<li class="'+(x.f?"f":"w")+'">'+esc(x.t)+"</li>"; }).join("");
       p.forEach(function(x){ alle.push({f:x.f,w:x.w,t:teamName(t)+": "+x.t}); });
     });
@@ -155,7 +176,8 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-s
     return {format:"badminton-meldung",version:1,meldebogenId:CFG.id,veranstaltung:{name:CFG.veranstaltung.name,datum:CFG.veranstaltung.datum},gespeichert:new Date().toISOString(),
       schule:{name:s.name.trim(),ort:s.ort.trim(),schulnummer:s.schulnummer.trim(),ansprechpartner:s.ansprechpartner.trim(),email:s.email.trim(),telefon:s.telefon.trim()},
       mannschaften:daten.mannschaften.map(function(t){ var sp={}; PL.slice(0,8).forEach(function(p){ if(!leerZ(t.spieler[p[0]])) sp[p[0]]=clean(t.spieler[p[0]]); });
-        return {wk:t.wk,nr:t.nr,betreuer:t.betreuer.trim(),handy:t.handy.trim(),spieler:sp,ersatz:PL.slice(8).map(function(p){ return t.spieler[p[0]]; }).filter(function(z){ return !leerZ(z); }).map(clean)}; })};
+        var au=(t.aufst||[]).some(function(x){ return x[0]; }) ? t.aufst.map(function(ps,gi){ return ps.slice(0,SP[gi][2]?2:1).join(""); }).join(",") : "";
+        return {wk:t.wk,nr:t.nr,betreuer:t.betreuer.trim(),handy:t.handy.trim(),aufstellung:au,spieler:sp,ersatz:PL.slice(8).map(function(p){ return t.spieler[p[0]]; }).filter(function(z){ return !leerZ(z); }).map(clean)}; })};
   }
   var bestaetigt=0;
   function speichern(){
@@ -174,6 +196,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-s
         var neu=neueDaten(); Object.keys(neu.schule).forEach(function(f){ neu.schule[f]=String((m.schule||{})[f]||""); });
         (m.mannschaften||[]).forEach(function(mt){ var t=neueMannschaft(mt.wk,parseInt(mt.nr,10)||1); t.betreuer=String(mt.betreuer||""); t.handy=String(mt.handy||"");
           PL.slice(0,8).forEach(function(p){ var z=(mt.spieler||{})[p[0]]; if(z) t.spieler[p[0]]={nachname:String(z.nachname||""),vorname:String(z.vorname||""),jahrgang:z.jahrgang?String(z.jahrgang):""}; });
+          if(mt.aufstellung){ var g=String(mt.aufstellung).split(","); t.aufst=SP.map(function(_,i){ var ids=(g[i]||"").match(/[JM][1-4]/g)||[]; return [ids[0]||"",ids[1]||""]; }); }
           (mt.ersatz||[]).slice(0,2).forEach(function(z,i){ t.spieler["E"+(i+1)]={nachname:String(z.nachname||""),vorname:String(z.vorname||""),jahrgang:z.jahrgang?String(z.jahrgang):""}; });
           neu.mannschaften.push(t); });
         daten=neu; merke(); wieder=""; seite(); h=document.getElementById("hinweis"); h.hidden=false; h.className="meldung"; h.textContent="Meldung geladen. Ihr könnt sie jetzt ändern und neu speichern.";
@@ -185,6 +208,8 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-s
       var el=document.querySelector('.team[data-t="'+(daten.mannschaften.length-1)+'"]'); if(el){ el.scrollIntoView({behavior:"smooth",block:"start"}); } }
     else if(act==="team-weg"){ if(b.getAttribute("data-sicher")!=="1"){ b.setAttribute("data-sicher","1"); b.textContent="Wirklich entfernen?"; setTimeout(function(){ b.removeAttribute("data-sicher"); b.textContent="Mannschaft entfernen"; },4000); return; }
       var weg=daten.mannschaften.splice(ti,1)[0]; daten.mannschaften.filter(function(t){ return t.wk===weg.wk; }).forEach(function(t,i){ t.nr=i+1; }); merke(); zeichneTeams(); }
+    else if(act==="aufst-vor"){ var T=daten.mannschaften[ti]; T.aufst=[["J1",""],["M1",""],["J2",""],["M2",""],["J1","J2"],["M1","M2"],["J3","M3"]]; merke(); zeichneTeams(); }
+    else if(act==="aufst-leer"){ daten.mannschaften[ti].aufst=leereAufst(); merke(); zeichneTeams(); }
     else if(act==="speichern") speichern();
     else if(act==="drucken") window.print();
     else if(act==="leeren"){ if(b.getAttribute("data-sicher")!=="1"){ b.setAttribute("data-sicher","1"); b.textContent="Wirklich alles leeren?"; setTimeout(function(){ b.removeAttribute("data-sicher"); b.textContent="Alles leeren"; },4000); return; }
@@ -197,7 +222,15 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-s
     var f=el.getAttribute("data-f"), tr=el.closest("tr"); if(!f||!tr) return;
     if(f==="jahrgang") el.value=el.value.replace(/\D/g,"").slice(0,4);
     t.spieler[tr.getAttribute("data-p")][f]=el.value; merke(); pruefen(); });
-  app.addEventListener("change",function(e){ if(e.target.getAttribute&&e.target.getAttribute("data-act")==="laden"){ if(e.target.files[0]) laden(e.target.files[0]); e.target.value=""; } });
+  app.addEventListener("change",function(e){ var el=e.target;
+    if(el.getAttribute&&el.getAttribute("data-act")==="laden"){ if(el.files[0]) laden(el.files[0]); el.value=""; return; }
+    if(el.getAttribute&&el.getAttribute("data-a")!=null){ var te=el.closest(".team"); var T=daten.mannschaften[parseInt(te.getAttribute("data-t"),10)]; if(!T.aufst) T.aufst=leereAufst();
+      T.aufst[+el.getAttribute("data-a")][+el.getAttribute("data-s")]=el.value; merke(); pruefen(); }
+  });
+  // Namen geändert -> Auswahl-Beschriftungen der Aufstellung beim Verlassen des Feldes auffrischen
+  app.addEventListener("input",function(e){ var el=e.target; if(!(el.getAttribute&&el.getAttribute("data-f"))) return; var te=el.closest(".team"); if(!te) return;
+    var T=daten.mannschaften[parseInt(te.getAttribute("data-t"),10)];
+    te.querySelectorAll("select[data-a] option[value]").forEach(function(o){ if(!o.value) return; var lab=(PL.filter(function(p){ return p[0]===o.value; })[0]||[,""])[1]; var n=pname(T,o.value); o.textContent=lab+(n?" – "+n:""); }); });
   seite();
 })(/*CFG*/null);</script>
 </body></html>
