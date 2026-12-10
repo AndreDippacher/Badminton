@@ -5,7 +5,7 @@
 - **betreuer.html** – Seite für die Betreuer (über den Betreuer-QR): Name, Ersatz für kranke Spieler, Aufstellung je Begegnung → QR an die Turnierleitung
 - **meldebogen-vorlage.html** – Vorlage für den Meldebogen, den die Auswertung per Knopfdruck erzeugt (Datei per E-Mail an die Schulen, Rücklauf als .json)
 - **sw.js** – sorgt dafür, dass beide Seiten nach dem ersten Öffnen auch ohne Internet laufen
-- **lib/** – QR-Bibliotheken (qrcode-generator, MIT, © Kazuhiko Arase; jsQR, Apache-2.0, © Cosmo Wolfe)
+- **lib/** – QR-Bibliotheken (qrcode-generator, MIT, © Kazuhiko Arase; jsQR, Apache-2.0, © Cosmo Wolfe), pdf-lib (MIT, © Andrew Dillon) und das unveränderte Formular „Schülerliste“ der Landesstelle für den Schulsport (schuelerliste.pdf), das der Meldebogen ausfüllt
 
 Alle Wettkampf- und Schülerdaten bleiben im Browser der Geräte. In diesem Ordner liegen keine personenbezogenen Daten.
 

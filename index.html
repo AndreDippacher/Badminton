@@ -1049,21 +1049,30 @@ function meldebogenDialog(){
     <label class="f">Meldung an (E-Mail)<input type="text" id="mgE" placeholder="deine@schule.de"></label>
     <label class="f">Hinweis (freiwillig)<input type="text" id="mgH" placeholder="z. B. Treffpunkt 8:30 Uhr, Beginn 9:00 Uhr"></label>
   </div>
+  <p style="margin:12px 0 4px"><b>Offizielle Schülerliste</b> <span class="small muted">(der Meldebogen füllt das Formular der Landesstelle automatisch aus)</span></p>
+  <label class="f">Veranstaltung laut Formular<select id="mgV">${LAS_V.map(o=>`<option ${o===lasVeranst(m.ebene)?"selected":""}>${esc(o)}</option>`).join("")}</select></label>
   <p style="margin:12px 0 4px"><b>Wettkampfklassen im Meldebogen</b></p>
-  ${comps.map(c=>`<label class="chk"><input type="checkbox" class="mgK" value="${c.id}" ${c===C?"checked":""}><span>${esc(c.meta.wk||"(ohne Wettkampfklasse)")}</span>
-    <span class="small muted" style="margin-left:auto">Jahrgänge <input type="text" class="mgJ" data-id="${c.id}" style="width:120px;min-height:30px" placeholder="z. B. 2010–2013"></span></label>`).join("")}
+  ${comps.map(c=>{ const g=lasWK(c.meta.wk); return `<div class="chk" style="flex-wrap:wrap;border-bottom:1px solid var(--line);padding-bottom:8px"><label style="display:flex;gap:8px;align-items:center;flex:1;min-width:200px"><input type="checkbox" class="mgK" value="${c.id}" ${c===C?"checked":""}><span>${esc(c.meta.wk||"(ohne Wettkampfklasse)")}</span></label>
+    <span class="small muted">Jahrgänge <input type="text" class="mgJ" data-id="${c.id}" style="width:110px;min-height:30px" placeholder="z. B. 2010–2013"></span>
+    <span class="small muted">Formular-WK <select class="mgL" data-id="${c.id}" style="min-height:30px">${LAS_WK.map(o=>`<option ${o===g.wk?"selected":""}>${esc(o)}</option>`).join("")}</select></span>
+    <label class="small"><input type="checkbox" class="mgJu" data-id="${c.id}" ${g.j?"checked":""}> Jungen</label><label class="small"><input type="checkbox" class="mgMa" data-id="${c.id}" ${g.m?"checked":""}> Mädchen</label></div>`; }).join("")}
   ${comps.length<2?`<p class="small muted">Tipp: Legst du weitere Wettkämpfe am selben Tag und Ort an (z. B. WK III), kannst du sie hier in einen gemeinsamen Meldebogen aufnehmen.</p>`:""}
   <div class="row" style="margin-top:12px"><span class="sp"></span><button class="btn" data-x>Abbrechen</button><button class="btn pri" id="mgOk">Meldebogen herunterladen</button></div>`);
   d.querySelector("#mgOk").onclick=async()=>{
     const ids=[...d.querySelectorAll(".mgK:checked")].map(x=>x.value); if(!ids.length){ toast("Bitte mindestens eine Wettkampfklasse wählen"); return; }
     const klassen=ids.map(id=>{ const c=compById(id); const jt=(d.querySelector(`.mgJ[data-id="${id}"]`).value||"").match(/(\d{4})\D*(\d{4})?/);
-      const k={wk:c.meta.wk||"Badminton",text:""}; if(jt){ const a=+jt[1], b=jt[2]?+jt[2]:null; k.jgVon=b?Math.min(a,b):a; k.jgBis=b?Math.max(a,b):null; k.text=b?`Jg. ${k.jgVon}–${k.jgBis}`:`Jg. ${a} und jünger`; } return k; });
+      const k={wk:c.meta.wk||"Badminton",text:"",las:{wk:d.querySelector(`.mgL[data-id="${id}"]`).value,j:d.querySelector(`.mgJu[data-id="${id}"]`).checked,m:d.querySelector(`.mgMa[data-id="${id}"]`).checked}}; if(jt){ const a=+jt[1], b=jt[2]?+jt[2]:null; k.jgVon=b?Math.min(a,b):a; k.jgBis=b?Math.max(a,b):null; k.text=b?`Jg. ${k.jgVon}–${k.jgBis}`:`Jg. ${a} und jünger`; } return k; });
     const cfg={format:"badminton-meldebogen",version:1,id:uid(),veranstaltung:{name:d.querySelector("#mgN").value.trim()||"Badminton",datum:C.meta.datum||"",ort:C.meta.ort||""},
-      meldeschluss:d.querySelector("#mgS").value||"",email:d.querySelector("#mgE").value.trim(),hinweis:d.querySelector("#mgH").value.trim(),erstellt:new Date().toISOString(),klassen};
-    let tpl; try{ const r=await fetch("meldebogen-vorlage.html",{cache:"no-cache"}); if(!r.ok) throw 0; tpl=await r.text(); }
+      meldeschluss:d.querySelector("#mgS").value||"",email:d.querySelector("#mgE").value.trim(),hinweis:d.querySelector("#mgH").value.trim(),erstellt:new Date().toISOString(),klassen,
+      ebene:C.meta.ebene||"",lasVeranstaltung:d.querySelector("#mgV").value==="bitte wählen"?"":d.querySelector("#mgV").value};
+    let tpl, lib="", pdf="";
+    try{ const r=await fetch("meldebogen-vorlage.html",{cache:"no-cache"}); if(!r.ok) throw 0; tpl=await r.text(); }
     catch(e){ alert("Die Vorlage konnte nicht geladen werden. Bitte die Auswertung über die GitHub-Adresse öffnen (mit Internet)."); return; }
+    try{ const [a,b]=await Promise.all([fetch("lib/pdf-lib.min.js"),fetch("lib/schuelerliste.pdf")]); if(!a.ok||!b.ok) throw 0;
+      lib=(await a.text()).replace(/<\/script/gi,"<\\/script"); const u8=new Uint8Array(await b.arrayBuffer()); let bin=""; for(let i=0;i<u8.length;i+=8192) bin+=String.fromCharCode.apply(null,u8.subarray(i,i+8192)); pdf=btoa(bin); }
+    catch(e){ if(!confirm("Das Formular für die offizielle Schülerliste konnte nicht geladen werden. Meldebogen trotzdem ohne Schülerliste erstellen?")) return; }
     const json=JSON.stringify(cfg).replace(/</g,"\\u003c");
-    const html=tpl.replace("/*CFG*/null",json).replace("<title>Meldebogen Badminton</title>",`<title>Meldebogen ${esc(cfg.veranstaltung.name)}</title>`);
+    const html=tpl.replace("/*CFG*/null",()=>json).replace("/*PDFLIB*/",()=>lib).replace("/*SLPDF*/null",()=>pdf?JSON.stringify(pdf):"null").replace("<title>Meldebogen Badminton</title>",`<title>Meldebogen ${esc(cfg.veranstaltung.name)}</title>`);
     const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([html],{type:"text/html"}));
     a.download=fileSafe(`Meldebogen ${cfg.veranstaltung.name}`).replace(/ /g,"_")+".html"; document.body.appendChild(a); a.click(); setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); },1500);
     ids.forEach(id=>{ const c=compById(id); if(c) c.meta.meldebogen=Date.now(); }); save();
@@ -1071,6 +1080,15 @@ function meldebogenDialog(){
     <ol><li>Datei per E-Mail an alle Schulen schicken (als Anhang).</li><li>Die Schulen öffnen sie im Browser, füllen sie aus und schicken die gespeicherte <b>.json-Datei</b> an dich zurück.</li><li>Die .json-Dateien unter „Mannschaften → Meldungen importieren“ einlesen.</li></ol>
     <div class="row"><span class="sp"></span><button class="btn pri" data-x>OK</button></div>`); };
 }
+/* Auswahllisten des offiziellen Formulars „Schülerliste“ der Landesstelle für den Schulsport */
+const LAS_V=["bitte wählen","Vorrunde","Stadt-bzw. Landkreisfinale","Regionalausscheidung","Bezirksfinale","Qualifikationswettkampf NORD","Qualifikationswettkampf SÜD","Qualifikationswettkampf","Landesfinale","Landesschulsportfest","Rhein-Main-Donau Schulcup","Internationaler Bodenseeschulcup"];
+const LAS_WK=["bitte wählen","II","III","IV","II MIX","III MIX","IV MIX","III/1","III/2","III/S","IV/1","IV/2"];
+function lasVeranst(e){ e=normS(e); if(/stadt|kreis/.test(e)) return "Stadt-bzw. Landkreisfinale"; if(/regio/.test(e)) return "Regionalausscheidung"; if(/bezirk/.test(e)) return "Bezirksfinale";
+  if(/nord/.test(e)) return "Qualifikationswettkampf NORD"; if(/süd|sued/.test(e)) return "Qualifikationswettkampf SÜD"; if(/landesfinale/.test(e)) return "Landesfinale"; if(/vorrunde/.test(e)) return "Vorrunde"; return "bitte wählen"; }
+function lasWK(wk){ const w=String(wk||""); const r=(w.match(/\b(IV|III|II)\b(\/[12S])?/i)||[]); const rom=(r[1]||"").toUpperCase(), sub=(r[2]||"").toUpperCase();
+  const mix=/gem|mix/i.test(w), ju=/jungen/i.test(w), ma=/mädchen|maedchen/i.test(w);
+  let o="bitte wählen"; if(rom){ o = mix ? rom+" MIX" : (sub && LAS_WK.includes(rom+sub) ? rom+sub : rom); }
+  return {wk:o, j: mix || ju || (!ma), m: mix || ma || (!ju)}; }
 /* Meldung (.json aus dem Meldebogen) übernehmen: jede Mannschaft in den Wettkampf ihrer Klasse */
 function importMeldung(md,report){
   const sch=md.schule||{}; const schule=[sch.name,sch.ort].filter(Boolean).join(" ").trim()||"Schule";

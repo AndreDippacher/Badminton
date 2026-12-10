@@ -38,7 +38,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-s
 .tab tr.grp td{background:var(--bg);font-weight:700;text-align:left;font-size:13px}
 .tab input{width:100%;min-width:0;padding:6px;border:1px solid transparent;border-radius:6px;font:inherit;background:transparent}
 .tab input:hover{border-color:var(--line)}
-.tab td.jg{width:90px}
+.tab td.jg{width:90px}.tab td.kl{width:80px}
 .tab .fehler{background:var(--err-soft)!important}
 .probleme{margin:10px 0 0;padding:0;list-style:none}
 .probleme li{padding:6px 10px;border-radius:8px;margin-top:4px;font-size:14px}
@@ -64,7 +64,9 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-s
 }
 </style></head>
 <body><div id="app"><p style="padding:24px">Der Meldebogen wird geladen … Falls nichts passiert: bitte die Datei in einem aktuellen Browser öffnen (Chrome, Edge, Firefox oder Safari).</p></div>
-<script>(function meldebogen(CFG){
+<script>/*PDFLIB*/</script>
+<script>var SLPDF=/*SLPDF*/null;
+(function meldebogen(CFG){
   "use strict";
   var app=document.getElementById("app");
   if(!CFG){ app.innerHTML='<p style="padding:24px">Das ist die leere Vorlage. Der fertige Meldebogen wird in der Badminton-Auswertung unter „Mannschaften → Meldebogen erstellen“ erzeugt.</p>'; return; }
@@ -72,7 +74,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-s
   var esc=function(s){ return String(s==null?"":s).replace(/[&<>"]/g,function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]; }); };
   var datumDe=function(iso){ var m=/^(\d{4})-(\d{2})-(\d{2})/.exec(iso||""); return m?m[3]+"."+m[2]+"."+m[1]:(iso||""); };
   var PL=[["J1","1. Junge"],["J2","2. Junge"],["J3","3. Junge"],["J4","4. Junge"],["M1","1. Mädchen"],["M2","2. Mädchen"],["M3","3. Mädchen"],["M4","4. Mädchen"],["E1","Ersatz 1"],["E2","Ersatz 2"]];
-  var leer=function(){ return {nachname:"",vorname:"",jahrgang:""}; };
+  var leer=function(){ return {nachname:"",vorname:"",jahrgang:"",klasse:""}; };
   var SP=[["1. JE","1. Jungeneinzel",0,"J"],["1. ME","1. Mädcheneinzel",0,"M"],["2. JE","2. Jungeneinzel",0,"J"],["2. ME","2. Mädcheneinzel",0,"M"],["JD","Jungendoppel",1,"J"],["MD","Mädchendoppel",1,"M"],["Mixed","Mixed",1,"X"]];
   var leereAufst=function(){ return SP.map(function(){ return ["",""]; }); };
   var neueMannschaft=function(wk,nr){ var s={}; PL.forEach(function(p){ s[p[0]]=leer(); }); return {wk:wk,nr:nr,betreuer:"",handy:"",spieler:s,aufst:leereAufst()}; };
@@ -98,26 +100,27 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-s
       '<div class="knoepfe">'+CFG.klassen.map(function(k){ return '<button class="btn" data-act="team-neu" data-wk="'+esc(k.wk)+'">+ '+esc(k.wk)+(k.text?' <small style="font-weight:400;color:var(--muted)">'+esc(k.text)+"</small>":"")+"</button>"; }).join("")+"</div>"+
       '<div id="teams"></div></section>'+
       '<section class="karte"><h2><span class="nr">3</span>Prüfen, speichern, abschicken</h2><ul class="probleme" id="pruefung"></ul>'+
-      '<div class="knoepfe"><button class="btn haupt-btn" data-act="speichern">💾 Meldung als Datei speichern</button><button class="btn" data-act="drucken">🖨 Drucken</button>'+
+      '<div class="knoepfe"><button class="btn haupt-btn" data-act="speichern">💾 Meldung als Datei speichern</button>'+(SLPDF?'<button class="btn haupt-btn" data-act="schuelerliste">📄 Offizielle Schülerliste (PDF)</button>':'')+'<button class="btn" data-act="drucken">🖨 Drucken</button>'+
       '<label class="btn">📂 Gespeicherte Meldung öffnen<input type="file" accept=".json,application/json" data-act="laden" hidden></label><button class="btn gefahr" data-act="leeren">Alles leeren</button></div>'+
       '<p id="hinweis" class="meldung" hidden></p>'+
       '<ol class="schritte"><li>„Meldung als Datei speichern“ klicken. Es entsteht eine Datei „Meldung_Badminton_….json“.</li><li>Diese Datei per E-Mail'+(CFG.email?" an <b>"+esc(CFG.email)+"</b>":"")+" schicken"+(schluss?", spätestens am "+esc(schluss):"")+".</li>"+
-      "<li>Später etwas ändern? Die Datei hier öffnen, ändern, neu speichern und noch einmal schicken. Die neue Meldung ersetzt die alte.</li></ol>"+
+      "<li>Später etwas ändern? Die Datei hier öffnen, ändern, neu speichern und noch einmal schicken. Die neue Meldung ersetzt die alte.</li>"+
+      (SLPDF?"<li><b>Offizielle Schülerliste:</b> „📄 Offizielle Schülerliste (PDF)“ füllt das Formular der Landesstelle für den Schulsport automatisch aus. Ausdrucken, von Betreuer:in und Schulleitung unterschreiben, Schulstempel – und <b>am Wettkampftag vor Beginn beim Wettkampfleiter abgeben</b>.</li>":"")+"</ol>"+
       '<p class="klein-text">Eure Eingaben bleiben auf diesem Computer gespeichert, auch wenn ihr den Browser schließt. Ins Internet wird nichts übertragen.</p></section></main>';
     zeichneTeams();
   }
   function feld(n,l,w,ph){ return '<div class="feld"><label for="s-'+n+'">'+esc(l)+'</label><input id="s-'+n+'" data-schule="'+n+'" value="'+esc(w)+'" placeholder="'+esc(ph)+'"'+(n==="email"?' type="email"':"")+"></div>"; }
-  function zeile(p,lab,z,cls){ return '<tr class="'+(cls||"")+'" data-p="'+p+'"><td class="pz">'+esc(lab)+'</td><td><input data-f="nachname" value="'+esc(z.nachname)+'" aria-label="Nachname"></td><td><input data-f="vorname" value="'+esc(z.vorname)+'" aria-label="Vorname"></td><td class="jg"><input data-f="jahrgang" inputmode="numeric" maxlength="4" value="'+esc(z.jahrgang)+'" placeholder="z. B. 2012" aria-label="Jahrgang"></td></tr>'; }
+  function zeile(p,lab,z,cls){ return '<tr class="'+(cls||"")+'" data-p="'+p+'"><td class="pz">'+esc(lab)+'</td><td><input data-f="nachname" value="'+esc(z.nachname)+'" aria-label="Nachname"></td><td><input data-f="vorname" value="'+esc(z.vorname)+'" aria-label="Vorname"></td><td class="jg"><input data-f="jahrgang" inputmode="numeric" maxlength="4" value="'+esc(z.jahrgang)+'" placeholder="z. B. 2012" aria-label="Jahrgang"></td><td class="kl"><input data-f="klasse" maxlength="6" value="'+esc(z.klasse||"")+'" placeholder="z. B. 8b" aria-label="Klasse"></td></tr>'; }
   function zeichneTeams(){
     var box=document.getElementById("teams");
     if(!daten.mannschaften.length){ box.innerHTML='<p class="leer">Noch keine Mannschaft angelegt.</p>'; pruefen(); return; }
     box.innerHTML=daten.mannschaften.map(function(t,ti){ var k=KL[t.wk]||{};
-      var rows='<tr class="grp"><td colspan="4">Jungen</td></tr>'+PL.slice(0,4).map(function(p){ return zeile(p[0],p[1],t.spieler[p[0]]); }).join("")+
-        '<tr class="grp"><td colspan="4">Mädchen</td></tr>'+PL.slice(4,8).map(function(p){ return zeile(p[0],p[1],t.spieler[p[0]]); }).join("")+
-        '<tr class="grp"><td colspan="4">Ersatz (freiwillig)</td></tr>'+PL.slice(8).map(function(p){ return zeile(p[0],p[1],t.spieler[p[0]],"ers"); }).join("");
+      var rows='<tr class="grp"><td colspan="5">Jungen</td></tr>'+PL.slice(0,4).map(function(p){ return zeile(p[0],p[1],t.spieler[p[0]]); }).join("")+
+        '<tr class="grp"><td colspan="5">Mädchen</td></tr>'+PL.slice(4,8).map(function(p){ return zeile(p[0],p[1],t.spieler[p[0]]); }).join("")+
+        '<tr class="grp"><td colspan="5">Ersatz (freiwillig)</td></tr>'+PL.slice(8).map(function(p){ return zeile(p[0],p[1],t.spieler[p[0]],"ers"); }).join("");
       return '<div class="team" data-t="'+ti+'"><div class="team-kopf"><h3>'+esc(teamName(t))+'</h3><span class="regeln">'+esc(k.text||"")+'</span><button class="btn klein gefahr nicht-drucken" data-act="team-weg">Mannschaft entfernen</button></div>'+
-        '<div class="bt"><div class="feld"><label>Betreuer:in am Wettkampftag</label><input data-tf="betreuer" value="'+esc(t.betreuer)+'" placeholder="Vor- und Nachname"></div><div class="feld"><label>Handy am Wettkampftag (freiwillig)</label><input data-tf="handy" value="'+esc(t.handy)+'"></div></div>'+
-        '<div class="tab-wrap"><table class="tab"><thead><tr><th>Platz</th><th>Nachname</th><th>Vorname</th><th>Jahrgang</th></tr></thead><tbody>'+rows+'</tbody></table></div>'+aufstHTML(t)+'<ul class="probleme"></ul></div>';
+        '<div class="bt"><div class="feld"><label>Betreuer:in am Wettkampftag</label><input data-tf="betreuer" value="'+esc(t.betreuer)+'" placeholder="Vor- und Nachname"></div><div class="feld"><label>Handy am Wettkampftag (freiwillig)</label><input data-tf="handy" value="'+esc(t.handy)+'"></div><div class="feld"><label>E-Mail Betreuer:in (für die Schülerliste)</label><input data-tf="bmail" value="'+esc(t.bmail||"")+'"></div></div>'+
+        '<div class="tab-wrap"><table class="tab"><thead><tr><th>Platz</th><th>Nachname</th><th>Vorname</th><th>Jahrgang</th><th>Klasse</th></tr></thead><tbody>'+rows+'</tbody></table></div>'+aufstHTML(t)+'<ul class="probleme"></ul></div>';
     }).join("");
     pruefen();
   }
@@ -137,7 +140,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-s
     Object.keys(sing).forEach(function(p){ if(sing[p]>1) w.push({f:1,t:"Aufstellung: "+(pname(t,p)||p)+" spielt "+sing[p]+" Einzel (höchstens 1)."}); });
     return w; }
   var voll=function(z){ return z.nachname.trim()&&z.vorname.trim(); };
-  var leerZ=function(z){ return !z.nachname.trim()&&!z.vorname.trim()&&!String(z.jahrgang).trim(); };
+  var leerZ=function(z){ return !z.nachname.trim()&&!z.vorname.trim()&&!String(z.jahrgang).trim()&&!String(z.klasse||"").trim(); };
   function pruefen(){
     var alle=[], s=daten.schule, personen={};
     if(!s.name.trim()) alle.push({f:1,t:"Bitte den Namen der Schule eintragen."});
@@ -154,6 +157,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-s
           if(jg && !/^(19|20)\d\d$/.test(jg)){ p.push({f:1,t:pp[1]+": Jahrgang bitte vierstellig (z. B. 2012)."}); bad=true; }
           else if(jg && k.jgVon && (+jg<k.jgVon || (k.jgBis && +jg>k.jgBis))){ p.push({w:1,t:pp[1]+": Jahrgang "+jg+" passt nicht zur Wettkampfklasse ("+jgText(k)+")."}); bad=true; }
           else if(!jg) p.push({w:1,t:pp[1]+": Jahrgang fehlt."});
+          if(!String(z.klasse||"").trim()) p.push({w:1,t:pp[1]+": Klasse fehlt (steht auf der Schülerliste)."});
           if(voll(z)){ if(pp[0][0]==="J") j++; if(pp[0][0]==="M") m++;
             var id=(z.nachname+"|"+z.vorname).trim().toLowerCase(); if(personen[id]) alle.push({f:1,t:(z.vorname+" "+z.nachname)+" steht doppelt in der Meldung."}); personen[id]=1; }
         }
@@ -178,6 +182,53 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-s
       mannschaften:daten.mannschaften.map(function(t){ var sp={}; PL.slice(0,8).forEach(function(p){ if(!leerZ(t.spieler[p[0]])) sp[p[0]]=clean(t.spieler[p[0]]); });
         var au=(t.aufst||[]).some(function(x){ return x[0]; }) ? t.aufst.map(function(ps,gi){ return ps.slice(0,SP[gi][2]?2:1).join(""); }).join(",") : "";
         return {wk:t.wk,nr:t.nr,betreuer:t.betreuer.trim(),handy:t.handy.trim(),aufstellung:au,spieler:sp,ersatz:PL.slice(8).map(function(p){ return t.spieler[p[0]]; }).filter(function(z){ return !leerZ(z); }).map(clean)}; })};
+  }
+  /* ---------- Offizielle Schülerliste (Formular der Landesstelle) ausfüllen ---------- */
+  var VERANST={"Stadtfinale":"Stadt-bzw. Landkreisfinale","Kreisfinale":"Stadt-bzw. Landkreisfinale","Landkreisfinale":"Stadt-bzw. Landkreisfinale","Regionalfinale":"Regionalausscheidung","Bezirksfinale":"Bezirksfinale","Nordbayernfinale":"Qualifikationswettkampf NORD","Südbayernfinale":"Qualifikationswettkampf SÜD","Landesfinale":"Landesfinale"};
+  function b64bytes(b){ var s=atob(b), u=new Uint8Array(s.length); for(var i=0;i<s.length;i++) u[i]=s.charCodeAt(i); return u; }
+  async function schuelerliste(knopf){
+    var h=document.getElementById("hinweis");
+    if(!window.PDFLib||!SLPDF){ h.hidden=false; h.className="meldung w"; h.textContent="Die Schülerliste ist in dieser Datei nicht enthalten."; return; }
+    if(!daten.mannschaften.length){ h.hidden=false; h.className="meldung w"; h.textContent="Bitte zuerst eine Mannschaft anlegen."; return; }
+    knopf.disabled=true; var alt=knopf.textContent; knopf.textContent="PDF wird erstellt …";
+    try{
+      var L=PDFLib, out=await L.PDFDocument.create(), vorlage=b64bytes(SLPDF), s=daten.schule, v=CFG.veranstaltung, fehlZeichen=false;
+      for(var ti=0; ti<daten.mannschaften.length; ti++){
+        var t=daten.mannschaften[ti], k=KL[t.wk]||{}, las=k.las||{};
+        var doc=await L.PDFDocument.load(vorlage), form=doc.getForm(), font=await doc.embedFont(L.StandardFonts.Helvetica);
+        var sauber=function(x){ x=String(x||""); var r="";
+          for(var i=0;i<x.length;i++){ var c=x[i];
+            try{ font.encodeText(c); r+=c; continue; }catch(e){}
+            var basis=c.normalize("NFD").replace(/[\u0300-\u036f]/g,"");      // z. B. ễ -> e, ł bleibt
+            try{ font.encodeText(basis); r+=basis; }catch(e){ r+="?"; fehlZeichen=true; } }
+          return r; };
+        var txt=function(n,x){ try{ form.getTextField(n).setText(sauber(x)); }catch(e){} };
+        var dd=function(n,x){ try{ if(x) form.getDropdown(n).select(x); }catch(e){} };
+        var kreuze=[];   // Kästchen werden nach dem Flachrechnen als Kreuz gezeichnet (das Formular nutzt eine nicht eingebettete Symbolschrift)
+        var cb=function(n,on){ try{ if(on){ var r=form.getCheckBox(n).acroField.getWidgets()[0].getRectangle(); kreuze.push(r); } }catch(e){} };
+        dd("Dropdown11", CFG.lasVeranstaltung || VERANST[(CFG.ebene||"").trim()] || "");
+        dd("Dropdown12","Badminton");
+        dd("Dropdown13", las.wk||"");
+        cb("Check Box9", las.j!==false); cb("Check Box10", las.m!==false);
+        txt("Datum14_af_date", datumDe(v.datum)); txt("Text15", v.ort||"");
+        txt("Text1",[s.name,s.ort].filter(Boolean).join(", ")); txt("Text2",s.telefon); txt("Text3",s.email);
+        txt("Text4",t.betreuer); txt("Text5",t.handy); txt("Text6",t.bmail||"");
+        var n=0; PL.forEach(function(pp){ var z=t.spieler[pp[0]]; if(leerZ(z)||n>=15) return;
+          txt("Text16."+n,[z.nachname,z.vorname].filter(function(x){ return String(x).trim(); }).join(", ")+(pp[0][0]==="E"?" (Ersatz)":""));
+          txt("Text17."+n,z.jahrgang); txt("Text18."+n,z.klasse||""); n++; });
+        form.updateFieldAppearances(font); form.flatten();
+        var seite=doc.getPage(0); kreuze.forEach(function(r){ var m=3.5;
+          seite.drawLine({start:{x:r.x+m,y:r.y+m},end:{x:r.x+r.width-m,y:r.y+r.height-m},thickness:1.6});
+          seite.drawLine({start:{x:r.x+m,y:r.y+r.height-m},end:{x:r.x+r.width-m,y:r.y+m},thickness:1.6}); });
+        var pg=await out.copyPages(doc,[0]); out.addPage(pg[0]);
+      }
+      var bytes=await out.save();
+      var slug=(s.name||"Schule").replace(/[^A-Za-z0-9\u00c4\u00d6\u00dc\u00e4\u00f6\u00fc\u00df]+/g,"_").replace(/^_+|_+$/g,"").slice(0,50);
+      var a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([bytes],{type:"application/pdf"})); a.download="Schuelerliste_Badminton_"+slug+".pdf";
+      document.body.appendChild(a); a.click(); setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); },3000);
+      h.hidden=false; h.className="meldung"; h.textContent="Schülerliste gespeichert als „"+a.download+"“ ("+daten.mannschaften.length+" Seite"+(daten.mannschaften.length>1?"n":"")+"). Ausdrucken, unterschreiben lassen, Schulstempel – und am Wettkampftag vor Beginn beim Wettkampfleiter abgeben."+(fehlZeichen?" Hinweis: Einige Schriftzeichen kann das Formular nicht darstellen (als „?“ gedruckt) – bitte dort von Hand ergänzen.":"");
+    }catch(e){ console.error(e); h.hidden=false; h.className="meldung w"; h.textContent="Die Schülerliste konnte nicht erstellt werden ("+(e.message||e)+")."; }
+    knopf.disabled=false; knopf.textContent=alt;
   }
   var bestaetigt=0;
   function speichern(){
@@ -211,6 +262,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-s
     else if(act==="aufst-vor"){ var T=daten.mannschaften[ti]; T.aufst=[["J1",""],["M1",""],["J2",""],["M2",""],["J1","J2"],["M1","M2"],["J3","M3"]]; merke(); zeichneTeams(); }
     else if(act==="aufst-leer"){ daten.mannschaften[ti].aufst=leereAufst(); merke(); zeichneTeams(); }
     else if(act==="speichern") speichern();
+    else if(act==="schuelerliste") schuelerliste(b);
     else if(act==="drucken") window.print();
     else if(act==="leeren"){ if(b.getAttribute("data-sicher")!=="1"){ b.setAttribute("data-sicher","1"); b.textContent="Wirklich alles leeren?"; setTimeout(function(){ b.removeAttribute("data-sicher"); b.textContent="Alles leeren"; },4000); return; }
       daten=neueDaten(); merke(); wieder=""; seite(); }
