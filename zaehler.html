@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#0f6b4a">
+<title>Badminton-Zähler</title>
+<style>
+:root{--a:#1f5fbf;--aBg:#e9f0fb;--b:#b4461f;--bBg:#fbeee8;--acc:#0f6b4a;--ink:#18231c;--muted:#5d6b62;--line:#d9e0db}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:#f3f5f2;color:var(--ink);font:16px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;overscroll-behavior:none}
+button{font:inherit;color:inherit;cursor:pointer}
+.wrap{display:flex;flex-direction:column;height:100%;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+.bar{display:flex;align-items:center;gap:10px;padding:10px 14px;background:var(--acc);color:#fff;flex-wrap:wrap}
+.bar b{font-size:17px}
+.bar .sp{flex:1}
+.pill{background:rgba(255,255,255,.2);border-radius:99px;padding:3px 10px;font-size:13px;font-weight:700}
+.tb{background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.4);color:#fff;border-radius:9px;padding:7px 12px;font-weight:600}
+.sets{display:flex;gap:8px;justify-content:center;padding:10px;flex-wrap:wrap}
+.sets span{background:#fff;border:1px solid var(--line);border-radius:9px;padding:5px 12px;font-weight:800;font-variant-numeric:tabular-nums}
+.sets span.cur{border:2px solid var(--acc)}
+.court{flex:1;display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:0 12px 12px;min-height:0}
+.half{border:0;border-radius:22px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:14px;touch-action:manipulation;user-select:none;-webkit-user-select:none;position:relative;min-height:0}
+.half.a{background:var(--aBg)} .half.b{background:var(--bBg)}
+.half:active{filter:brightness(.94)}
+.half .team{font-size:14px;font-weight:700;color:var(--muted);text-align:center}
+.half .pl{font-size:clamp(18px,3vw,28px);font-weight:800;text-align:center;line-height:1.2}
+.half.a .pl{color:var(--a)} .half.b .pl{color:var(--b)}
+.half .pts{font-size:clamp(90px,22vw,230px);font-weight:900;line-height:.95;font-variant-numeric:tabular-nums}
+.half .won{display:flex;gap:6px;min-height:14px}
+.half .won i{width:14px;height:14px;border-radius:50%;background:var(--ink)}
+.half .srv{font-weight:800;font-size:15px;min-height:22px}
+.half .tap{position:absolute;bottom:12px;font-size:13px;color:var(--muted)}
+.foot{display:flex;gap:10px;padding:0 12px 12px;align-items:center;flex-wrap:wrap}
+.btn{border:1px solid var(--line);background:#fff;border-radius:12px;padding:12px 18px;font-weight:700;min-height:50px}
+.btn.pri{background:var(--acc);color:#fff;border-color:var(--acc)}
+.btn.a{background:var(--a);color:#fff;border-color:var(--a)} .btn.b{background:var(--b);color:#fff;border-color:var(--b)}
+.foot .sp{flex:1}
+.hint{background:#fff6dc;color:#7a5400;border-radius:12px;padding:10px 14px;font-weight:700;text-align:center;margin:0 12px 10px}
+.ov{position:fixed;inset:0;background:rgba(10,20,15,.6);display:flex;align-items:center;justify-content:center;padding:14px;z-index:9}
+.box{background:#fff;border-radius:20px;padding:22px;max-width:620px;width:100%;max-height:96vh;overflow:auto;text-align:center}
+.box h2{margin:0 0 8px}
+.qr{display:flex;justify-content:center;margin:12px 0}
+.qr svg{width:min(78vw,380px);height:auto}
+.res{font-size:28px;font-weight:900;font-variant-numeric:tabular-nums}
+.muted{color:var(--muted)} .small{font-size:14px}
+.start{max-width:640px;margin:30px auto;padding:0 16px}
+.card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:18px;margin-bottom:14px}
+.list button{display:block;width:100%;text-align:left;border:1px solid var(--line);background:#fff;border-radius:12px;padding:10px 12px;margin-top:8px}
+.hide{display:none!important}
+@media (orientation:portrait) and (max-width:700px){ .court{grid-template-columns:1fr;grid-template-rows:1fr 1fr} }
+</style>
+</head>
+<body>
+<div id="app" class="wrap"></div>
+<script src="lib/qrcode.min.js"></script>
+<script>
+"use strict";
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const GL=["1. Einzel / 1. Jungeneinzel","2. Einzel / 1. Mädcheneinzel","3. Einzel / 2. Jungeneinzel","4. Einzel / 2. Mädcheneinzel","1. Doppel / Jungendoppel","2. Doppel / Mädchendoppel","Mixed"];
+const GS=["1. JE","1. ME","2. JE","2. ME","JD","MD","Mixed"];
+function unb64u(s){ s=s.replace(/-/g,"+").replace(/_/g,"/"); while(s.length%4) s+="="; const bin=atob(s); const u=new Uint8Array(bin.length); for(let i=0;i<bin.length;i++) u[i]=bin.charCodeAt(i); return new TextDecoder().decode(u); }
+function chk(s){ let h=0; for(const c of s) h=(h*31+c.charCodeAt(0))%1679616; return h.toString(36); }
+const LS={ get(k){ try{ return JSON.parse(localStorage.getItem(k)); }catch(e){ return null; } }, set(k,v){ try{ localStorage.setItem(k,JSON.stringify(v)); }catch(e){} } };
+
+let D=null, S=null, KEY="";
+function init(){
+  const m=/[#&]d=([^&]+)/.exec(location.hash);
+  if(m){ try{ D=JSON.parse(unb64u(m[1])); }catch(e){ D=null; } }
+  if(!D){ return startScreen(); }
+  KEY=`bmz:${D.id}:${D.m}:${D.g}`;
+  S=LS.get(KEY) || {sets:[], a:0, b:0, hist:[], srv:null, swap:false, done:false, hints:{}};
+  S.info=D; LS.set(KEY,S); remember();
+  draw(); wake();
+}
+function remember(){ const l=LS.get("bmz:list")||[]; const i=l.indexOf(location.hash); if(i>=0) l.splice(i,1); l.unshift(location.hash); LS.set("bmz:list",l.slice(0,30)); }
+function save(){ LS.set(KEY,S); }
+
+function setOver(a,b){ return (a>=21||b>=21) && (Math.abs(a-b)>=2 || a===30 || b===30); }
+function won(){ let wa=0,wb=0; S.sets.forEach(([a,b])=>a>b?wa++:wb++); return [wa,wb]; }
+const plA=()=>D.p[0]||D.t[0], plB=()=>D.p[1]||D.t[1];
+
+function draw(){
+  const [wa,wb]=won(); const si=S.sets.length;
+  const sideHTML=k=>{ const isA=k==="a"; const pts=isA?S.a:S.b; const w=isA?wa:wb;
+    const srv = S.srv===k ? `🏸 Aufschlag ${pts%2===0?"rechts":"links"}` : "";
+    return `<button class="half ${k}" data-p="${k}" ${S.done||!S.srv?"disabled":""}>
+      <div class="team">${esc(D.t[isA?0:1])}</div><div class="pl">${esc(isA?plA():plB())}</div>
+      <div class="pts">${pts}</div><div class="won">${"<i></i>".repeat(w)}</div><div class="srv">${srv}</div>
+      ${S.srv&&!S.done?`<div class="tap">antippen = Punkt</div>`:""}</button>`; };
+  const left=S.swap?"b":"a", right=S.swap?"a":"b";
+  let hint="";
+  if(!S.done && S.srv){ const mx=Math.max(S.a,S.b);
+    if(mx===11 && Math.min(S.a,S.b)<11) hint = si===2 ? "11 Punkte: kurze Pause – Seitenwechsel im 3. Satz!" : "11 Punkte: kurze Pause (max. 60 Sekunden)";
+    if(S.a===20&&S.b===20) hint="20:20 – es geht weiter bis 2 Punkte Vorsprung (spätestens 30)"; if(S.a===29&&S.b===29) hint="29:29 – der nächste Punkt entscheidet"; }
+  document.getElementById("app").innerHTML=`
+  <div class="bar"><b>${esc(GS[D.g]||"")}</b><span>${esc(GL[D.g]||"")}</span>${D.c?`<span class="pill">Feld ${esc(D.c)}</span>`:""}<span class="sp"></span>
+    <span class="small">${esc(D.w||"")}</span><button class="tb" data-act="swap">⇄ Seiten</button><button class="tb" data-act="menu">☰</button></div>
+  <div class="sets">${[0,1,2].map(i=>`<span class="${i===si&&!S.done?"cur":""}">${i+1}. Satz ${S.sets[i]?S.sets[i].join(":"):(i===si&&!S.done?S.a+":"+S.b:"–")}</span>`).join("")}</div>
+  ${hint?`<div class="hint">${hint}</div>`:""}
+  <div class="court">${sideHTML(left)}${sideHTML(right)}</div>
+  <div class="foot"><button class="btn" data-act="undo" ${S.hist.length?"":"disabled"}>↶ Rückgängig</button><span class="sp"></span>
+    ${S.done?`<button class="btn pri" data-act="result">Ergebnis-QR zeigen</button>`:""}</div>`;
+  if(!S.srv && !S.done) askServe();
+  if(S.done && !document.querySelector(".ov")) showResult();
+}
+function askServe(){
+  overlay(`<h2>${S.sets.length?(S.sets.length+1)+". Satz":"Spielbeginn"}</h2><p>Wer hat den ersten Aufschlag?</p>
+  <div style="display:grid;gap:10px"><button class="btn a" data-srv="a">${esc(plA())}</button><button class="btn b" data-srv="b">${esc(plB())}</button></div>
+  <p class="small muted">Der Aufschlag wird ab jetzt automatisch angezeigt (gerader Punktestand = rechts).</p>`);
+}
+function overlay(html){ closeOv(); const d=document.createElement("div"); d.className="ov"; d.innerHTML=`<div class="box">${html}</div>`; document.body.appendChild(d); return d; }
+function closeOv(){ document.querySelectorAll(".ov").forEach(x=>x.remove()); }
+
+function point(k){
+  if(S.done) return;
+  S.hist.push(JSON.stringify({sets:S.sets,a:S.a,b:S.b,srv:S.srv,swap:S.swap,done:S.done}));
+  if(k==="a") S.a++; else S.b++; S.srv=k;
+  const si=S.sets.length;
+  if(si===2 && Math.max(S.a,S.b)===11 && !S.hints["s3"]){ S.hints["s3"]=true; S.swap=!S.swap; }
+  if(setOver(S.a,S.b)){
+    S.sets.push([S.a,S.b]); const winner=S.a>S.b?"a":"b"; S.a=0; S.b=0;
+    const [wa,wb]=won();
+    if(wa===2||wb===2){ S.done=true; S.srv=null; save(); draw(); return; }
+    S.srv=winner; S.swap=!S.swap; save(); draw();
+    overlay(`<h2>Satz beendet</h2><p class="res">${S.sets[S.sets.length-1].join(" : ")}</p><p><b>Seitenwechsel!</b> Die Anzeige wurde schon getauscht.<br>Aufschlag im neuen Satz: <b>${esc(winner==="a"?plA():plB())}</b></p><button class="btn pri" data-act="close">Weiter</button>`);
+    return;
+  }
+  save(); draw();
+}
+function undo(){ const h=S.hist.pop(); if(!h) return; Object.assign(S,JSON.parse(h)); save(); closeOv(); draw(); }
+
+function resultString(){ const body=`BMR1|${D.id}|${D.m}|${D.g}|${S.sets.map(s=>s.join(":")).join(",")}`; return body+"|"+chk(body); }
+function qrSVG(text){ const q=qrcode(0,"M"); q.addData(text); q.make(); return q.createSvgTag({cellSize:8,margin:2,scalable:true}); }
+function showResult(){
+  const [wa,wb]=won(); const w=wa>wb?0:1;
+  overlay(`<h2>Spiel beendet</h2><p><b>${esc(D.t[w])}</b> gewinnt ${Math.max(wa,wb)}:${Math.min(wa,wb)}</p>
+  <p class="res">${S.sets.map(s=>s.join(":")).join("  ")}</p>
+  <div class="qr">${qrSVG(resultString())}</div>
+  <p class="small">Diesen QR-Code an der <b>Zentrale</b> scannen lassen.<br><span class="muted">Fällt der Scanner aus: Ergebnis oben ablesen und im Spielbogen eintragen.</span></p>
+  <p class="small muted">${esc(D.t[0])}: ${esc(plA())}<br>gegen ${esc(D.t[1])}: ${esc(plB())}</p>
+  <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap"><button class="btn" data-act="undo">↶ Letzten Punkt korrigieren</button><button class="btn" data-act="close">Schließen</button></div>`);
+}
+function menu(){
+  overlay(`<h2>Menü</h2><div style="display:grid;gap:10px">
+  <button class="btn" data-act="serve">Aufschlag neu festlegen</button>
+  ${S.done?`<button class="btn pri" data-act="result">Ergebnis-QR zeigen</button>`:""}
+  <button class="btn" data-act="reset" style="color:#b42318">Spiel komplett neu beginnen</button>
+  <button class="btn" data-act="close">Zurück</button></div>
+  <p class="small muted">Nächstes Spiel: einfach den nächsten Laufzettel-QR mit der Kamera-App scannen.</p>`);
+}
+document.addEventListener("click",e=>{
+  const p=e.target.closest("[data-p]"); if(p&&!p.disabled){ point(p.dataset.p); return; }
+  const s=e.target.closest("[data-srv]"); if(s){ S.srv=s.dataset.srv; save(); closeOv(); draw(); return; }
+  const a=e.target.closest("[data-act]"); if(!a) return; const k=a.dataset.act;
+  if(k==="undo") undo();
+  else if(k==="swap"){ S.swap=!S.swap; save(); draw(); }
+  else if(k==="menu") menu();
+  else if(k==="close"){ closeOv(); if(!S.srv&&!S.done) askServe(); }
+  else if(k==="result") showResult();
+  else if(k==="serve"){ S.srv=null; save(); closeOv(); draw(); }
+  else if(k==="reset"){ if(confirm("Alle Punkte dieses Spiels löschen?")){ S={sets:[],a:0,b:0,hist:[],srv:null,swap:false,done:false,hints:{},info:D}; save(); closeOv(); draw(); } }
+});
+window.addEventListener("hashchange",()=>{ closeOv(); init(); });
+
+function startScreen(){
+  const l=(LS.get("bmz:list")||[]).map(h=>{ try{ const d=JSON.parse(unb64u(/d=([^&]+)/.exec(h)[1])); const st=LS.get(`bmz:${d.id}:${d.m}:${d.g}`); return {h,d,st}; }catch(e){ return null; } }).filter(Boolean);
+  document.getElementById("app").innerHTML=`<div class="start"><div class="card"><h2 style="margin-top:0">🏸 Badminton-Zähler</h2>
+  <p>Zum Starten den <b>Laufzettel-QR</b> an der Zentrale (oder auf dem Papier-Laufzettel) mit der <b>Kamera-App</b> des iPads scannen.</p>
+  <p class="small muted">Tipp: Diese Seite einmal mit Internet öffnen, dann funktioniert sie in der Halle auch ohne Netz. Bildschirm bleibt beim Zählen an.</p></div>
+  ${l.length?`<div class="card list"><b>Zuletzt auf diesem iPad</b>${l.map(x=>`<button data-h="${esc(x.h)}">${esc(GS[x.d.g])} · ${esc(x.d.t[0])} – ${esc(x.d.t[1])}<br><span class="small muted">${x.st&&x.st.done?"beendet: "+x.st.sets.map(s=>s.join(":")).join(" "):"läuft / offen"}</span></button>`).join("")}</div>`:""}</div>`;
+  document.querySelectorAll("[data-h]").forEach(b=>b.onclick=()=>{ location.hash=b.dataset.h; });
+}
+let wl=null;
+async function wake(){ try{ if("wakeLock" in navigator && !wl){ wl=await navigator.wakeLock.request("screen"); wl.addEventListener("release",()=>wl=null); } }catch(e){} }
+document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="visible" && D) wake(); });
+if("serviceWorker" in navigator && location.protocol==="https:") navigator.serviceWorker.register("sw.js").catch(()=>{});
+init();
+</script>
+</body>
+</html>

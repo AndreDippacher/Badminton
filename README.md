@@ -1,2 +1,10 @@
-# Badminton
-Badminton Wettkampf App
+# Badminton-Wettkampf (Schulsport Bayern)
+
+- **index.html** – Auswertung für die Zentrale (PC/Mac): Rahmendaten, Mannschaften, Spielbögen, Spielfelder, Endergebnis, Druck, Ergebnis-Scanner per Webcam
+- **zaehler.html** – Zähl-App für die iPads an den Feldern (wird über den Laufzettel-QR geöffnet)
+- **sw.js** – sorgt dafür, dass beide Seiten nach dem ersten Öffnen auch ohne Internet laufen
+- **lib/** – QR-Bibliotheken (qrcode-generator, MIT, © Kazuhiko Arase; jsQR, Apache-2.0, © Cosmo Wolfe)
+
+Alle Wettkampf- und Schülerdaten bleiben im Browser der Geräte. In diesem Ordner liegen keine personenbezogenen Daten.
+
+Auswertungslogik nach dem Excel-Auswertungsprogramm „Badminton 2er–5er-Begegnung“ von Jochen Wöhlte.
