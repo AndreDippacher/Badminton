@@ -187,7 +187,7 @@ video#scv{width:100%;max-height:50vh;border-radius:12px;background:#000;transfor
 .pg .sig div{border-top:1px solid #000;padding-top:4px;font-size:9.5pt}
 .pg .big{font-size:13pt;font-weight:700}
 .slips{display:grid;grid-template-columns:1fr 1fr;gap:0}
-.slip{border:1px dashed #555;padding:7px 9px;height:61mm;font-size:9.5pt;break-inside:avoid;display:grid;grid-template-rows:1fr auto;gap:4px;overflow:hidden}
+.slip{border:1px dashed #555;padding:7px 9px;height:57mm;break-inside:avoid;page-break-inside:avoid;font-size:9.5pt;break-inside:avoid;display:grid;grid-template-rows:1fr auto;gap:4px;overflow:hidden}
 .slip.hasqr{grid-template-columns:1fr 30mm}
 .slip .sl{min-width:0;line-height:1.25;grid-column:1;grid-row:1}
 .slip .st{font-weight:700;font-size:10.5pt;margin-bottom:2px}
@@ -201,6 +201,9 @@ video#scv{width:100%;max-height:50vh;border-radius:12px;background:#000;transfor
 .slip .sx div{display:flex;align-items:end;gap:2px}
 .slip .sx span{white-space:nowrap;margin-right:3px}
 .slip .sx i{flex:1;border-bottom:1px solid #000;height:18px;text-align:center;font-style:normal;font-weight:700;font-size:10pt}
+.bzs{border:1px dashed #555;padding:8mm;height:112mm;display:flex;gap:7mm;align-items:center;margin-bottom:8mm;break-inside:avoid;page-break-inside:avoid;overflow:hidden}
+.bzs>div:first-child{flex:1;min-width:0;align-self:flex-start}
+.bzq{flex:none;width:52mm;height:52mm}
 .pg .meld td{height:9mm}
 </style>
 </head>
@@ -1142,11 +1145,11 @@ function betreuerURL(c,ti){ const b=bBase(); if(!b) return "";
   return b+"#d="+b64u(JSON.stringify(d)); }
 function prBetreuer(c){ let h=""; let k=0; c.teams.forEach((t,ti)=>{ if(!t.name.trim()&&!PIDS.some(p=>t.p[p])) return; const u=betreuerURL(c,ti); if(!u) return;
   if(k%2===0) h+=`<div class="pg">`;
-  h+=`<div style="border:1px dashed #555;padding:10mm;height:125mm;display:grid;grid-template-columns:1fr 60mm;gap:8mm;margin-bottom:6mm">
+  h+=`<div class="bzs">
     <div><div class="small">Badminton · ${esc(c.meta.ebene)} ${esc(deDate(c.meta.datum))} · ${esc(c.meta.wk)}</div><h1 style="font-size:16pt;margin:4px 0 10px">${esc(t.name||tName(ti,c))}</h1>
     <p><b>Für die Betreuerin / den Betreuer</b></p><ol style="padding-left:18px;margin:0;line-height:1.5"><li>QR-Code mit der Kamera-App des Handys scannen.</li><li>Eigenen Namen eintragen; kranke Spieler durch Ersatz ersetzen.</li><li><b>Standard-Aufstellung</b> wählen (gilt für alle Begegnungen) – bei Bedarf eine eigene Aufstellung gegen einzelne Schulen.</li><li>„QR für die Turnierleitung zeigen“ – an der Turnierleitung scannen lassen.</li></ol>
     <p style="margin-top:10px;font-size:9.5pt">Gegner in dieser Wettkampfklasse: ${c.teams.map((u,i)=>i===ti||!u.name.trim()?"":esc(u.name)).filter(Boolean).join(" · ")}</p></div>
-    <div style="display:flex;align-items:center"><div style="width:60mm;height:60mm">${qrSVG(u,"M").replace("<svg ",'<svg style="width:60mm;height:60mm" ')}</div></div></div>`;
+    <div class="bzq">${qrSVG(u,"M").replace("<svg ",'<svg style="width:52mm;height:52mm" ')}</div></div>`;
   if(k%2===1) h+=`</div>`; k++; });
   if(k%2===1) h+=`</div>`; return h; }
 /* Aufstellungs-QR vom Betreuer-Handy */
