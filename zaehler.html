@@ -164,7 +164,7 @@ function startScreen(){
   <div class="card"><p style="margin-top:0">Zum Starten den <b>Laufzettel-QR</b> an der Zentrale (oder auf dem Papier-Laufzettel) mit der <b>Kamera-App</b> des iPads scannen.</p>
   <p class="small muted">Tipp: Diese Seite einmal mit Internet öffnen, dann funktioniert sie in der Halle auch ohne Netz.</p></div>
   ${l.length?`<div class="card list"><b>Zuletzt auf diesem iPad</b>${l.map(x=>`<button data-h="${esc(x.h)}">${esc(GS[x.d.g])} · ${esc(x.d.t[0])} – ${esc(x.d.t[1])}<br><span class="small muted">${x.st&&x.st.confirmed?"bestätigt: "+x.st.s.filter(s=>s[0]!=="").map(s=>s.join(":")).join(" "):"offen"}</span></button>`).join("")}</div>`:""}
-  <div class="card small muted"><b>Datenschutz:</b> Spiele und Namen bleiben nur auf diesem iPad und werden nach 3 Tagen automatisch gelöscht. <button class="btn" id="wipe" style="min-height:40px;padding:6px 12px;margin-top:8px">Jetzt alles löschen</button></div></main>`;
+  <div class="card small muted"><b>Datenschutz:</b> Spiele und Namen bleiben nur auf diesem iPad und werden nach 3 Tagen automatisch gelöscht. <a href="rechtliches.html#datenschutz">Datenschutzhinweis</a> · <a href="rechtliches.html#impressum">Impressum</a> <button class="btn" id="wipe" style="min-height:40px;padding:6px 12px;margin-top:8px">Jetzt alles löschen</button></div></main>`;
 }
 if("serviceWorker" in navigator && location.protocol==="https:") navigator.serviceWorker.register("sw.js").catch(()=>{});
 init();

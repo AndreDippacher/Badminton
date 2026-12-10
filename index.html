@@ -227,7 +227,7 @@ video#scv{width:100%;max-height:50vh;border-radius:12px;background:#000;transfor
   </nav>
 </header>
 <main id="main"></main>
-<footer class="cr">Auswertung nach dem Excel-Auswertungsprogramm „Badminton 2er–5er-Begegnung“ von Jochen Wöhlte · HTML-Fassung für Schulsport-Wettbewerbe in Bayern</footer>
+<footer class="cr">Auswertung nach dem Excel-Auswertungsprogramm „Badminton 2er–5er-Begegnung“ von Jochen Wöhlte · HTML-Fassung für Schulsport-Wettbewerbe in Bayern<br><a href="handbuch.html" target="_blank" rel="noopener">Handbuch</a> · <a href="rechtliches.html#impressum" target="_blank" rel="noopener">Impressum</a> · <a href="rechtliches.html#datenschutz" target="_blank" rel="noopener">Datenschutz</a></footer>
 </div>
 <div id="printArea"></div>
 <button id="fabScan" title="Ergebnis-QR vom iPad mit der Kamera einlesen">📷 Ergebnisse scannen</button>
@@ -1064,7 +1064,7 @@ function meldebogenDialog(){
       const k={wk:c.meta.wk||"Badminton",text:"",las:{wk:d.querySelector(`.mgL[data-id="${id}"]`).value,j:d.querySelector(`.mgJu[data-id="${id}"]`).checked,m:d.querySelector(`.mgMa[data-id="${id}"]`).checked}}; if(jt){ const a=+jt[1], b=jt[2]?+jt[2]:null; k.jgVon=b?Math.min(a,b):a; k.jgBis=b?Math.max(a,b):null; k.text=b?`Jg. ${k.jgVon}–${k.jgBis}`:`Jg. ${a} und jünger`; } return k; });
     const cfg={format:"badminton-meldebogen",version:1,id:uid(),veranstaltung:{name:d.querySelector("#mgN").value.trim()||"Badminton",datum:C.meta.datum||"",ort:C.meta.ort||""},
       meldeschluss:d.querySelector("#mgS").value||"",email:d.querySelector("#mgE").value.trim(),hinweis:d.querySelector("#mgH").value.trim(),erstellt:new Date().toISOString(),klassen,
-      ebene:C.meta.ebene||"",lasVeranstaltung:d.querySelector("#mgV").value==="bitte wählen"?"":d.querySelector("#mgV").value};
+      ebene:C.meta.ebene||"",datenschutzUrl:/^https?:/.test(location.protocol)?new URL("rechtliches.html#datenschutz",location.href).href:"",lasVeranstaltung:d.querySelector("#mgV").value==="bitte wählen"?"":d.querySelector("#mgV").value};
     let tpl, lib="", pdf="";
     try{ const r=await fetch("meldebogen-vorlage.html",{cache:"no-cache"}); if(!r.ok) throw 0; tpl=await r.text(); }
     catch(e){ alert("Die Vorlage konnte nicht geladen werden. Bitte die Auswertung über die GitHub-Adresse öffnen (mit Internet)."); return; }

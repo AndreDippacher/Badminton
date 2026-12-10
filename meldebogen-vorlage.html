@@ -106,7 +106,10 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-s
       '<ol class="schritte"><li>„Meldung als Datei speichern“ klicken. Es entsteht eine Datei „Meldung_Badminton_….json“.</li><li>Diese Datei per E-Mail'+(CFG.email?" an <b>"+esc(CFG.email)+"</b>":"")+" schicken"+(schluss?", spätestens am "+esc(schluss):"")+".</li>"+
       "<li>Später etwas ändern? Die Datei hier öffnen, ändern, neu speichern und noch einmal schicken. Die neue Meldung ersetzt die alte.</li>"+
       (SLPDF?"<li><b>Offizielle Schülerliste:</b> „📄 Offizielle Schülerliste (PDF)“ füllt das Formular der Landesstelle für den Schulsport automatisch aus. Ausdrucken, von Betreuer:in und Schulleitung unterschreiben, Schulstempel – und <b>am Wettkampftag vor Beginn beim Wettkampfleiter abgeben</b>.</li>":"")+"</ol>"+
-      '<p class="klein-text">Eure Eingaben bleiben auf diesem Computer gespeichert, auch wenn ihr den Browser schließt. Ins Internet wird nichts übertragen.</p></section></main>';
+      '<p class="klein-text">Eure Eingaben bleiben auf diesem Computer gespeichert, auch wenn ihr den Browser schließt. Ins Internet wird nichts übertragen.</p></section>'+
+      '<section class="karte klein-text"><b>Datenschutzhinweis:</b> Die Angaben (Name, Vorname, Jahrgang, Schule; Betreuer:in mit freiwilligen Kontaktdaten) werden nur zur Organisation und Durchführung dieses Schulsportwettbewerbs verwendet – für Meldung, Aufstellung, Ergebnisse und die Weitermeldung der Ergebnisse. '+
+      'Verantwortlich ist die Wettkampfleitung'+(CFG.email?' ('+esc(CFG.email)+')':'')+'. Die Klasse steht nur auf der Schülerliste und wird nicht mitgeschickt. Die Daten werden gelöscht, sobald sie für den Wettbewerb nicht mehr benötigt werden. '+
+      (CFG.datenschutzUrl?'Ausführlich: <a href="'+esc(CFG.datenschutzUrl)+'" target="_blank" rel="noopener">Datenschutzhinweis</a>.':'')+'</section></main>';
     zeichneTeams();
   }
   function feld(n,l,w,ph){ return '<div class="feld"><label for="s-'+n+'">'+esc(l)+'</label><input id="s-'+n+'" data-schule="'+n+'" value="'+esc(w)+'" placeholder="'+esc(ph)+'"'+(n==="email"?' type="email"':"")+"></div>"; }
@@ -196,30 +199,35 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-s
       for(var ti=0; ti<daten.mannschaften.length; ti++){
         var t=daten.mannschaften[ti], k=KL[t.wk]||{}, las=k.las||{};
         var doc=await L.PDFDocument.load(vorlage), form=doc.getForm(), font=await doc.embedFont(L.StandardFonts.Helvetica);
-        var sauber=function(x){ x=String(x||""); var r="";
+        var sauber=function(x){ x=String(x||"").replace(/\s+/g," ").trim(); var r="";
           for(var i=0;i<x.length;i++){ var c=x[i];
             try{ font.encodeText(c); r+=c; continue; }catch(e){}
-            var basis=c.normalize("NFD").replace(/[\u0300-\u036f]/g,"");      // z. B. ễ -> e, ł bleibt
+            var basis=c.normalize("NFD").replace(/[̀-ͯ]/g,"");      // z. B. ễ -> e
             try{ font.encodeText(basis); r+=basis; }catch(e){ r+="?"; fehlZeichen=true; } }
           return r; };
-        var txt=function(n,x){ try{ form.getTextField(n).setText(sauber(x)); }catch(e){} };
-        var dd=function(n,x){ try{ if(x) form.getDropdown(n).select(x); }catch(e){} };
-        var kreuze=[];   // Kästchen werden nach dem Flachrechnen als Kreuz gezeichnet (das Formular nutzt eine nicht eingebettete Symbolschrift)
-        var cb=function(n,on){ try{ if(on){ var r=form.getCheckBox(n).acroField.getWidgets()[0].getRectangle(); kreuze.push(r); } }catch(e){} };
-        dd("Dropdown11", CFG.lasVeranstaltung || VERANST[(CFG.ebene||"").trim()] || "");
-        dd("Dropdown12","Badminton");
-        dd("Dropdown13", las.wk||"");
-        cb("Check Box9", las.j!==false); cb("Check Box10", las.m!==false);
-        txt("Datum14_af_date", datumDe(v.datum)); txt("Text15", v.ort||"");
-        txt("Text1",[s.name,s.ort].filter(Boolean).join(", ")); txt("Text2",s.telefon); txt("Text3",s.email);
-        txt("Text4",t.betreuer); txt("Text5",t.handy); txt("Text6",t.bmail||"");
-        var n=0; PL.forEach(function(pp){ var z=t.spieler[pp[0]]; if(leerZ(z)||n>=15) return;
-          txt("Text16."+n,[z.nachname,z.vorname].filter(function(x){ return String(x).trim(); }).join(", ")+(pp[0][0]==="E"?" (Ersatz)":""));
-          txt("Text17."+n,z.jahrgang); txt("Text18."+n,z.klasse||""); n++; });
-        form.updateFieldAppearances(font); form.flatten();
-        var seite=doc.getPage(0); kreuze.forEach(function(r){ var m=3.5;
-          seite.drawLine({start:{x:r.x+m,y:r.y+m},end:{x:r.x+r.width-m,y:r.y+r.height-m},thickness:1.6});
-          seite.drawLine({start:{x:r.x+m,y:r.y+r.height-m},end:{x:r.x+r.width-m,y:r.y+m},thickness:1.6}); });
+        // Kästchen-Positionen aus dem Formular lesen, dann alle Formularfelder entfernen
+        var box=function(n,fb){ try{ var r=form.getCheckBox(n).acroField.getWidgets()[0].getRectangle(); return r; }catch(e){ return fb; } };
+        var kj=box("Check Box9",{x:451.2,y:619.7,width:18,height:18}), km=box("Check Box10",{x:528.1,y:619.3,width:18,height:18});
+        form.getFields().forEach(function(f){ try{ form.removeField(f); }catch(e){} });
+        var P=doc.getPage(0);
+        // Text auf die Grundlinie der gedruckten Beschriftung setzen (Werte aus dem Formular ausgemessen), zu lange Texte verkleinern
+        var put=function(x,y,t,maxW,size){ t=sauber(t); if(!t) return; var sz=size||11; while(sz>6.5 && font.widthOfTextAtSize(t,sz)>maxW) sz-=0.5; P.drawText(t,{x:x,y:y,size:sz,font:font}); };
+        var kreuz=function(r){ var m=3.5; P.drawLine({start:{x:r.x+m,y:r.y+m},end:{x:r.x+r.width-m,y:r.y+r.height-m},thickness:1.6}); P.drawLine({start:{x:r.x+m,y:r.y+r.height-m},end:{x:r.x+r.width-m,y:r.y+m},thickness:1.6}); };
+        var vst=CFG.lasVeranstaltung || VERANST[(CFG.ebene||"").trim()] || "";
+        put(131,647.1,vst,440);
+        put(97,624.6,"Badminton",115);
+        put(323,624.6,las.wk&&las.wk!=="bitte wählen"?las.wk:"",80);
+        [kj,km].forEach(function(r){ P.drawRectangle({x:r.x,y:r.y,width:r.width,height:r.height,borderWidth:1,borderColor:L.rgb(0,0,0)}); });   // Kästchen-Rahmen (gehörte zum Formularfeld)
+        if(las.j!==false) kreuz(kj); if(las.m!==false) kreuz(km);
+        put(70,602.2,datumDe(v.datum),180); put(274,602.2,v.ort||"",300);
+        put(96,568.5,[s.name,s.ort].map(function(x){ return String(x||"").trim(); }).filter(Boolean).join(", "),478,11.5);
+        put(96,546.9,s.telefon,225); put(366,546.9,s.email,210);
+        put(193,506.1,t.betreuer,380,11.5);
+        put(96,485.3,t.handy,225); put(366,485.3,t.bmail||"",210);
+        var ZEILEN=[441.2,421.2,400.4,380.4,359.6,339.5,319.5,298.7,278.7,257.9,237.8,217.0,197.0,177.0,156.2];
+        var n=0; PL.forEach(function(pp){ var z=t.spieler[pp[0]]; if(leerZ(z)||n>=15) return; var y=ZEILEN[n];
+          var name=[z.nachname,z.vorname].map(function(x){ return String(x||"").trim(); }).filter(Boolean).join(", ")+(pp[0][0]==="E"?" (Ersatz)":"");
+          put(54,y,name,334); put(400,y,z.jahrgang,48); put(470,y,z.klasse||"",42); n++; });
         var pg=await out.copyPages(doc,[0]); out.addPage(pg[0]);
       }
       var bytes=await out.save();
