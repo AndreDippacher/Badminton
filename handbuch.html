@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Handbuch Badminton-Wettkampf</title>
+<style>
+:root{--acc:#0f6b4a;--acc2:#e8f3ee;--ink:#18231c;--muted:#5d6b62;--line:#d9e0db;--warn:#8a5a00;--warnBg:#fff6dc;--a:#1f5fbf}
+*{box-sizing:border-box}
+html,body{margin:0;background:#f3f5f2;color:var(--ink);font:16px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+header{background:var(--acc);color:#fff;padding:28px 20px 24px}
+header .in,main{max-width:860px;margin:0 auto}
+header .k{font-size:13px;letter-spacing:.07em;text-transform:uppercase;opacity:.85}
+header h1{margin:4px 0 4px;font-size:30px;line-height:1.2}
+header p{margin:0;opacity:.92}
+main{padding:20px 18px 70px}
+.card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:20px 24px;margin-bottom:18px}
+h2{font-size:22px;margin:0 0 10px;display:flex;align-items:center;gap:10px}
+h2 .n{display:inline-grid;place-items:center;width:32px;height:32px;border-radius:50%;background:var(--acc);color:#fff;font-size:16px;flex:none}
+h3{font-size:17px;margin:20px 0 6px}
+p{margin:8px 0}
+ol,ul{padding-left:22px;margin:6px 0} li{margin:4px 0}
+.toc ol{columns:2;column-gap:30px} .toc a{color:var(--ink)}
+.tip{background:var(--acc2);border-radius:10px;padding:10px 14px;margin:10px 0}
+.warn{background:var(--warnBg);color:#5a3d00;border-radius:10px;padding:10px 14px;margin:10px 0}
+.k3{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-top:10px}
+.k3 div{border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.k3 b{display:block;margin-bottom:4px}
+.url{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:14px;background:#f0f2f1;border-radius:6px;padding:2px 6px;word-break:break-all}
+table{width:100%;border-collapse:collapse;font-size:15px;margin:8px 0}
+th,td{border-bottom:1px solid var(--line);padding:7px 8px;text-align:left;vertical-align:top}
+th{font-size:13px;text-transform:uppercase;letter-spacing:.03em;color:var(--muted)}
+kbd{background:#fff;border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:0 6px;font-size:14px;white-space:nowrap}
+.btnl{display:inline-block;background:#eef3f0;border:1px solid #cfe0d6;border-radius:7px;padding:0 7px;font-weight:600;font-size:14.5px;white-space:nowrap}
+.flow{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:10px 0;font-weight:600;font-size:14.5px}
+.flow span{background:#fff;border:1px solid var(--line);border-radius:99px;padding:4px 11px}
+.flow i{font-style:normal;color:var(--muted)}
+.noprint{}
+footer{color:var(--muted);font-size:13px;text-align:center;padding:10px}
+@media print{
+  @page{size:A4;margin:14mm}
+  body{background:#fff;font-size:11pt;line-height:1.45}
+  header{background:#fff;color:#000;padding:0 0 8px;border-bottom:2px solid #000}
+  .card{border:none;padding:0;margin:0 0 12px;break-inside:auto}
+  h2{break-after:avoid;margin-top:10px} .card.pb{break-before:page}
+  .noprint{display:none!important} .toc ol{columns:1}
+}
+</style>
+</head>
+<body>
+<header><div class="in"><div class="k">Schulsport-Wettbewerbe · Badminton</div><h1>Handbuch Badminton-Wettkampf</h1>
+<p>Auswertung, Meldebogen, Ergebnis-App und Betreuer-Seite – Schritt für Schritt</p></div></header>
+<main>
+
+<div class="card noprint"><p style="margin:0">Dieses Handbuch lässt sich drucken oder als PDF sichern: <span class="btnl">⌘ + P</span> (Mac) bzw. <span class="btnl">Strg + P</span> (Windows). <a href="index.html">← zurück zur Auswertung</a></p></div>
+
+<div class="card toc"><h2>Inhalt</h2><ol>
+<li><a href="#ueberblick">Überblick: die vier Bausteine</a></li>
+<li><a href="#vorbereitung">Vorbereitung (Tage vorher)</a></li>
+<li><a href="#meldebogen">Meldebogen – Aufgabe der Wettkampfleitung</a></li>
+<li><a href="#geraete">Geräte vorbereiten</a></li>
+<li><a href="#tag">Am Wettkampftag</a></li>
+<li><a href="#betreuer">Betreuer: Aufstellung abgeben</a></li>
+<li><a href="#feld">Am Feld: Ergebnis eintragen</a></li>
+<li><a href="#zentrale">An der Zentrale: Felder &amp; Scannen</a></li>
+<li><a href="#wertung">Spielmodus und Wertung</a></li>
+<li><a href="#parallel">Zwei Wettkampfklassen parallel</a></li>
+<li><a href="#danach">Nach dem Wettkampf</a></li>
+<li><a href="#datenschutz">Datenschutz</a></li>
+<li><a href="#probleme">Wenn etwas nicht klappt</a></li>
+</ol></div>
+
+<div class="card" id="ueberblick"><h2><span class="n">1</span>Überblick: die vier Bausteine</h2>
+<div class="k3">
+<div><b>🖥 Auswertung</b>für die Wettkampfleitung am Mac/PC. Hier wird alles geplant, eingescannt, berechnet und gedruckt.<br><span class="url" id="u1"></span></div>
+<div><b>📨 Meldebogen</b>eine Datei, die die Wettkampfleitung erzeugt und per E-Mail an die Schulen schickt. Rücklauf als .json-Datei.</div>
+<div><b>📱 Ergebnis-App</b>auf den iPads an den Feldern. Wird über den Laufzettel-QR geöffnet; nach dem Spiel werden die Sätze eingetragen.<br><span class="url" id="u2"></span></div>
+<div><b>👤 Betreuer-Seite</b>auf dem Handy der Betreuer. Name, Ersatz für kranke Spieler und Aufstellung abgeben.<br><span class="url" id="u3"></span></div>
+</div>
+<h3>So fließen die Daten</h3>
+<div class="flow"><span>Meldebogen (E-Mail)</span><i>→ .json →</i><span>Auswertung</span><i>→ Betreuer-QR →</i><span>Betreuer-Handy</span><i>→ Aufstellungs-QR →</i><span>Auswertung</span></div>
+<div class="flow"><span>Auswertung</span><i>→ Laufzettel-QR →</i><span>iPad am Feld</span><i>→ Ergebnis-QR →</i><span>Auswertung</span></div>
+<p>Alle QR-Codes werden <b>mit der Kamera direkt von Gerät zu Gerät</b> übertragen. In der Halle braucht es dafür kein Internet und kein WLAN.</p>
+</div>
+
+<div class="card" id="vorbereitung"><h2><span class="n">2</span>Vorbereitung (Tage vorher)</h2>
+<p>Die Auswertung zeigt im Reiter <span class="btnl">1 Rahmendaten</span> oben eine <b>Ablauf-Liste</b>. Erledigte Schritte bekommen einen grünen Haken.</p>
+<ol>
+<li><b>Auswertung öffnen</b> – immer über die Internet-Adresse (<span class="url" id="u1b"></span>), nicht als heruntergeladene Datei. Nur so funktionieren QR-Codes und Kamera.</li>
+<li><b>Wettkampf anlegen:</b> <span class="btnl">+ Neu</span> → Anzahl Mannschaften und Wettkampfklasse wählen.</li>
+<li><b>Rahmendaten</b> eintragen: Ebene (z. B. Stadtfinale), Wettkampfklasse, Ort, Datum, Anzahl Mannschaften, <b>Spielmodus</b>, Anzahl Spielfelder, Wettkampfleitung.</li>
+<li><b>Meldebogen erstellen und verschicken</b> – siehe Kapitel 3.</li>
+<li><b>Meldungen importieren</b>, sobald die Schulen ihre .json-Dateien geschickt haben.</li>
+<li>Optional: <b>Laufzettel</b> drucken (nur als Notlösung, falls ein iPad ausfällt).</li>
+</ol>
+<div class="tip">Alles wird automatisch im Browser gespeichert. Für eine Sicherung oder zum Weitergeben an ein anderes Gerät: <span class="btnl">💾 Speichern</span> → Datei. Mit <span class="btnl">📂 Öffnen</span> wieder einlesen.</div>
+</div>
+
+<div class="card" id="meldebogen"><h2><span class="n">3</span>Meldebogen – Aufgabe der Wettkampfleitung</h2>
+<div class="warn"><b>Wichtig:</b> Den Meldebogen erstellst <b>du als Wettkampfleitung</b> in der Auswertung. Die Schulen bekommen nur die fertige Datei per E-Mail – sie brauchen die Auswertung nicht.</div>
+<h3>A) Erstellen (Wettkampfleitung)</h3>
+<ol>
+<li>Reiter <span class="btnl">2 Mannschaften</span> → <span class="btnl">📨 Meldebogen für die Schulen erstellen</span> (auch in der Ablauf-Liste).</li>
+<li>Titel, Meldeschluss, deine E-Mail-Adresse und einen Hinweis (z. B. Treffpunkt) eintragen.</li>
+<li>Wettkampfklassen ankreuzen – bei mehreren Wettkämpfen am selben Tag und Ort können alle in <b>einen</b> Meldebogen. Optional Jahrgänge eintragen (z. B. <i>2010–2013</i>); der Meldebogen prüft sie dann.</li>
+<li><span class="btnl">Meldebogen herunterladen</span> – die Datei (z. B. <i>Meldebogen_Stadtfinale_Badminton_2027.html</i>) liegt im Download-Ordner.</li>
+<li>Diese Datei <b>per E-Mail als Anhang</b> an alle Schulen schicken.</li>
+</ol>
+<div class="tip">Das Erstellen braucht Internet (die Vorlage wird von der Webseite geladen). Die fertige Datei funktioniert bei den Schulen ohne Internet.</div>
+<h3>B) Ausfüllen (Schulen)</h3>
+<ol>
+<li>Anhang speichern und mit Doppelklick im Browser öffnen.</li>
+<li>Schule, Ansprechpartner und E-Mail eintragen.</li>
+<li>Auf die Wettkampfklasse klicken → Mannschaft anlegen. Betreuer, 4 Jungen und 4 Mädchen <b>nach Spielstärke</b> (1. = stärkste/r), dazu bis zu 2 Ersatzspieler mit Jahrgang.</li>
+<li>Der Bogen prüft fehlende Angaben, Jahrgänge und doppelte Namen.</li>
+<li><span class="btnl">💾 Meldung als Datei speichern</span> → es entsteht <i>Meldung_Badminton_….json</i> → per E-Mail zurückschicken.</li>
+</ol>
+<h3>C) Einlesen (Wettkampfleitung)</h3>
+<ol>
+<li>Reiter <span class="btnl">2 Mannschaften</span> → <span class="btnl">📥 Meldungen importieren</span>.</li>
+<li>Alle .json-Dateien auf einmal auswählen. Jede Mannschaft landet automatisch in ihrer Wettkampfklasse; eine Übersicht zeigt, was wo eingetragen wurde.</li>
+<li>Schickt eine Schule eine korrigierte Meldung, einfach noch einmal importieren – sie ersetzt die alte.</li>
+</ol>
+<p>Ohne Meldebogen geht es auch: Namen direkt unter <span class="btnl">2 Mannschaften</span> eintragen oder mit <span class="btnl">Liste einfügen</span> aus einer Mail kopieren.</p>
+</div>
+
+<div class="card" id="geraete"><h2><span class="n">4</span>Geräte vorbereiten</h2>
+<table><tr><th>Gerät</th><th>Was tun (vorher, mit Internet)</th></tr>
+<tr><td><b>Mac/PC der Zentrale</b></td><td>Auswertung öffnen, Wettkampf prüfen. Beim ersten Scannen fragt der Browser nach der <b>Kamera</b> → erlauben.</td></tr>
+<tr><td><b>iPads an den Feldern</b></td><td>Einmal die Ergebnis-App öffnen (<span class="url" id="u2b"></span>). Danach läuft sie auch ohne Netz. Tipp: Teilen → „Zum Home-Bildschirm“.</td></tr>
+<tr><td><b>iPhone als Kamera (optional)</b></td><td>Am Mac kann das iPhone als Scanner-Kamera dienen (Integrationskamera): gleiche Apple-ID, WLAN und Bluetooth an, iPhone quer in eine Halterung neben den Mac. Im Scanner oben bei „Kamera“ auswählen – wird gemerkt.</td></tr>
+<tr><td><b>Drucker</b></td><td>Für Betreuer-Zettel, Aushang der Auslosung, Spielbögen und Endergebnis.</td></tr>
+</table>
+</div>
+
+<div class="card" id="tag"><h2><span class="n">5</span>Am Wettkampftag</h2>
+<ol>
+<li><b>Auslosung</b> (vor Beginn): <span class="btnl">🎲 Auslosen</span> – die Namen wirbeln durch die Plätze A, B, C … und bleiben stehen. Am besten am Beamer zeigen. <span class="btnl">🖨 Aushang drucken</span> gibt ein Blatt mit Auslosung und Spielplan. Mit <span class="btnl">✓ Übernehmen</span> festlegen. Nur möglich, solange noch keine Ergebnisse eingetragen sind.</li>
+<li><b>Betreuer-Zettel</b> drucken (Ablauf-Liste oder Reiter <span class="btnl">6 Drucken</span>) und an die Betreuer ausgeben.</li>
+<li><b>Aufstellungen</b> einsammeln: Die Betreuer zeigen dir ihren Aufstellungs-QR am Handy → <span class="btnl">📷 Ergebnisse scannen</span> (grüner Knopf unten rechts) → prüfen → <span class="btnl">Übernehmen</span>.</li>
+<li><b>Spielen:</b> Reiter <span class="btnl">4 Spielfelder</span> – freie Felder bekommen einen Vorschlag → <span class="btnl">📱 QR zeigen &amp; starten</span> → das Feld-iPad scannt → <span class="btnl">✓ Spiel läuft auf diesem Feld</span>.</li>
+<li><b>Ergebnisse:</b> Am Spielende bringt das iPad (oder ein Helfer) den Ergebnis-QR zur Zentrale → <span class="btnl">📷 Ergebnisse scannen</span> → <span class="btnl">Übernehmen</span>. Das Feld wird frei und bekommt sofort den nächsten Vorschlag.</li>
+<li>Zwischendurch: Reiter <span class="btnl">6 Drucken</span> → <span class="btnl">Neue fertige Spielbögen</span> für die Unterschriften.</li>
+</ol>
+</div>
+
+<div class="card" id="betreuer"><h2><span class="n">6</span>Betreuer: Aufstellung abgeben</h2>
+<p><i>Diese Seite können Sie Betreuern auch ausgedruckt mitgeben.</i></p>
+<ol>
+<li>Den <b>QR-Code auf dem Betreuer-Zettel</b> mit der Kamera-App des Handys scannen → die Betreuer-Seite öffnet sich mit Ihrer Mannschaft.</li>
+<li><b>Ihren Namen</b> eintragen.</li>
+<li><b>Krankes Kind?</b> Den Namen einfach überschreiben – die Ersatzperson übernimmt diesen Platz. Gemeldete Ersatzspieler werden vorgeschlagen. <span class="btnl">↺</span> stellt den ursprünglichen Namen wieder her.</li>
+<li><b>Aufstellung:</b> Oben die Begegnung wählen (z. B. „1. Runde: gegen …“). Für jedes der 7 Spiele die Spieler auswählen. Hilfen: <span class="btnl">Vorschlag nach Platzziffer</span>, <span class="btnl">wie andere Begegnung</span>.</li>
+<li>Hinweise beachten: höchstens <b>2 Einsätze</b> pro Kind, höchstens <b>1 Einzel</b>, im Mixed ein Junge und ein Mädchen.</li>
+<li><span class="btnl">QR für die Turnierleitung zeigen</span> → der Turnierleitung zeigen. Mit <span class="btnl">✕</span> oder <span class="btnl">← Zurück zur Aufstellung</span> geht es zurück. Für jede Begegnung einen eigenen Code zeigen.</li>
+</ol>
+<div class="tip">Bei K.-o.-System: Für Finale bzw. Spiel um Platz 3 den Betreuer-QR nach dem Halbfinale <b>noch einmal scannen</b> – erst dann steht der Gegner fest.</div>
+</div>
+
+<div class="card" id="feld"><h2><span class="n">7</span>Am Feld: Ergebnis eintragen (iPad)</h2>
+<ol>
+<li>Laufzettel-QR (am Bildschirm der Zentrale oder auf dem Papier-Laufzettel) mit der <b>Kamera-App</b> scannen → oben stehen Spiel, Feld, Schulen und Spieler.</li>
+<li>Nach dem Spiel die <b>Sätze</b> eintragen, z. B. 21 : 15. Nach zwei Ziffern springt der Cursor weiter.</li>
+<li>Unmögliche Ergebnisse (z. B. 21:20) werden rot markiert. Der <b>3. Satz</b> wird erst bei 1:1 freigegeben.</li>
+<li><span class="btnl">Ergebnis bestätigen</span> → der <b>Ergebnis-QR</b> erscheint → an der Zentrale scannen lassen.</li>
+<li>Fehler bemerkt? <span class="btnl">✎ Ergebnis korrigieren</span>. Nächstes Spiel: einfach den nächsten Laufzettel-QR scannen. <span class="btnl">☰</span> führt zur Übersicht.</li>
+</ol>
+</div>
+
+<div class="card" id="zentrale"><h2><span class="n">8</span>An der Zentrale: Felder &amp; Scannen</h2>
+<h3>Feldvorschläge</h3>
+<p>Vorgeschlagen werden nur Spiele, deren Spieler gerade <b>auf keinem Feld</b> stehen. Ist der nächste Spieler noch beschäftigt, kommt automatisch ein anderes Spiel dran. Spieler mit vielen offenen Spielen kommen zuerst – so läuft das Turnier zügig durch. Wählst du von Hand ein Spiel, dessen Spieler noch spielt, erscheint eine Warnung.</p>
+<h3>Scanner</h3>
+<p><span class="btnl">📷 Ergebnisse scannen</span> liest beides: <b>Ergebnis-QR</b> (iPad) und <b>Aufstellungs-QR</b> (Betreuer). Der Scanner bleibt offen – einfach das nächste Gerät davorhalten. Abstand etwa 30 cm, iPad-Helligkeit hoch.</p>
+<h3>Von Hand eintragen</h3>
+<p>Reiter <span class="btnl">3 Begegnungen</span> → Begegnung antippen → Spielbogen. Spieler auswählen und Sätze eintippen. Auch hier wird der 3. Satz erst bei 1:1 freigegeben.</p>
+<h3>Drucken</h3>
+<table><tr><th>Was</th><th>Wo</th></tr>
+<tr><td>Neue fertige Spielbögen (Sammeldruck)</td><td>Reiter 6 Drucken</td></tr>
+<tr><td>Komplettpaket: Endergebnis + alle Spielbögen</td><td>Reiter 6 Drucken</td></tr>
+<tr><td>Laufzettel mit QR (Notlösung)</td><td>Reiter 6 Drucken</td></tr>
+<tr><td>Betreuer-Zettel</td><td>Ablauf-Liste oder Reiter 6 Drucken</td></tr>
+<tr><td>Aushang Auslosung</td><td>Auslosungs-Fenster</td></tr>
+</table>
+<p>Im Druckdialog <b>„Als PDF sichern“</b> wählen – der Dateiname mit Paarung (z. B. „Spielbogen WK II gemischt Schule A - Schule B“) ist schon vorgeschlagen.</p>
+</div>
+
+<div class="card" id="wertung"><h2><span class="n">9</span>Spielmodus und Wertung</h2>
+<h3>Eine Begegnung</h3>
+<p>7 Spiele: 1. Jungeneinzel, 1. Mädcheneinzel, 2. Jungeneinzel, 2. Mädcheneinzel, Jungendoppel, Mädchendoppel, Mixed. Ein Satz geht bis 21 Punkte mit 2 Punkten Vorsprung, spätestens 30:29. Gewonnen hat, wer 2 Sätze gewinnt.</p>
+<h3>Jeder gegen jeden (2–5 Mannschaften)</h3>
+<p>Spielplan wie in den bisherigen Excel-Vorlagen. Sieg = 2:0 Punkte, Unentschieden 1:1. Reihenfolge: 1. Punkte, 2. Spieldifferenz, 3. Satzdifferenz, 4. Balldifferenz, 5. direkter Vergleich.</p>
+<h3>K.-o.-System (nur bei 4 Mannschaften)</h3>
+<p>Rahmendaten → Spielmodus. Halbfinale 1: A–B, Halbfinale 2: C–D, danach Finale und – abwählbar – Spiel um Platz 3. Finale und Spiel um Platz 3 werden automatisch besetzt, sobald beide Halbfinals entschieden sind. Das Endergebnis zeigt die Platzierung 1–4.</p>
+</div>
+
+<div class="card" id="parallel"><h2><span class="n">10</span>Zwei Wettkampfklassen parallel</h2>
+<p>Haben zwei Wettkämpfe <b>dasselbe Datum und denselben Ort</b> (z. B. WK II und WK III), teilen sie sich automatisch die Felder: Die Spielfeld-Übersicht zeigt beide, die Vorschläge berücksichtigen beide Turniere, der Scanner trägt jedes Ergebnis im richtigen Wettkampf ein. Abschalten: Rahmendaten → Haken bei „Felder teilen“ entfernen. Wechseln zwischen den Wettkämpfen: Auswahlfeld oben in der grünen Leiste.</p>
+</div>
+
+<div class="card" id="danach"><h2><span class="n">11</span>Nach dem Wettkampf</h2>
+<ol>
+<li>Reiter <span class="btnl">6 Drucken</span> → <span class="btnl">Komplettpaket</span> (Endergebnis + alle Spielbögen) – drucken oder als PDF sichern.</li>
+<li><span class="btnl">💾 Speichern</span> → Sicherung auf einem dienstlich erlaubten Speicher ablegen.</li>
+<li>Danach den Wettkampf im Browser löschen (Rahmendaten → „Diesen Wettkampf löschen“).</li>
+<li>Ausdrucke mit Namen (Laufzettel, Betreuer-Zettel) einsammeln.</li>
+</ol>
+</div>
+
+<div class="card" id="datenschutz"><h2><span class="n">12</span>Datenschutz</h2>
+<ul>
+<li>Auf der Webseite (GitHub) liegt nur die leere App – <b>keine Schülerdaten</b>.</li>
+<li>Namen stehen im QR-Code hinter dem „#“ der Adresse; dieser Teil wird vom Browser nie an den Server geschickt. Die Seiten entfernen ihn nach dem Öffnen sofort aus der Adresszeile.</li>
+<li>Übertragen wird per Kamera direkt von Gerät zu Gerät. Der Ergebnis-QR enthält gar keine Namen.</li>
+<li>Betreuer-Handys erhalten nur die eigene Mannschaft. Auf Handys und iPads werden die Daten nach <b>3 Tagen automatisch gelöscht</b> (sofort: „Daten löschen“).</li>
+<li>Betreuer sollten den Link nicht per Messenger weiterleiten – nur den QR-Code verwenden.</li>
+<li>Bitte mit der/dem Datenschutzbeauftragten der Schule abstimmen, insbesondere wegen privater Handys der Betreuer.</li>
+</ul>
+</div>
+
+<div class="card" id="probleme"><h2><span class="n">13</span>Wenn etwas nicht klappt</h2>
+<table><tr><th>Problem</th><th>Lösung</th></tr>
+<tr><td>Keine QR-Codes / Kamera geht nicht</td><td>Auswertung über die Internet-Adresse öffnen, nicht als Datei. Kamera im Browser erlauben (Safari: Einstellungen für diese Website → Kamera).</td></tr>
+<tr><td>Scanner erkennt den Code nicht</td><td>Abstand 20–40 cm, iPad-Helligkeit hoch, Code ruhig halten. Am Handy/iPad den Code antippen = größer.</td></tr>
+<tr><td>iPhone erscheint nicht als Kamera</td><td>Gleiche Apple-ID, WLAN und Bluetooth an, iPhone gesperrt und quer in der Nähe des Macs. Scanner schließen und neu öffnen.</td></tr>
+<tr><td>„Dieser Wettkampf ist auf diesem Rechner nicht vorhanden“</td><td>Der QR-Code stammt von einem anderen Rechner oder der Wettkampf wurde gelöscht. Wettkampf mit „📂 Öffnen“ laden.</td></tr>
+<tr><td>Ein iPad zeigt noch die alte Version</td><td>Seite einmal mit Internet neu laden.</td></tr>
+<tr><td>iPad fällt aus</td><td>Papier-Laufzettel drucken, Ergebnis an der Zentrale von Hand im Spielbogen eintragen.</td></tr>
+<tr><td>Falsches Ergebnis übernommen</td><td>Spielbogen öffnen und korrigieren oder den richtigen Ergebnis-QR erneut scannen (überschreibt nach Rückfrage).</td></tr>
+<tr><td>Spiel läuft, Feld soll frei werden</td><td>Spielfelder → „Feld freigeben“.</td></tr>
+<tr><td>Kind wird während des Turniers krank</td><td>Betreuer ersetzt den Namen auf der Betreuer-Seite und zeigt den Aufstellungs-QR neu – oder du änderst den Namen unter „Mannschaften“.</td></tr>
+<tr><td>Meldebogen lässt sich nicht erstellen</td><td>Internetverbindung prüfen und die Auswertung über die Internet-Adresse öffnen.</td></tr>
+</table>
+</div>
+
+<footer>Auswertungslogik nach dem Excel-Auswertungsprogramm „Badminton 2er–5er-Begegnung“ von Jochen Wöhlte · HTML-Fassung für Schulsport-Wettbewerbe in Bayern</footer>
+</main>
+<script>
+(function(){ const base=location.href.replace(/[#?].*$/,"").replace(/handbuch\.html$/,"");
+  const set=(id,v)=>{ const e=document.getElementById(id); if(e) e.textContent=v; };
+  set("u1",base); set("u1b",base); set("u2",base+"zaehler.html"); set("u2b",base+"zaehler.html"); set("u3",base+"betreuer.html"); })();
+</script>
+</body>
+</html>

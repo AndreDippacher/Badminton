@@ -102,6 +102,12 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--acc);outline-off
   .game .gres{grid-column:1/-1;text-align:left}
 }
 @media (max-width:600px){ .game{grid-template-columns:1fr} .brand small{display:none} }
+.steps{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:8px}
+.steps li{display:grid;grid-template-columns:34px 1fr auto;gap:10px;align-items:center;border:1px solid var(--line);border-radius:10px;padding:9px 11px}
+.steps li.ok{background:#f2faf5;border-color:#cfe8da}
+.steps .sn{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:50%;background:#eef1ef;font-weight:800}
+.steps li.ok .sn{background:var(--acc);color:#fff}
+@media (max-width:640px){ .steps li{grid-template-columns:34px 1fr} .steps li>div:last-child{grid-column:2} }
 /* Tabelle */
 table.t{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
 table.t th,table.t td{padding:8px 7px;border-bottom:1px solid var(--line);text-align:center}
@@ -193,6 +199,7 @@ video#scv{width:100%;max-height:50vh;border-radius:12px;background:#000;transfor
   <div class="top-row">
     <div class="brand">🏸 Badminton-Wettkampf <small id="hdrSub"></small></div>
     <select id="compSel" title="Wettkampf wählen"></select>
+    <a class="tbtn" href="handbuch.html" target="_blank" rel="noopener" style="text-decoration:none">📖 Handbuch</a>
     <button class="tbtn" id="bNew">+ Neu</button>
     <button class="tbtn" id="bSave" title="Als Datei speichern">💾 Speichern</button>
     <button class="tbtn" id="bLoad" title="Datei öffnen">📂 Öffnen</button>
@@ -264,7 +271,7 @@ function buildMatches(n,mode,p3=true){
 function newTeam(i){ const p={}; PIDS.forEach(k=>p[k]=""); return {name:"", betreuer:"", p, ersatz:["",""]}; }
 function newComp(n=3){
   return {id:uid(), created:Date.now(), n,
-    meta:{ebene:"Bezirksfinale", wk:"", ort:"", datum:todayISO(), felder:4, leiter:""},
+    meta:{ebene:"", wk:"", ort:"", datum:todayISO(), felder:4, leiter:""},
     teams:Array.from({length:n},(_,i)=>newTeam(i)), matches:buildMatches(n)};
 }
 let DB = {list:[], cur:null};
@@ -368,12 +375,28 @@ function render(){
   else if(view.tab==="print") M.innerHTML=vPrint();
 }
 
+/* Ablauf-Übersicht: was ist zu tun, was ist erledigt? */
+function vSteps(){
+  const m=C.meta; const filled=C.teams.filter(t=>t.name.trim()&&PIDS.some(p=>t.p[p])).length;
+  let tot=0,done=0; C.matches.forEach(x=>x.games.forEach(g=>{ if(x.a==null) return; tot++; if(gameRes(g).done) done++; }));
+  const st=[
+    {ok:!!(m.wk&&m.datum&&m.ort&&m.ebene), t:"Rahmendaten eintragen", d:"Ebene, Wettkampfklasse, Ort, Datum, Anzahl Mannschaften und Felder – direkt hier darunter."},
+    {ok:!!m.meldebogen, t:"Meldebogen für die Schulen erstellen (Wettkampfleitung)", d:"Du erzeugst eine Datei und schickst sie per E-Mail an die Schulen. Die Schulen füllen sie aus und schicken eine .json-Datei zurück.", b:`<button class="btn sm pri" id="bMeldGen">📨 Meldebogen erstellen</button>`},
+    {ok:filled===C.n, t:`Rückmeldungen der Schulen importieren (${filled}/${C.n})`, d:"Die .json-Dateien der Schulen einlesen – mehrere auf einmal möglich. Alternativ Namen von Hand unter „Mannschaften“ eintragen.", b:`<button class="btn sm" id="bMeld">📥 Meldungen importieren</button>`},
+    {ok:!!m.auslosung, t:"Am Wettkampftag: Auslosung", d:"Wer ist Schule A, B, C …? Am besten am Beamer vor den Betreuern.", b:`<button class="btn sm" id="bDraw">🎲 Auslosen</button>`},
+    {ok:!!m.bzGedruckt, t:"Betreuer-Zettel ausgeben", d:"Jede Schule bekommt einen Zettel mit QR-Code: Damit gibt der Betreuer am Handy die Aufstellung ab, du scannst sie ein.", b:`<button class="btn sm" id="bBz">🖨 Betreuer-Zettel drucken</button>`},
+    {ok:tot>0&&done===tot, t:`Spielen: Spiele aufs Feld schicken, Ergebnisse scannen (${done}/${tot})`, d:"Im Reiter „Spielfelder“: „QR zeigen & starten“ – das iPad am Feld scannt; am Spielende den Ergebnis-QR mit „📷 Ergebnisse scannen“ einlesen.", b:`<button class="btn sm" data-tab="courts">→ Spielfelder</button>`},
+    {ok:false, t:"Endergebnis und Spielbögen drucken, Wettkampf speichern", d:"Reiter „Drucken“: Komplettpaket. Danach „💾 Speichern“ als Sicherung.", b:`<button class="btn sm" data-tab="print">→ Drucken</button>`}
+  ];
+  return `<div class="card"><div class="row"><h2 style="margin:0">Ablauf</h2><span class="sp"></span><a class="btn sm" href="handbuch.html" target="_blank" rel="noopener" style="text-decoration:none">📖 Handbuch öffnen</a></div>
+  <ol class="steps">${st.map((x,i)=>`<li class="${x.ok?"ok":""}"><span class="sn">${x.ok?"✓":i+1}</span><div><b>${x.t}</b><div class="small muted">${x.d}</div></div>${x.b?`<div>${x.b}</div>`:""}</li>`).join("")}</ol></div>`;
+}
 function vStart(){
   const m=C.meta;
   const hasRes=C.matches.some(x=>matchRes(x).any);
-  return `<div class="card"><h2>Rahmendaten</h2>
+  return vSteps()+`<div class="card"><h2>Rahmendaten</h2>
   <div class="grid g2">
-    <label class="f">Ebene<input type="text" list="dlE" data-meta="ebene" value="${esc(m.ebene)}"></label>
+    <label class="f">Ebene<input type="text" list="dlE" data-meta="ebene" value="${esc(m.ebene)}" placeholder="z. B. Stadtfinale, Bezirksfinale"></label>
     <label class="f">Wettkampfklasse<input type="text" list="dlW" data-meta="wk" value="${esc(m.wk)}" placeholder="z. B. WK II gemischt"></label>
     <label class="f">Ort<input type="text" data-meta="ort" value="${esc(m.ort)}"></label>
     <label class="f">Datum<input type="date" data-meta="datum" value="${esc(m.datum)}"></label>
@@ -393,25 +416,21 @@ function vStart(){
   <datalist id="dlW">${WKS.map(e=>`<option value="${e}">`).join("")}</datalist>
   ${hasRes?`<p class="note">Es sind schon Ergebnisse eingetragen. Wenn du die Anzahl der Mannschaften änderst, wird der Spielplan neu angelegt und die Ergebnisse gehen verloren.</p>`:""}
   </div>
-  <div class="card"><h2>So funktioniert's</h2>
-  <ol class="small" style="margin:0;padding-left:20px">
-    <li><b>Rahmendaten</b> ausfüllen, Anzahl der Mannschaften und Spielmodus wählen (2–5 jeder gegen jeden wie in den Excel-Vorlagen; bei 4 auch K.-o.).</li>
-    <li>Vor Beginn <b>auslosen</b>, welche Schule A, B, C … ist.</li>
-    <li><b>Mannschaften</b> mit je 4 Jungen und 4 Mädchen eintragen – oder Meldungen importieren.</li>
-    <li>Unter <b>Begegnungen</b> die Aufstellung je Spiel wählen und Sätze eintragen – direkt hier oder über das iPad am Feld (QR-Code).</li>
-    <li><b>Spielfelder</b> zeigt, was auf welchem Feld läuft und welche Spiele als Nächstes frei sind.</li>
-    <li><b>Endergebnis</b> wird automatisch berechnet: 1. Punkte, 2. Spiele, 3. Sätze, 4. Bälle, 5. direkter Vergleich.</li>
-    <li><b>Drucken</b>: Spielbögen, Laufzettel, Endergebnis und leere Meldebögen. <b>Speichern</b> legt eine Datei ab, die du wieder öffnen kannst.</li>
-  </ol>
-  <p class="small muted">Alles wird zusätzlich automatisch in diesem Browser gespeichert. Für ein anderes Gerät oder zur Sicherung: „Speichern“ → Datei.</p>
+  <div class="card"><h2>Weitere Funktionen</h2>
+  <p class="small muted" style="margin-top:0">Alles wird automatisch in diesem Browser gespeichert. Für ein anderes Gerät oder zur Sicherung: „💾 Speichern“ → Datei. Eine ausführliche Anleitung findest du im <a href="handbuch.html" target="_blank" rel="noopener">📖 Handbuch</a>.</p>
   <div class="row"><button class="btn" id="bXls">Excel-Datei des alten Programms importieren</button>
   <button class="btn danger" id="bDel">Diesen Wettkampf löschen</button></div>
   </div>`;
 }
 
 function vTeams(){
-  return `<div class="card"><div class="row"><h2 style="margin:0">Mannschaften &amp; Aufstellung</h2><span class="sp"></span>
-    <button class="btn" id="bDraw2">🎲 Auslosen</button><button class="btn" id="bMeldGen">📨 Meldebogen erstellen</button><button class="btn pri" id="bMeld">📥 Meldungen importieren</button></div>
+  return `<div class="card"><h2>Meldungen der Schulen</h2>
+  <div class="grid g2">
+    <div class="note info" style="margin:0"><b>Schritt 1 – du als Wettkampfleitung:</b> Meldebogen erstellen und die Datei per E-Mail an alle Schulen schicken.${C.meta.meldebogen?` <br><span class="small">Zuletzt erstellt: ${esc(new Date(C.meta.meldebogen).toLocaleString("de-DE",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"}))} Uhr</span>`:""}<div style="margin-top:8px"><button class="btn pri" id="bMeldGen">📨 Meldebogen für die Schulen erstellen</button></div></div>
+    <div class="note info" style="margin:0"><b>Schritt 2 – Rücklauf:</b> Die Schulen schicken ihre ausgefüllte Meldung als <b>.json-Datei</b> zurück. Alle Dateien hier einlesen (mehrere auf einmal möglich).<div style="margin-top:8px"><button class="btn pri" id="bMeld">📥 Meldungen importieren</button></div></div>
+  </div></div>
+  <div class="card"><div class="row"><h2 style="margin:0">Mannschaften &amp; Aufstellung</h2><span class="sp"></span>
+    <button class="btn" id="bDraw2">🎲 Auslosen</button></div>
   <p class="small muted">Reihenfolge = Platzziffer (1.J ist der stärkste Junge, 1.M das stärkste Mädchen). Die Namen erscheinen automatisch auf allen Spielbögen und Laufzetteln.</p>
   <div class="teams">${C.teams.map((t,i)=>`<div class="team"><h3><span class="lt">${LET[i]}</span> Schule ${LET[i]}</h3>
     <label class="f">Schule<input type="text" data-team="${i}" data-k="name" value="${esc(t.name)}" placeholder="Name der Schule"></label>
@@ -612,6 +631,8 @@ document.addEventListener("click", e=>{
   if(t.id==="bMeld") return $("#meldIn").click();
   if(t.id==="bMeldGen") return meldebogenDialog();
   if(t.id==="bDraw"||t.id==="bDraw2") return drawDialog();
+  if(t.dataset.tab){ view.tab=t.dataset.tab; view.match=null; render(); scrollTo(0,0); return; }
+  if(t.id==="bBz"){ C.meta.bzGedruckt=Date.now(); save(); return doPrint(prBetreuer(C),`Betreuer-Zettel ${C.meta.wk}`); }
   if(t.dataset.bqr!=null) return betreuerModal(C,+t.dataset.bqr);
   if(t.id==="bDel") return delComp();
   if(t.id==="bBack"){ view.match=null; render(); return; }
@@ -990,7 +1011,7 @@ document.addEventListener("click",e=>{
     if(k==="end") comps.forEach(c=>h+=withC(c,prEnd));
     if(k==="slips") h=printRows(rows.filter(x=>!x.r.complete),"slips");
     if(k==="meld") h=prMeld();
-    if(k==="bz") comps.forEach(c=>h+=prBetreuer(c)); }
+    if(k==="bz") comps.forEach(c=>{ h+=prBetreuer(c); c.meta.bzGedruckt=Date.now(); }); }
   if(h){ let title=`Badminton ${comps.map(c=>c.meta.wk).join(" + ")} ${C.meta.ebene} ${deDate(C.meta.datum)}`;
     const single=b.dataset.p1 ? rows[+b.dataset.p1.split("|")[0]] : null;
     if(single) title=`${b.dataset.p1.endsWith("slips")?"Laufzettel":"Spielbogen"} ${single.c.meta.wk} ${pairTitle(single.mi,single.c)}`;
@@ -1002,10 +1023,11 @@ document.addEventListener("change",e=>{ if(e.target.id==="pAll"){ view.printAll=
 /* ================== Meldebogen erstellen (Datei per E-Mail an die Schulen) ================== */
 function meldebogenDialog(){
   const comps=hallComps(); const m=C.meta;
-  const d=modal(`<h2>Meldebogen erstellen</h2>
+  const d=modal(`<h2>Meldebogen für die Schulen erstellen</h2>
+  <p class="note info" style="margin-top:0">Das machst <b>du als Wettkampfleitung</b> – einmal vor dem Wettkampf. Die Schulen bekommen nur die fertige Datei.</p>
   <p class="small muted">Es entsteht eine HTML-Datei, die du per E-Mail an die Schulen schickst. Die Schulen füllen sie im Browser aus, speichern ihre Meldung als <b>.json-Datei</b> und schicken diese zurück. Du liest sie hier mit „Meldungen importieren“ ein.</p>
   <div class="grid g2">
-    <label class="f">Titel der Veranstaltung<input type="text" id="mgN" value="${esc((m.ebene||"")+" Badminton "+(m.datum||"").slice(0,4))}"></label>
+    <label class="f">Titel der Veranstaltung<input type="text" id="mgN" value="${esc([m.ebene,"Badminton",(m.datum||"").slice(0,4)].filter(Boolean).join(" "))}"></label>
     <label class="f">Meldeschluss<input type="date" id="mgS"></label>
     <label class="f">Meldung an (E-Mail)<input type="text" id="mgE" placeholder="deine@schule.de"></label>
     <label class="f">Hinweis (freiwillig)<input type="text" id="mgH" placeholder="z. B. Treffpunkt 8:30 Uhr, Beginn 9:00 Uhr"></label>
@@ -1027,7 +1049,10 @@ function meldebogenDialog(){
     const html=tpl.replace("/*CFG*/null",json).replace("<title>Meldebogen Badminton</title>",`<title>Meldebogen ${esc(cfg.veranstaltung.name)}</title>`);
     const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([html],{type:"text/html"}));
     a.download=fileSafe(`Meldebogen ${cfg.veranstaltung.name}`).replace(/ /g,"_")+".html"; document.body.appendChild(a); a.click(); setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); },1500);
-    d.remove(); toast("Meldebogen gespeichert – jetzt per E-Mail an die Schulen schicken"); };
+    ids.forEach(id=>{ const c=compById(id); if(c) c.meta.meldebogen=Date.now(); }); save();
+    d.remove(); render(); modal(`<h2>✓ Meldebogen gespeichert</h2><p>Die Datei <b>${esc(a.download)}</b> liegt in deinem Download-Ordner.</p>
+    <ol><li>Datei per E-Mail an alle Schulen schicken (als Anhang).</li><li>Die Schulen öffnen sie im Browser, füllen sie aus und schicken die gespeicherte <b>.json-Datei</b> an dich zurück.</li><li>Die .json-Dateien unter „Mannschaften → Meldungen importieren“ einlesen.</li></ol>
+    <div class="row"><span class="sp"></span><button class="btn pri" data-x>OK</button></div>`); };
 }
 /* Meldung (.json aus dem Meldebogen) übernehmen: jede Mannschaft in den Wettkampf ihrer Klasse */
 function importMeldung(md,report){
