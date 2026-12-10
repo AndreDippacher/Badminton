@@ -368,8 +368,8 @@ function vStart(){
     <label class="f">Anzahl Spielfelder<input type="number" min="1" max="12" data-meta="felder" value="${esc(m.felder)}"></label>
     <label class="f">Wettkampfleitung<input type="text" data-meta="leiter" value="${esc(m.leiter)}" placeholder="Name"></label>
   </div>
-  <label class="f" style="margin-top:12px">Adresse der Zähl-App (für die QR-Codes)<input type="text" id="zbase" value="${esc(zBase())}" placeholder="https://…/zaehler.html"></label>
-  <p class="small muted" style="margin:4px 0 0">${/^https?:/.test(location.protocol)?"Wird automatisch erkannt. Nur ändern, wenn die Zähl-App woanders liegt.":"Diese Datei ist lokal geöffnet. QR-Codes und Kamera funktionieren nur, wenn du die Auswertung über die GitHub-Adresse öffnest."}</p>
+  <label class="f" style="margin-top:12px">Adresse der Ergebnis-App (für die QR-Codes)<input type="text" id="zbase" value="${esc(zBase())}" placeholder="https://…/zaehler.html"></label>
+  <p class="small muted" style="margin:4px 0 0">${/^https?:/.test(location.protocol)?"Wird automatisch erkannt. Nur ändern, wenn die Ergebnis-App woanders liegt.":"Diese Datei ist lokal geöffnet. QR-Codes und Kamera funktionieren nur, wenn du die Auswertung über die GitHub-Adresse öffnest."}</p>
   <datalist id="dlE">${EBENEN.map(e=>`<option value="${e}">`).join("")}</datalist>
   <datalist id="dlW">${WKS.map(e=>`<option value="${e}">`).join("")}</datalist>
   ${hasRes?`<p class="note">Es sind schon Ergebnisse eingetragen. Wenn du die Anzahl der Mannschaften änderst, wird der Spielplan neu angelegt und die Ergebnisse gehen verloren.</p>`:""}
@@ -378,7 +378,7 @@ function vStart(){
   <ol class="small" style="margin:0;padding-left:20px">
     <li><b>Rahmendaten</b> ausfüllen und Anzahl der Mannschaften wählen (2–5, Spielplan wie in den Excel-Vorlagen).</li>
     <li><b>Mannschaften</b> mit je 4 Jungen und 4 Mädchen eintragen – oder Meldungen importieren.</li>
-    <li>Unter <b>Begegnungen</b> die Aufstellung je Spiel wählen und Sätze eintragen – direkt am Tablet oder mit „Zählen“ live am Feld.</li>
+    <li>Unter <b>Begegnungen</b> die Aufstellung je Spiel wählen und Sätze eintragen – direkt hier oder über das iPad am Feld (QR-Code).</li>
     <li><b>Spielfelder</b> zeigt, was auf welchem Feld läuft und welche Spiele als Nächstes frei sind.</li>
     <li><b>Endergebnis</b> wird automatisch berechnet: 1. Punkte, 2. Spiele, 3. Sätze, 4. Bälle, 5. direkter Vergleich.</li>
     <li><b>Drucken</b>: Spielbögen, Laufzettel, Endergebnis und leere Meldebögen. <b>Speichern</b> legt eine Datei ab, die du wieder öffnen kannst.</li>
@@ -449,7 +449,6 @@ function vMatch(mi){
       <div class="gtools"><select data-court="${gi}">${courtOpts(g.court)}</select>
         ${g.st==="live"?`<span class="pill live">läuft</span>`:gr.done?`<span class="pill done">beendet</span>`:`<span class="pill open">offen</span>`}
         <button class="btn sm pri" data-qr="${mi}:${gi}">📱 QR fürs iPad</button>
-        <button class="btn sm" data-count="${mi}:${gi}">▶ hier zählen</button>
         ${g.st!=="live"&&!gr.done?`<button class="btn sm ghost" data-live="${mi}:${gi}">auf Feld schicken</button>`:""}
         ${gr.any?`<button class="btn sm ghost danger" data-clear="${gi}">Sätze löschen</button>`:""}
         <span class="warns" id="gw${gi}">${gr.bad.length?"Satzergebnis prüfen (21 Punkte, 2 Vorsprung, max. 30)":""}</span></div>
@@ -485,7 +484,7 @@ function vCourts(){
       h+=`<div><span class="pill">${GAMES[gi].s}</span> <span class="small muted">${LET[m.a]}–${LET[m.b]}</span></div>
       <div class="who" style="color:var(--a)">${esc(gamePlayers(m,g,"a"))}</div><div class="small muted">gegen</div><div class="who" style="color:var(--b)">${esc(gamePlayers(m,g,"b"))}</div>
       <div class="small">${cur?`Sätze: <b>${esc(cur)}</b>`:"noch kein Ergebnis"}</div>
-      <div class="row"><button class="btn sm pri" data-qr="${mi}:${gi}">📱 QR</button><button class="btn sm" data-count="${mi}:${gi}">▶ hier zählen</button><button class="btn sm" data-goto="${mi}">Spielbogen</button><button class="btn sm ghost" data-unlive="${mi}:${gi}">zurück in Warteschlange</button></div>`; });
+      <div class="row"><button class="btn sm pri" data-qr="${mi}:${gi}">📱 QR</button><button class="btn sm" data-goto="${mi}">Spielbogen</button><button class="btn sm ghost" data-unlive="${mi}:${gi}">zurück in Warteschlange</button></div>`; });
     h+=`</div>`; }
   h+=`</div></div><div class="card queue"><h2>Wartende Spiele</h2><p class="small muted">Ausgegraut = mindestens ein Spieler steht gerade auf einem Feld.</p>`;
   const freeCourts=[]; for(let k=1;k<=F;k++) if(!(onCourt[k]||[]).length) freeCourts.push(k);
@@ -763,8 +762,8 @@ function qrModal(mi,gi){
   const d=modal(`<div class="row"><h2 style="margin:0">${GAMES[gi].l}</h2><span class="sp"></span><button class="btn sm" data-x>Schließen</button></div>
   <p class="small"><b style="color:var(--a)">${esc(gamePlayers(m,g,"a")||tName(m.a))}</b> (${esc(tName(m.a))}) gegen <b style="color:var(--b)">${esc(gamePlayers(m,g,"b")||tName(m.b))}</b> (${esc(tName(m.b))})</p>
   ${!gamePlayers(m,g,"a")||!gamePlayers(m,g,"b")?`<p class="note">Aufstellung ist noch nicht vollständig – das iPad zeigt dann nur die Schulnamen.</p>`:""}
-  ${u?`<div class="qrbig" style="text-align:center">${qrSVG(u,"M")}</div><p class="small muted" style="text-align:center">Mit der Kamera-App des iPads scannen → die Zähl-App öffnet sich mit diesem Spiel.</p>`
-     :`<p class="note">Keine Adresse der Zähl-App hinterlegt. Öffne die Auswertung über deine GitHub-Adresse oder trage sie unter „Rahmendaten“ ein.</p>`}
+  ${u?`<div class="qrbig" style="text-align:center">${qrSVG(u,"M")}</div><p class="small muted" style="text-align:center">Mit der Kamera-App des iPads scannen → die Ergebnis-App öffnet sich mit diesem Spiel.</p>`
+     :`<p class="note">Keine Adresse der Ergebnis-App hinterlegt. Öffne die Auswertung über deine GitHub-Adresse oder trage sie unter „Rahmendaten“ ein.</p>`}
   <div class="row"><label class="f" style="flex-direction:row;align-items:center;gap:8px">Feld <select id="qc"><option value="">–</option>${Array.from({length:F},(_,k)=>k+1).map(k=>`<option value="${k}" ${String(g.court)===String(k)?"selected":""} ${used.has(String(k))?"disabled":""}>Feld ${k}${used.has(String(k))?" (belegt)":""}</option>`).join("")}</select></label>
   <span class="sp"></span><button class="btn pri" id="qGo">Spiel läuft – auf Feld setzen</button></div>`);
   d.querySelector("#qc").onchange=e=>{ g.court=e.target.value; save(); const nu=gameURL(mi,gi); const box=d.querySelector(".qrbig"); if(box&&nu) box.innerHTML=qrSVG(nu,"M"); };
@@ -808,7 +807,7 @@ async function openScanner(){
 }
 function parseResult(txt){
   const p=String(txt).trim().split("|");
-  if(p[0]!=="BMR1"||p.length!==6) return {err:"Das ist kein Ergebnis-QR der Zähl-App."};
+  if(p[0]!=="BMR1"||p.length!==6) return {err:"Das ist kein Ergebnis-QR der Ergebnis-App."};
   if(chk(p.slice(0,5).join("|"))!==p[5]) return {err:"QR-Code unvollständig gelesen – bitte noch einmal scannen."};
   const c=DB.list.find(x=>compKey(x)===p[1]); if(!c) return {err:"Dieser Wettkampf ist auf diesem Rechner nicht vorhanden."};
   const mi=+p[2], gi=+p[3]; if(!c.matches[mi]||!c.matches[mi].games[gi]) return {err:"Spiel nicht gefunden."};
@@ -857,7 +856,7 @@ function prSlips(mi, withRes){
   let h=`<div class="pg"><div class="ph"><h1 style="font-size:11.5pt">Laufzettel: ${esc(tName(m.a))} : ${esc(tName(m.b))}</h1><div class="r small">${esc(C.meta.wk)} · ${esc(C.meta.ebene)} ${deDate(C.meta.datum)}</div></div><div class="slips">`;
   m.games.forEach((g,gi)=>{ const u=gameURL(mi,gi), gr=gameRes(g);
     const v=(si,k)=> withRes ? esc(g.s[si][k]) : "";
-    h+=`<div class="slip ${u?"hasqr":""}">${u?`<div class="sqr">${qrSVG(u,"L")}<div>für das Zähl-iPad</div></div>`:""}<div class="sl">
+    h+=`<div class="slip ${u?"hasqr":""}">${u?`<div class="sqr">${qrSVG(u,"L")}<div>fürs Ergebnis-iPad</div></div>`:""}<div class="sl">
     <div class="st">${GAMES[gi].l}</div>
     <div class="ln">Feld: <b>${g.court?esc(g.court):"_____"}</b></div>
     <div class="tm"><b>${esc(tName(m.a))}</b><br>${esc(gamePlayers(m,g,"a")||"______________________")}</div>
