@@ -60,17 +60,28 @@ function unb64u(s){ s=s.replace(/-/g,"+").replace(/_/g,"/"); while(s.length%4) s
 function chk(s){ let h=0; for(const c of s) h=(h*31+c.charCodeAt(0))%1679616; return h.toString(36); }
 const LS={ get(k){ try{ return JSON.parse(localStorage.getItem(k)); }catch(e){ return null; } }, set(k,v){ try{ localStorage.setItem(k,JSON.stringify(v)); }catch(e){} } };
 
-let D=null, S=null, KEY="";
+let D=null, S=null, KEY="", HASH="";
+/* Datensparsamkeit: Namen nicht in der Adresszeile/im Verlauf stehen lassen, Daten nach 3 Tagen automatisch löschen */
+const TTL=3*864e5;
+function cleanup(){ try{ Object.keys(localStorage).forEach(k=>{ if(!k.startsWith("bme:")) return; let v=null; try{ v=JSON.parse(localStorage.getItem(k)); }catch(_){}
+  if(!v||!v.ts||Date.now()-v.ts>TTL) localStorage.removeItem(k); }); }catch(e){} }
+function wipe(){ try{ Object.keys(localStorage).filter(k=>k.startsWith("bme:")).forEach(k=>localStorage.removeItem(k)); }catch(e){} }
 function init(){
-  const m=/[#&]d=([^&]+)/.exec(location.hash); D=null;
+  cleanup();
+  let h=location.hash;
+  if(/[#&]d=/.test(h)){ LS.set("bme:cur",{ts:Date.now(),h}); try{ history.replaceState(null,"",location.pathname+location.search); }catch(e){} }
+  else if(!init.started){ const c=LS.get("bme:cur"); h=c&&Date.now()-c.ts<12*36e5?c.h:""; }
+  else h="";
+  init.started=true; HASH=h;
+  const m=/[#&]d=([^&]+)/.exec(h); D=null;
   if(m){ try{ D=JSON.parse(unb64u(m[1])); }catch(e){} }
   if(!D) return startScreen();
   KEY=`bme:${D.id}:${D.m}:${D.g}`;
   S=LS.get(KEY) || {s:[["",""],["",""],["",""]], confirmed:false};
   S.info=D; save(); remember(); draw();
 }
-function save(){ LS.set(KEY,S); }
-function remember(){ const l=LS.get("bme:list")||[]; const i=l.indexOf(location.hash); if(i>=0) l.splice(i,1); l.unshift(location.hash); LS.set("bme:list",l.slice(0,30)); }
+function save(){ S.ts=Date.now(); LS.set(KEY,S); }
+function remember(){ const o=LS.get("bme:list"); const l=(o&&o.l)||[]; const i=l.indexOf(HASH); if(i>=0) l.splice(i,1); l.unshift(HASH); LS.set("bme:list",{ts:Date.now(),l:l.slice(0,30)}); }
 
 /* Badminton-Regeln: 21 Punkte, 2 Punkte Vorsprung, spätestens 30:29 */
 function setValid(a,b){ const hi=Math.max(a,b), lo=Math.min(a,b);
@@ -95,7 +106,7 @@ const setsText=E=>S.s.slice(0,E.wa+E.wb).map(s=>(+s[0])+":"+(+s[1]));
 
 function draw(){
   const E=evaluate();
-  const head=`<div class="bar"><b>${esc(GS[D.g]||"")}</b><span>${esc(GL[D.g]||"")}</span>${D.c?`<span class="pill">Feld ${esc(D.c)}</span>`:""}<span class="sp"></span><span class="small">${esc(D.w||"")}</span></div>`;
+  const head=`<div class="bar"><button id="home" style="background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.4);color:#fff;border-radius:9px;padding:4px 10px;cursor:pointer" aria-label="Zur Übersicht">☰</button><b>${esc(GS[D.g]||"")}</b><span>${esc(GL[D.g]||"")}</span>${D.c?`<span class="pill">Feld ${esc(D.c)}</span>`:""}<span class="sp"></span><span class="small">${esc(D.w||"")}</span></div>`;
   const vs=`<div class="card"><div class="vs"><div class="t a"><div class="sch">${esc(D.t[0])}</div><div class="pl">${esc(plA())}</div></div><div class="g">gegen</div><div class="t b"><div class="sch">${esc(D.t[1])}</div><div class="pl">${esc(plB())}</div></div></div></div>`;
   if(S.confirmed && E.complete) return showResult(head,vs,E);
   const rows=[0,1,2].map(i=>{ const r=E.res[i]; const off=r.state==="off";
@@ -142,15 +153,18 @@ document.addEventListener("click",e=>{
   if(e.target.id==="conf"){ if(evaluate().complete){ S.confirmed=true; save(); draw(); scrollTo(0,0); } }
   if(e.target.id==="edit"){ S.confirmed=false; save(); draw(); }
   const h=e.target.closest("[data-h]"); if(h) location.hash=h.dataset.h;
+  if(e.target.id==="home"){ LS.set("bme:cur",{ts:0,h:""}); D=null; startScreen(); scrollTo(0,0); }
+  if(e.target.id==="wipe"){ if(confirm("Alle gespeicherten Spiele und Namen auf diesem iPad löschen?")){ wipe(); startScreen(); } }
 });
 window.addEventListener("hashchange",init);
 
 function startScreen(){
-  const l=(LS.get("bme:list")||[]).map(h=>{ try{ const d=JSON.parse(unb64u(/d=([^&]+)/.exec(h)[1])); const st=LS.get(`bme:${d.id}:${d.m}:${d.g}`); return {h,d,st}; }catch(e){ return null; } }).filter(Boolean);
+  const lo=LS.get("bme:list"); const l=((lo&&lo.l)||[]).map(h=>{ try{ const d=JSON.parse(unb64u(/d=([^&]+)/.exec(h)[1])); const st=LS.get(`bme:${d.id}:${d.m}:${d.g}`); return {h,d,st}; }catch(e){ return null; } }).filter(Boolean);
   document.getElementById("app").innerHTML=`<div class="bar"><b>🏸 Badminton – Ergebnis eintragen</b></div><main>
   <div class="card"><p style="margin-top:0">Zum Starten den <b>Laufzettel-QR</b> an der Zentrale (oder auf dem Papier-Laufzettel) mit der <b>Kamera-App</b> des iPads scannen.</p>
   <p class="small muted">Tipp: Diese Seite einmal mit Internet öffnen, dann funktioniert sie in der Halle auch ohne Netz.</p></div>
-  ${l.length?`<div class="card list"><b>Zuletzt auf diesem iPad</b>${l.map(x=>`<button data-h="${esc(x.h)}">${esc(GS[x.d.g])} · ${esc(x.d.t[0])} – ${esc(x.d.t[1])}<br><span class="small muted">${x.st&&x.st.confirmed?"bestätigt: "+x.st.s.filter(s=>s[0]!=="").map(s=>s.join(":")).join(" "):"offen"}</span></button>`).join("")}</div>`:""}</main>`;
+  ${l.length?`<div class="card list"><b>Zuletzt auf diesem iPad</b>${l.map(x=>`<button data-h="${esc(x.h)}">${esc(GS[x.d.g])} · ${esc(x.d.t[0])} – ${esc(x.d.t[1])}<br><span class="small muted">${x.st&&x.st.confirmed?"bestätigt: "+x.st.s.filter(s=>s[0]!=="").map(s=>s.join(":")).join(" "):"offen"}</span></button>`).join("")}</div>`:""}
+  <div class="card small muted"><b>Datenschutz:</b> Spiele und Namen bleiben nur auf diesem iPad und werden nach 3 Tagen automatisch gelöscht. <button class="btn" id="wipe" style="min-height:40px;padding:6px 12px;margin-top:8px">Jetzt alles löschen</button></div></main>`;
 }
 if("serviceWorker" in navigator && location.protocol==="https:") navigator.serviceWorker.register("sw.js").catch(()=>{});
 init();
