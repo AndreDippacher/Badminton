@@ -140,12 +140,19 @@ footer.cr{text-align:center;color:var(--muted);font-size:12px;padding:10px}
 #toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#18231c;color:#fff;padding:9px 16px;border-radius:10px;z-index:80;font-size:14px;opacity:0;transition:opacity .25s;pointer-events:none}
 #toast.on{opacity:1}
 
+.qrbig{display:flex;justify-content:center;cursor:zoom-in}
+.qrbig svg{width:200px;height:200px}
+.qrbig.big svg{width:min(80vw,380px);height:min(80vw,380px)}
+.qrbig.big{cursor:zoom-out}
+video#scv{width:100%;max-height:50vh;border-radius:12px;background:#000;transform:scaleX(-1)}
+#fabScan{position:fixed;right:18px;bottom:18px;z-index:30;background:var(--acc);color:#fff;border:0;border-radius:99px;padding:14px 20px;font-weight:800;font-size:16px;box-shadow:0 6px 18px rgba(0,0,0,.25);cursor:pointer}
+#fabScan:hover{filter:brightness(1.1)}
 /* ---------- Druck ---------- */
 #printArea{display:none}
 @media print{
   @page{size:A4;margin:12mm}
   body{background:#fff}
-  .app,#toast,.modal{display:none!important}
+  .app,#toast,.modal,#fabScan{display:none!important}
   #printArea{display:block}
   .pg{page-break-after:always;break-after:page;font:10.5pt/1.35 Arial,Helvetica,sans-serif;color:#000}
   .pg:last-child{page-break-after:auto;break-after:auto}
@@ -203,6 +210,7 @@ footer.cr{text-align:center;color:var(--muted);font-size:12px;padding:10px}
 <footer class="cr">Auswertung nach dem Excel-Auswertungsprogramm „Badminton 2er–5er-Begegnung“ von Jochen Wöhlte · HTML-Fassung für Schulsport-Wettbewerbe in Bayern</footer>
 </div>
 <div id="printArea"></div>
+<button id="fabScan" title="Ergebnis-QR vom iPad mit der Kamera einlesen">📷 Ergebnisse scannen</button>
 <div id="toast"></div>
 <input type="file" id="fileIn" accept=".json,application/json" class="hide">
 <input type="file" id="xlsIn" accept=".xlsx" class="hide">
@@ -471,29 +479,49 @@ function refreshMatchLive(mi){
   const mw=$("#mWin"); mw.innerHTML=winHTML(m,r); mw.style.display=r.played?"":"none";
 }
 
-function vCourts(){
+function courtState(){
   const F=+C.meta.felder||1; const busy=new Set(); const onCourt={};
-  C.matches.forEach((m,mi)=>m.games.forEach((g,gi)=>{ if(g.st==="live"){ if(g.court) onCourt[g.court]=onCourt[g.court]||[]; if(g.court) onCourt[g.court].push([mi,gi]);
-    playersOf(m,g).forEach(x=>busy.add(x)); } }));
-  let h=`<div class="card"><h2>Spielfelder</h2><div class="courts">`;
+  C.matches.forEach((m,mi)=>m.games.forEach((g,gi)=>{ if(g.st==="live"){ if(g.court){ (onCourt[g.court]=onCourt[g.court]||[]).push([mi,gi]); } playersOf(m,g).forEach(x=>busy.add(x)); } }));
+  const free=[]; for(let k=1;k<=F;k++) if(!(onCourt[k]||[]).length) free.push(k);
+  return {F,busy,onCourt,free};
+}
+/* Vorschläge: für jedes freie Feld das nächste Spiel, dessen Spieler gerade frei sind (vollständige Aufstellungen zuerst, dann Runde für Runde) */
+function suggestions(){
+  const st=courtState(); const busy=new Set(st.busy); const out={};
+  const cand=[]; C.matches.forEach((m,mi)=>m.games.forEach((g,gi)=>{ if(g.st==="live"||gameRes(g).done) return;
+    const full=(gamePlayers(m,g,"a")&&gamePlayers(m,g,"b"))?1:0; cand.push({mi,gi,full,round:m.round}); }));
+  cand.sort((x,y)=>(y.full-x.full)||(x.round-y.round)||(x.gi-y.gi)||(x.mi-y.mi));
+  st.free.forEach(k=>{ const c=cand.find(c=>!c.used && !playersOf(C.matches[c.mi],C.matches[c.mi].games[c.gi]).some(x=>busy.has(x)));
+    if(c){ c.used=true; out[k]=c; playersOf(C.matches[c.mi],C.matches[c.mi].games[c.gi]).forEach(x=>busy.add(x)); } });
+  return out;
+}
+function vCourts(){
+  const {F,busy,onCourt}=courtState(); const sug=suggestions();
+  let h=`<div class="card"><div class="row"><h2 style="margin:0">Spielfelder</h2><span class="sp"></span><button class="btn pri" id="bScan2">📷 Ergebnisse scannen</button></div>
+  <p class="small muted">Freie Felder bekommen automatisch einen Vorschlag: das nächste Spiel, dessen Spieler gerade nicht auf einem Feld stehen.</p><div class="courts">`;
   for(let k=1;k<=F;k++){ const list=onCourt[k]||[];
-    h+=`<div class="court ${list.length?"busy":""}"><div class="cn">FELD ${k}</div>`;
-    if(!list.length) h+=`<div class="muted small">frei</div>`;
-    list.forEach(([mi,gi])=>{ const m=C.matches[mi], g=m.games[gi], gr=gameRes(g);
+    h+=`<div class="court ${list.length?"busy":""}"><div class="cn">FELD ${k} · ${list.length?"belegt":"frei"}</div>`;
+    if(!list.length){ const c=sug[k];
+      if(c){ const m=C.matches[c.mi], g=m.games[c.gi];
+        h+=`<div class="small muted">Vorschlag:</div><div><span class="pill">${m.round}. R</span> <span class="pill">${GAMES[c.gi].s}</span></div>
+        <div class="who" style="color:var(--a)">${esc(gamePlayers(m,g,"a")||tName(m.a))}</div><div class="small muted">gegen</div><div class="who" style="color:var(--b)">${esc(gamePlayers(m,g,"b")||tName(m.b))}</div>
+        <div class="row"><button class="btn sm pri" data-qr="${c.mi}:${c.gi}:${k}">📱 QR zeigen &amp; starten</button></div>`; }
+      else h+=`<div class="muted small">Kein Spiel frei – alle wartenden Spieler stehen gerade auf einem Feld.</div>`;
+    }
+    list.forEach(([mi,gi])=>{ const m=C.matches[mi], g=m.games[gi];
       const cur=g.s.map(s=>s.join(":")).filter(x=>x!==":").join("  ");
       h+=`<div><span class="pill">${GAMES[gi].s}</span> <span class="small muted">${LET[m.a]}–${LET[m.b]}</span></div>
       <div class="who" style="color:var(--a)">${esc(gamePlayers(m,g,"a"))}</div><div class="small muted">gegen</div><div class="who" style="color:var(--b)">${esc(gamePlayers(m,g,"b"))}</div>
-      <div class="small">${cur?`Sätze: <b>${esc(cur)}</b>`:"noch kein Ergebnis"}</div>
-      <div class="row"><button class="btn sm pri" data-qr="${mi}:${gi}">📱 QR</button><button class="btn sm" data-goto="${mi}">Spielbogen</button><button class="btn sm ghost" data-unlive="${mi}:${gi}">zurück in Warteschlange</button></div>`; });
+      <div class="small">${cur?`Sätze: <b>${esc(cur)}</b>`:"läuft – Ergebnis kommt per QR"}</div>
+      <div class="row"><button class="btn sm" data-qr="${mi}:${gi}">📱 QR erneut</button><button class="btn sm" data-goto="${mi}">Spielbogen</button><button class="btn sm ghost" data-unlive="${mi}:${gi}">Feld freigeben</button></div>`; });
     h+=`</div>`; }
   h+=`</div></div><div class="card queue"><h2>Wartende Spiele</h2><p class="small muted">Ausgegraut = mindestens ein Spieler steht gerade auf einem Feld.</p>`;
-  const freeCourts=[]; for(let k=1;k<=F;k++) if(!(onCourt[k]||[]).length) freeCourts.push(k);
   let n=0;
   C.matches.forEach((m,mi)=>m.games.forEach((g,gi)=>{ const gr=gameRes(g); if(g.st==="live"||gr.done) return; n++;
     const blocked=playersOf(m,g).some(x=>busy.has(x));
     h+=`<div class="qi ${blocked?"blocked":""}"><span class="pill">${m.round}. R</span><span class="pill">${GAMES[gi].s}</span>
       <div class="tx"><b>${esc(tName(m.a))}</b> – <b>${esc(tName(m.b))}</b><br><span class="small">${esc(gamePlayers(m,g,"a")||"Aufstellung fehlt")} · gegen · ${esc(gamePlayers(m,g,"b")||"Aufstellung fehlt")}</span></div>
-      <button class="btn sm pri" data-qr="${mi}:${gi}">📱 QR</button><select data-sendc="${mi}:${gi}"><option value="">auf Feld …</option>${freeCourts.map(k=>`<option value="${k}">Feld ${k}</option>`).join("")}</select></div>`; }));
+      <button class="btn sm pri" data-qr="${mi}:${gi}">📱 QR</button></div>`; }));
   if(!n) h+=`<p class="muted">Keine offenen Spiele.</p>`;
   return h+`</div>`;
 }
@@ -523,7 +551,8 @@ document.addEventListener("click", e=>{
   if(t.id==="bLoad") return $("#fileIn").click();
   if(t.id==="bPrint") return printDialog();
   if(t.id==="bScan") return openScanner();
-  if(t.dataset.qr){ const [mi,gi]=t.dataset.qr.split(":").map(Number); return qrModal(mi,gi); }
+  if(t.dataset.qr){ const [mi,gi,k]=t.dataset.qr.split(":").map(Number); return qrModal(mi,gi,k||0); }
+  if(t.id==="bScan2"||t.id==="fabScan") return openScanner();
   if(t.id==="bXls") return $("#xlsIn").click();
   if(t.id==="bMeld") return $("#meldIn").click();
   if(t.id==="bDel") return delComp();
@@ -756,16 +785,22 @@ function gameURL(mi,gi){ const b=zBase(); if(!b) return ""; const m=C.matches[mi
   return b+"#d="+b64u(JSON.stringify(d)); }
 function qrSVG(text,ec){ if(typeof qrcode!=="function") return ""; const q=qrcode(0,ec||"M"); q.addData(text); q.make(); return q.createSvgTag({cellSize:6,margin:2,scalable:true}); }
 function chk(s){ let h=0; for(const c of s) h=(h*31+c.charCodeAt(0))%1679616; return h.toString(36); }
-function qrModal(mi,gi){
-  const m=C.matches[mi], g=m.games[gi], u=gameURL(mi,gi);
+function qrModal(mi,gi,court){
+  const m=C.matches[mi], g=m.games[gi];
   const F=+C.meta.felder||1; const used=new Set(); C.matches.forEach(mm=>mm.games.forEach(gg=>{ if(gg.st==="live"&&gg.court&&gg!==g) used.add(String(gg.court)); }));
+  // Feld automatisch wählen: übergebenes Feld, sonst bisheriges (wenn frei), sonst erstes freies
+  if(court) g.court=String(court);
+  else if(!g.court || used.has(String(g.court))){ let k=1; while(k<=F && used.has(String(k))) k++; g.court = k<=F ? String(k) : ""; }
+  save(); const u=gameURL(mi,gi);
   const d=modal(`<div class="row"><h2 style="margin:0">${GAMES[gi].l}</h2><span class="sp"></span><button class="btn sm" data-x>Schließen</button></div>
   <p class="small"><b style="color:var(--a)">${esc(gamePlayers(m,g,"a")||tName(m.a))}</b> (${esc(tName(m.a))}) gegen <b style="color:var(--b)">${esc(gamePlayers(m,g,"b")||tName(m.b))}</b> (${esc(tName(m.b))})</p>
   ${!gamePlayers(m,g,"a")||!gamePlayers(m,g,"b")?`<p class="note">Aufstellung ist noch nicht vollständig – das iPad zeigt dann nur die Schulnamen.</p>`:""}
-  ${u?`<div class="qrbig" style="text-align:center">${qrSVG(u,"M")}</div><p class="small muted" style="text-align:center">Mit der Kamera-App des iPads scannen → die Ergebnis-App öffnet sich mit diesem Spiel.</p>`
+  ${u?`<div class="qrbig" title="Klicken = größer/kleiner">${qrSVG(u,"M")}</div><p class="small muted" style="text-align:center;margin-top:4px">Mit der Kamera-App des iPads scannen · Klick auf den Code = größer</p>`
      :`<p class="note">Keine Adresse der Ergebnis-App hinterlegt. Öffne die Auswertung über deine GitHub-Adresse oder trage sie unter „Rahmendaten“ ein.</p>`}
   <div class="row"><label class="f" style="flex-direction:row;align-items:center;gap:8px">Feld <select id="qc"><option value="">–</option>${Array.from({length:F},(_,k)=>k+1).map(k=>`<option value="${k}" ${String(g.court)===String(k)?"selected":""} ${used.has(String(k))?"disabled":""}>Feld ${k}${used.has(String(k))?" (belegt)":""}</option>`).join("")}</select></label>
-  <span class="sp"></span><button class="btn pri" id="qGo">Spiel läuft – auf Feld setzen</button></div>`);
+  <span class="sp"></span><button class="btn pri" id="qGo">✓ Spiel läuft auf diesem Feld</button></div>
+  ${g.court?`<p class="small muted" style="margin:6px 0 0">Feld ${esc(g.court)} ist vorausgewählt (frei). Bei Bedarf oben ändern.</p>`:`<p class="note">Alle Felder sind belegt.</p>`}`);
+  const qb=d.querySelector(".qrbig"); if(qb) qb.onclick=()=>qb.classList.toggle("big");
   d.querySelector("#qc").onchange=e=>{ g.court=e.target.value; save(); const nu=gameURL(mi,gi); const box=d.querySelector(".qrbig"); if(box&&nu) box.innerHTML=qrSVG(nu,"M"); };
   d.querySelector("#qGo").onclick=()=>{ g.court=d.querySelector("#qc").value; if(!g.court){ toast("Bitte ein Feld wählen"); return; } if(!gameRes(g).done) g.st="live"; save(); d.remove(); render(); toast(`${GAMES[gi].s} läuft auf Feld ${g.court}`); };
 }
