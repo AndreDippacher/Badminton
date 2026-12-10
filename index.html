@@ -282,7 +282,7 @@ function buildMatches(n,mode,p3=true){
 function newTeam(i){ const p={}; PIDS.forEach(k=>p[k]=""); return {id:uid(), name:"", betreuer:"", p, ersatz:["",""]}; }
 function newComp(n=3){
   return {id:uid(), created:Date.now(), n,
-    meta:{ebene:"", wk:"", ort:"", datum:todayISO(), felder:4, leiter:""},
+    meta:{ebene:"", wk:"", ort:"", datum:"", felder:4, leiter:""},
     teams:Array.from({length:n},(_,i)=>newTeam(i)), matches:buildMatches(n)};
 }
 let DB = {list:[], cur:null};
@@ -301,7 +301,7 @@ function saveNow(){ DB.list.forEach(c=>{ resolveKO(c); applyStoredLineups(c); })
 
 const tName = (i,c=C) => i==null ? "offen" : ((c.teams[i] && c.teams[i].name.trim()) || ("Schule "+LET[i]));
 const pName = (ti,pid,c=C) => pid ? ((c.teams[ti].p[pid]||"").trim() || ("("+PLAB[pid]+" "+LET[ti]+")")) : "";
-function compTitle(c){ const m=c.meta; return [m.wk||"Wettkampf", m.ebene, deDate(m.datum)].filter(Boolean).join(" · "); }
+function compTitle(c){ const m=c.meta; const t=[m.wk, m.ebene, deDate(m.datum)].filter(Boolean).join(" · "); return t || "Neuer Wettkampf"; }
 
 /* ================== Berechnung (wie Excel) ================== */
 function num(v){ return (v===""||v==null||isNaN(+v)) ? null : +v; }
@@ -431,7 +431,8 @@ function vStart(){
   <div class="card"><h2>Weitere Funktionen</h2>
   <p class="small muted" style="margin-top:0">Alles wird automatisch in diesem Browser gespeichert. Für ein anderes Gerät oder zur Sicherung: „💾 Speichern“ → Datei. Eine ausführliche Anleitung findest du im <a href="handbuch.html" target="_blank" rel="noopener">📖 Handbuch</a>.</p>
   <div class="row"><button class="btn" id="bXls">Excel-Datei des alten Programms importieren</button>
-  <button class="btn danger" id="bDel">Diesen Wettkampf löschen</button></div>
+  <button class="btn danger" id="bDel">Diesen Wettkampf löschen</button>
+  <button class="btn danger" id="bWipe">Alle Wettkämpfe in diesem Browser löschen</button></div>
   </div>`;
 }
 
@@ -652,6 +653,8 @@ document.addEventListener("click", e=>{
   if(t.id==="bBz"){ C.meta.bzGedruckt=Date.now(); save(); return doPrint(prBetreuer(C),`Betreuer-Zettel ${C.meta.wk}`); }
   if(t.dataset.bqr!=null) return betreuerModal(C,+t.dataset.bqr);
   if(t.id==="bDel") return delComp();
+  if(t.id==="bWipe"){ if(!confirm(`Alle ${DB.list.length} Wettkämpfe mit allen Namen und Ergebnissen in diesem Browser löschen?\n\nTipp: Vorher mit „Speichern“ sichern, was du behalten willst.`)) return;
+    const c=newComp(3); DB={list:[c],cur:c.id}; C=c; view={tab:"start",match:null}; saveNow(); render(); toast("Alle Daten in diesem Browser gelöscht"); return; }
   if(t.id==="bBack"){ view.match=null; render(); return; }
   if(t.dataset.open!=null){ view.match=+t.dataset.open; render(); scrollTo(0,0); return; }
   if(t.dataset.goto!=null){ const gs=String(t.dataset.goto); if(gs.includes("|")){ const [id,mi]=gs.split("|"); const c=compById(id); if(c&&c!==C){ C=c; DB.cur=c.id; saveNow(); } view.match=+mi; } else view.match=+gs; view.tab="plan"; render(); scrollTo(0,0); return; }
