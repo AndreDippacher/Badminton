@@ -255,7 +255,10 @@ function deDate(iso){ if(!iso) return ""; const m=/^(\d{4})-(\d{2})-(\d{2})$/.ex
 
 /* ================== Datenmodell ================== */
 function emptyGame(){ return {pa:["",""], pb:["",""], s:[["",""],["",""],["",""]], court:"", st:""}; }
-function buildMatches(n){
+function buildMatches(n,mode,p3=true){
+  if(mode==="ko" && n===4){ const G=()=>GAMES.map(emptyGame);
+    const out=[{a:0,b:1,round:1,ko:"hf1",games:G()},{a:2,b:3,round:1,ko:"hf2",games:G()},{a:null,b:null,round:2,ko:"final",games:G()}];
+    if(p3) out.push({a:null,b:null,round:2,ko:"p3",games:G()}); return out; }
   const out=[]; SCHED[n].forEach((r,ri)=>r.forEach(([a,b])=>out.push({a,b,round:ri+1,games:GAMES.map(emptyGame)}))); return out;
 }
 function newTeam(i){ const p={}; PIDS.forEach(k=>p[k]=""); return {name:"", betreuer:"", p, ersatz:["",""]}; }
@@ -274,10 +277,10 @@ function load(){
   C = DB.list.find(c=>c.id===DB.cur) || DB.list[0]; DB.cur=C.id;
 }
 let saveT=null;
-function save(){ clearTimeout(saveT); saveT=setTimeout(saveNow,250); }
-function saveNow(){ try{ localStorage.setItem(STORE, JSON.stringify(DB)); }catch(e){ toast("Automatisches Speichern im Browser nicht möglich – bitte „Speichern“ nutzen."); } }
+function save(){ DB.list.forEach(resolveKO); clearTimeout(saveT); saveT=setTimeout(saveNow,250); }
+function saveNow(){ DB.list.forEach(resolveKO); try{ localStorage.setItem(STORE, JSON.stringify(DB)); }catch(e){ toast("Automatisches Speichern im Browser nicht möglich – bitte „Speichern“ nutzen."); } }
 
-const tName = (i,c=C) => (c.teams[i] && c.teams[i].name.trim()) || ("Schule "+LET[i]);
+const tName = (i,c=C) => i==null ? "offen" : ((c.teams[i] && c.teams[i].name.trim()) || ("Schule "+LET[i]));
 const pName = (ti,pid,c=C) => pid ? ((c.teams[ti].p[pid]||"").trim() || ("("+PLAB[pid]+" "+LET[ti]+")")) : "";
 function compTitle(c){ const m=c.meta; return [m.wk||"Wettkampf", m.ebene, deDate(m.datum)].filter(Boolean).join(" · "); }
 
@@ -376,9 +379,13 @@ function vStart(){
     <label class="f">Datum<input type="date" data-meta="datum" value="${esc(m.datum)}"></label>
     <label class="f">Anzahl Mannschaften
       <select id="nSel">${[2,3,4,5].map(n=>`<option value="${n}" ${n===C.n?"selected":""}>${n} Mannschaften (${SCHED[n].flat().length} Begegnung${SCHED[n].flat().length>1?"en":""})</option>`).join("")}</select></label>
+    <label class="f">Spielmodus
+      <select id="modeSel"><option value="rr" ${!isKO()?"selected":""}>Jeder gegen jeden</option><option value="ko" ${isKO()?"selected":""} ${C.n!==4?"disabled":""}>K.-o.-System (Halbfinale, Finale)${C.n!==4?" – nur bei 4 Mannschaften":""}</option></select></label>
     <label class="f">Anzahl Spielfelder<input type="number" min="1" max="12" data-meta="felder" value="${esc(m.felder)}"></label>
     <label class="f">Wettkampfleitung<input type="text" data-meta="leiter" value="${esc(m.leiter)}" placeholder="Name"></label>
   </div>
+  ${isKO()?`<label class="chk"><input type="checkbox" id="p3" ${C.p3===false?"":"checked"}><span>Spiel um Platz 3 austragen</span></label>`:""}
+  <div class="row" style="margin:6px 0 4px"><button class="btn" id="bDraw">🎲 Auslosung: Wer ist A, B, C …?</button><span class="small muted">${C.meta.auslosung?"ausgelost am "+esc(new Date(C.meta.auslosung.t).toLocaleString("de-DE",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"}))+" Uhr":"noch nicht ausgelost"}</span></div>
   <label class="chk"><input type="checkbox" id="halle" ${C.meta.halle===false?"":"checked"}><span>Felder mit anderen Wettkämpfen am <b>selben Tag und Ort</b> teilen (z. B. WK II und WK III gleichzeitig in einer Halle). Feldanzahl = größte eingetragene Zahl.</span></label>
   <label class="f" style="margin-top:12px">Adresse der Ergebnis-App (für die QR-Codes)<input type="text" id="zbase" value="${esc(zBase())}" placeholder="https://…/zaehler.html"></label>
   <p class="small muted" style="margin:4px 0 0">${/^https?:/.test(location.protocol)?"Wird automatisch erkannt. Nur ändern, wenn die Ergebnis-App woanders liegt.":"Diese Datei ist lokal geöffnet. QR-Codes und Kamera funktionieren nur, wenn du die Auswertung über die GitHub-Adresse öffnest."}</p>
@@ -388,7 +395,8 @@ function vStart(){
   </div>
   <div class="card"><h2>So funktioniert's</h2>
   <ol class="small" style="margin:0;padding-left:20px">
-    <li><b>Rahmendaten</b> ausfüllen und Anzahl der Mannschaften wählen (2–5, Spielplan wie in den Excel-Vorlagen).</li>
+    <li><b>Rahmendaten</b> ausfüllen, Anzahl der Mannschaften und Spielmodus wählen (2–5 jeder gegen jeden wie in den Excel-Vorlagen; bei 4 auch K.-o.).</li>
+    <li>Vor Beginn <b>auslosen</b>, welche Schule A, B, C … ist.</li>
     <li><b>Mannschaften</b> mit je 4 Jungen und 4 Mädchen eintragen – oder Meldungen importieren.</li>
     <li>Unter <b>Begegnungen</b> die Aufstellung je Spiel wählen und Sätze eintragen – direkt hier oder über das iPad am Feld (QR-Code).</li>
     <li><b>Spielfelder</b> zeigt, was auf welchem Feld läuft und welche Spiele als Nächstes frei sind.</li>
@@ -403,7 +411,7 @@ function vStart(){
 
 function vTeams(){
   return `<div class="card"><div class="row"><h2 style="margin:0">Mannschaften &amp; Aufstellung</h2><span class="sp"></span>
-    <button class="btn" id="bMeldGen">📨 Meldebogen erstellen</button><button class="btn pri" id="bMeld">📥 Meldungen importieren</button></div>
+    <button class="btn" id="bDraw2">🎲 Auslosen</button><button class="btn" id="bMeldGen">📨 Meldebogen erstellen</button><button class="btn pri" id="bMeld">📥 Meldungen importieren</button></div>
   <p class="small muted">Reihenfolge = Platzziffer (1.J ist der stärkste Junge, 1.M das stärkste Mädchen). Die Namen erscheinen automatisch auf allen Spielbögen und Laufzetteln.</p>
   <div class="teams">${C.teams.map((t,i)=>`<div class="team"><h3><span class="lt">${LET[i]}</span> Schule ${LET[i]}</h3>
     <label class="f">Schule<input type="text" data-team="${i}" data-k="name" value="${esc(t.name)}" placeholder="Name der Schule"></label>
@@ -417,17 +425,20 @@ function vTeams(){
 }
 
 function vPlan(){
-  let h=`<div class="card"><h2>Begegnungen</h2><p class="small muted">Antippen öffnet den Spielbogen. Jede Begegnung hat 7 Spiele: 4 Einzel, 2 Doppel, 1 Mixed.</p>`;
-  SCHED[C.n].forEach((r,ri)=>{
-    h+=`<div class="round"><h3>${SCHED[C.n].length>1?ri+1+". Runde":"Begegnung"}</h3><div class="mlist">`;
-    C.matches.forEach((m,mi)=>{ if(m.round!==ri+1) return; const r=matchRes(m);
+  let h=`<div class="card"><h2>Begegnungen ${isKO()?'<span class="pill">K.-o.-System</span>':""}</h2><p class="small muted">Antippen öffnet den Spielbogen. Jede Begegnung hat 7 Spiele: 4 Einzel, 2 Doppel, 1 Mixed.${isKO()?" Finale und Spiel um Platz 3 werden automatisch besetzt, sobald beide Halbfinals entschieden sind.":""}</p>`;
+  const rounds=[...new Set(C.matches.map(m=>m.round))];
+  rounds.forEach(rd=>{ const ms=C.matches.map((m,mi)=>({m,mi})).filter(x=>x.m.round===rd);
+    const title=isKO()?(rd===1?"Halbfinale":"Finale"+(ms.length>1?" & Spiel um Platz 3":"")):(rounds.length>1?rd+". Runde":"Begegnung");
+    h+=`<div class="round"><h3>${title}</h3><div class="mlist">`;
+    ms.forEach(({m,mi})=>{ const r=matchRes(m); const open=m.a!=null;
       const live=m.games.filter(g=>g.st==="live").length;
-      h+=`<div class="mcard" data-open="${mi}">
-        <div class="vs"><span class="pill a">${LET[m.a]}</span><span class="n">${esc(tName(m.a))}</span>
+      h+=`<div class="mcard" ${open?`data-open="${mi}"`:'style="cursor:default;opacity:.7"'}>
+        ${m.ko?`<div class="small muted" style="font-weight:700">${KOLAB[m.ko]}</div>`:""}
+        <div class="vs"><span class="pill a">${mLet(m,"a")}</span><span class="n">${esc(mName(m,"a"))}</span>
         <span class="score">${r.played?`${r.ga}:${r.gb}`:"–:–"}</span>
-        <span class="n r">${esc(tName(m.b))}</span><span class="pill b">${LET[m.b]}</span></div>
+        <span class="n r">${esc(mName(m,"b"))}</span><span class="pill b">${mLet(m,"b")}</span></div>
         <div class="prog"><i style="width:${Math.round(r.doneN/7*100)}%"></i></div>
-        <div class="row small muted"><span>${r.doneN}/7 Spiele beendet</span>${live?`<span class="pill live">${live} läuft</span>`:""}<span class="sp"></span>
+        <div class="row small muted"><span>${open?r.doneN+"/7 Spiele beendet":"wartet auf die Halbfinals"}</span>${live?`<span class="pill live">${live} läuft</span>`:""}<span class="sp"></span>
         ${r.complete?`<span class="pill done">Sieger: ${esc(tName(r.win==="a"?m.a:m.b))}</span>`:""}</div>
       </div>`; });
     h+=`</div></div>`;
@@ -497,7 +508,7 @@ function hallComps(){
   return DB.list.filter(c=>c===C || (c.meta.halle!==false && c.meta.datum && c.meta.datum===C.meta.datum && normS(c.meta.ort)===normS(C.meta.ort)));
 }
 function hallCourts(){ return Math.max(1,...hallComps().map(c=>+c.meta.felder||1)); }
-function allGames(){ const out=[]; hallComps().forEach(c=>c.matches.forEach((m,mi)=>m.games.forEach((g,gi)=>out.push({c,m,mi,g,gi})))); return out; }
+function allGames(){ const out=[]; hallComps().forEach(c=>c.matches.forEach((m,mi)=>{ if(m.a==null||m.b==null) return; m.games.forEach((g,gi)=>out.push({c,m,mi,g,gi})); })); return out; }
 const pKeys=x=>playersOf(x.m,x.g).map(p=>x.c.id+":"+p);
 function courtState(except){
   const F=hallCourts(), busy=new Set(), onCourt={};
@@ -538,7 +549,7 @@ function vCourts(){
   for(let k=1;k<=F;k++){ const list=onCourt[k]||[];
     h+=`<div class="court ${list.length?"busy":""}"><div class="cn">FELD ${k} · ${list.length?"belegt":"frei"}</div>`;
     if(!list.length){ const c=sug[k];
-      if(c){ h+=`<div class="small muted">Vorschlag:</div><div>${wk(c)}<span class="pill">${c.m.round}. R</span> <span class="pill">${GAMES[c.gi].s}</span></div>
+      if(c){ h+=`<div class="small muted">Vorschlag:</div><div>${wk(c)}<span class="pill">${shortRound(c.m)}</span> <span class="pill">${GAMES[c.gi].s}</span></div>
         <div class="who" style="color:var(--a)">${esc(gamePlayers(c.m,c.g,"a",c.c)||tName(c.m.a,c.c))}</div><div class="small muted">gegen</div><div class="who" style="color:var(--b)">${esc(gamePlayers(c.m,c.g,"b",c.c)||tName(c.m.b,c.c))}</div>
         ${c.full?"":`<div class="note">Aufstellung fehlt noch</div>`}
         <div class="row"><button class="btn sm pri" data-qr="${qid(c)}|${k}">📱 QR zeigen &amp; starten</button></div>`; }
@@ -553,7 +564,7 @@ function vCourts(){
   h+=`</div></div><div class="card queue"><h2>Wartende Spiele <span class="small muted">(in Vorschlags-Reihenfolge)</span></h2><p class="small muted">Ausgegraut = mindestens ein Spieler steht gerade auf einem Feld.</p>`;
   const cand=candidates();
   cand.forEach(x=>{ const blocked=pKeys(x).some(p=>busy.has(p));
-    h+=`<div class="qi ${blocked?"blocked":""}">${wk(x)}<span class="pill">${x.m.round}. R</span><span class="pill">${GAMES[x.gi].s}</span>
+    h+=`<div class="qi ${blocked?"blocked":""}">${wk(x)}<span class="pill">${shortRound(x.m)}</span><span class="pill">${GAMES[x.gi].s}</span>
       <div class="tx"><b>${esc(tName(x.m.a,x.c))}</b> – <b>${esc(tName(x.m.b,x.c))}</b><br><span class="small">${esc(gamePlayers(x.m,x.g,"a",x.c)||"Aufstellung fehlt")} · gegen · ${esc(gamePlayers(x.m,x.g,"b",x.c)||"Aufstellung fehlt")}</span></div>
       <button class="btn sm pri" data-qr="${qid(x)}">📱 QR</button></div>`; });
   if(!cand.length) h+=`<p class="muted">Keine offenen Spiele.</p>`;
@@ -567,16 +578,22 @@ function playersOf(m,g){ const def=GAMES[m.games.indexOf(g)]; const n=def.d?2:1;
 function gamePlayers(m,g,side,c=C){ const gi=m.games.indexOf(g); const n=GAMES[gi].d?2:1; const ti=side==="a"?m.a:m.b;
   return (side==="a"?g.pa:g.pb).slice(0,n).filter(Boolean).map(p=>pName(ti,p,c)).join(" / "); }
 
+function koCard(){
+  const R=koRanking(); let h=`<div class="card"><h2>Platzierung (K.-o.-System)</h2>`;
+  if(!R.length) h+=`<p class="muted">Steht fest, sobald das Finale${C.matches.some(m=>m.ko==="p3")?" und das Spiel um Platz 3":""} gespielt sind.</p>`;
+  else h+=`<table class="t"><tbody>${R.map(r=>`<tr class="${r.rank===1?"first":""}"><td style="width:60px"><span class="rank r${r.rank}">${r.rank}</span></td><td class="l">${LET[r.i]}: ${esc(tName(r.i))}</td></tr>`).join("")}</tbody></table>`;
+  return h+`<p class="small muted">Die Tabelle darunter zeigt nur zur Information Punkte, Spiele, Sätze und Bälle aller Begegnungen.</p></div>`;
+}
 function vResult(){
   const T=table();
   let h=`<div class="card"><div class="row"><h2 style="margin:0">Endergebnis</h2><span class="sp"></span><button class="btn sm" data-prt="end">🖨 Endergebnis drucken</button></div>
-  <p class="small muted">${esc(C.meta.ebene)} ${C.meta.datum?"am "+deDate(C.meta.datum):""} ${C.meta.ort?"in "+esc(C.meta.ort):""} · ${esc(C.meta.wk)}</p>
+  <p class="small muted">${esc(C.meta.ebene)} ${C.meta.datum?"am "+deDate(C.meta.datum):""} ${C.meta.ort?"in "+esc(C.meta.ort):""} · ${esc(C.meta.wk)}</p></div>${isKO()?koCard():""}<div class="card">
   <div class="tscroll"><table class="t"><thead><tr><th>Platz</th><th class="l">Schule</th><th>Begeg.</th><th>Punkte</th><th>Spiele</th><th>Sätze</th><th>Bälle</th><th>Diff.</th></tr></thead><tbody>`;
   T.forEach(r=>{ h+=`<tr class="${r.rank===1&&r.M?"first":""}"><td><span class="rank r${r.M?r.rank:0}">${r.M?r.rank:"–"}</span></td><td class="l">${LET[r.i]}: ${esc(r.name)}</td><td>${r.M}</td><td>${r.P}:${r.Pm}</td><td>${r.G}:${r.Gm}</td><td>${r.S}:${r.Sm}</td><td>${r.B}:${r.Bm}</td><td>${r.B-r.Bm>0?"+":""}${r.B-r.Bm}</td></tr>`; });
   h+=`</tbody></table></div><p class="small muted">Reihenfolge: 1. Punkte (Sieg 2:0, Unentschieden 1:1) · 2. Spieldifferenz · 3. Satzdifferenz · 4. Balldifferenz · 5. direkter Vergleich</p></div>
   <div class="card"><h2>Spielpaarungen</h2><div class="tscroll"><table class="t"><thead><tr><th>Runde</th><th class="l">Paarung</th><th>Spiele</th><th>Sätze</th><th>Bälle</th><th>Stand</th></tr></thead><tbody>`;
   C.matches.forEach((m,mi)=>{ const r=matchRes(m);
-    h+=`<tr data-goto="${mi}" style="cursor:pointer"><td>${m.round}</td><td class="l">${LET[m.a]}: ${esc(tName(m.a))} – ${LET[m.b]}: ${esc(tName(m.b))}</td><td><b>${r.ga}:${r.gb}</b></td><td>${r.sa}:${r.sb}</td><td>${r.ba}:${r.bb}</td><td>${r.complete?'<span class="pill done">fertig</span>':r.any?`<span class="pill live">${r.doneN}/7</span>`:'<span class="pill open">offen</span>'}</td></tr>`; });
+    h+=`<tr ${m.a!=null?`data-goto="${mi}" style="cursor:pointer"`:""}><td>${esc(roundLabel(m))}</td><td class="l">${mLet(m,"a")}: ${esc(mName(m,"a"))} – ${mLet(m,"b")}: ${esc(mName(m,"b"))}</td><td><b>${r.ga}:${r.gb}</b></td><td>${r.sa}:${r.sb}</td><td>${r.ba}:${r.bb}</td><td>${r.complete?'<span class="pill done">fertig</span>':r.any?`<span class="pill live">${r.doneN}/7</span>`:'<span class="pill open">offen</span>'}</td></tr>`; });
   return h+`</tbody></table></div></div>`;
 }
 
@@ -594,6 +611,7 @@ document.addEventListener("click", e=>{
   if(t.id==="bXls") return $("#xlsIn").click();
   if(t.id==="bMeld") return $("#meldIn").click();
   if(t.id==="bMeldGen") return meldebogenDialog();
+  if(t.id==="bDraw"||t.id==="bDraw2") return drawDialog();
   if(t.dataset.bqr!=null) return betreuerModal(C,+t.dataset.bqr);
   if(t.id==="bDel") return delComp();
   if(t.id==="bBack"){ view.match=null; render(); return; }
@@ -629,7 +647,10 @@ document.addEventListener("change", e=>{
   if(t.id==="compSel"){ DB.cur=t.value; C=DB.list.find(c=>c.id===t.value); view={tab:"start",match:null}; saveNow(); render(); return; }
   if(t.id==="nSel"){ const n=+t.value; const hasRes=C.matches.some(x=>matchRes(x).any);
     if(hasRes && !confirm("Spielplan neu anlegen? Alle eingetragenen Ergebnisse gehen verloren.")){ t.value=C.n; return; }
-    C.n=n; while(C.teams.length<n) C.teams.push(newTeam(C.teams.length)); C.teams.length=n; C.matches=buildMatches(n); save(); render(); return; }
+    C.n=n; while(C.teams.length<n) C.teams.push(newTeam(C.teams.length)); C.teams.length=n; if(n!==4) C.mode="rr"; C.matches=buildMatches(n,C.mode,C.p3!==false); save(); render(); return; }
+  if(t.id==="modeSel"||t.id==="p3"){ const hasRes=C.matches.some(x=>matchRes(x).any);
+    if(hasRes && !confirm("Spielplan neu anlegen? Alle eingetragenen Ergebnisse gehen verloren.")){ render(); return; }
+    if(t.id==="modeSel") C.mode=t.value; else C.p3=t.checked; C.matches=buildMatches(C.n,C.mode,C.p3!==false); save(); render(); return; }
   if(t.dataset.meta==="felder"){ render(); return; }
   if(t.id==="halle"){ C.meta.halle=t.checked; save(); return; }
   if(t.id==="zbase"){ DB.zbase=t.value.trim(); saveNow(); return; }
@@ -900,7 +921,7 @@ async function openScanner(){
     const T=i=>(c.teams[i].name||"Schule "+LET[i]);
     const old=g.s.filter(s=>s[0]!==""||s[1]!=="").map(s=>s.join(":")).join(" "), neu=sets.map(s=>s.join(":")).join(" ");
     const wa=sets.filter(s=>s[0]>s[1]).length, wb=sets.length-wa;
-    out.innerHTML=`<div class="card" style="margin:0;border-color:var(--acc)"><b>${esc(c.meta.wk||"")} · ${m.round}. Runde · ${GAMES[gi].l}</b><br>
+    out.innerHTML=`<div class="card" style="margin:0;border-color:var(--acc)"><b>${esc(c.meta.wk||"")} · ${esc(roundLabel(m,c))} · ${GAMES[gi].l}</b><br>
       ${esc(T(m.a))} – ${esc(T(m.b))}<div style="font-size:26px;font-weight:900;margin:6px 0">${esc(neu)}</div>
       Sieger: <b>${esc(wa>wb?T(m.a):T(m.b))}</b> (${Math.max(wa,wb)}:${Math.min(wa,wb)} Sätze)
       ${c!==C?`<p class="note info">Gehört zum Wettkampf „${esc(compTitle(c))}“ – wird dort eingetragen.</p>`:""}
@@ -927,7 +948,7 @@ function parseResult(txt){
 /* ===== Reiter Drucken ===== */
 function vPrint(){
   const all=view.printAll; const comps= all ? hallComps() : [C];
-  const rows=[]; comps.forEach(c=>c.matches.forEach((m,mi)=>{ const r=matchRes(m); rows.push({c,m,mi,r}); }));
+  const rows=[]; comps.forEach(c=>c.matches.forEach((m,mi)=>{ if(m.a==null||m.b==null) return; const r=matchRes(m); rows.push({c,m,mi,r}); }));
   const fin=rows.filter(x=>x.r.complete), neu=fin.filter(x=>!x.m.printed);
   let h=`<div class="card"><div class="row"><h2 style="margin:0">Drucken</h2><span class="sp"></span>
     ${hallComps().length>1?`<label class="chk" style="padding:0"><input type="checkbox" id="pAll" ${all?"checked":""}><span>alle Wettkämpfe des Tages (${hallComps().length})</span></label>`:""}</div>
@@ -944,7 +965,7 @@ function vPrint(){
   <div class="card"><h3>Einzelne Begegnungen</h3><div class="tscroll"><table class="t"><thead><tr><th></th>${all&&comps.length>1?"<th class=\"l\">WK</th>":""}<th>Runde</th><th class="l">Paarung</th><th>Stand</th><th>gedruckt</th><th></th></tr></thead><tbody>`;
   rows.forEach((x,i)=>{ const pr=x.m.printed? new Date(x.m.printed).toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit"})+" Uhr" : "–";
     h+=`<tr><td><input type="checkbox" class="psel" data-i="${i}" ${x.r.complete&&!x.m.printed?"checked":""}></td>${all&&comps.length>1?`<td class="l">${esc(x.c.meta.wk||"")}</td>`:""}<td>${x.m.round}</td>
-    <td class="l">${esc(tName(x.m.a,x.c))} – ${esc(tName(x.m.b,x.c))}</td>
+    <td class="l">${x.m.ko?`<span class="pill">${KOLAB[x.m.ko]}</span> `:""}${esc(tName(x.m.a,x.c))} – ${esc(tName(x.m.b,x.c))}</td>
     <td>${x.r.complete?`<span class="pill done">fertig ${x.r.ga}:${x.r.gb}</span>`:x.r.any?`<span class="pill live">${x.r.doneN}/7</span>`:`<span class="pill open">offen</span>`}</td>
     <td class="small">${pr}</td>
     <td><button class="btn sm" data-p1="${i}|bogen">Spielbogen</button> <button class="btn sm ghost" data-p1="${i}|slips">Laufzettel</button></td></tr>`; });
@@ -1030,7 +1051,7 @@ function importMeldung(md,report){
 /* ================== Betreuer-Seite ================== */
 function bBase(){ const z=zBase(); return z ? z.replace(/zaehler\.html.*$/,"betreuer.html") : ""; }
 function betreuerURL(c,ti){ const b=bBase(); if(!b) return "";
-  const t=c.teams[ti]; const m=[]; c.matches.forEach((mm,mi)=>{ if(mm.a===ti||mm.b===ti) m.push([mi,mm.round,tName(mm.a===ti?mm.b:mm.a,c)]); });
+  const t=c.teams[ti]; const m=[]; c.matches.forEach((mm,mi)=>{ if(mm.a!=null&&(mm.a===ti||mm.b===ti)) m.push([mi,mm.ko?KOLAB[mm.ko]:mm.round,tName(mm.a===ti?mm.b:mm.a,c)]); });
   const d={id:compKey(c),ti,w:c.meta.wk||"",e:[c.meta.ebene,deDate(c.meta.datum),c.meta.ort],s:tName(ti,c),b:t.betreuer||"",p:t.p,x:(t.ersatz||[]).filter(Boolean),m};
   return b+"#d="+b64u(JSON.stringify(d)); }
 function betreuerModal(c,ti){
@@ -1045,7 +1066,7 @@ function prBetreuer(c){ let h=""; c.teams.forEach((t,ti)=>{ const u=betreuerURL(
   h+=`<div style="border:1px dashed #555;padding:10mm;height:125mm;display:grid;grid-template-columns:1fr 60mm;gap:8mm;margin-bottom:6mm">
     <div><div class="small">Badminton · ${esc(c.meta.ebene)} ${esc(deDate(c.meta.datum))} · ${esc(c.meta.wk)}</div><h1 style="font-size:16pt;margin:4px 0 10px">${esc(tName(ti,c))}</h1>
     <p><b>Für die Betreuerin / den Betreuer</b></p><ol style="padding-left:18px;margin:0;line-height:1.5"><li>QR-Code mit der Kamera-App des Handys scannen.</li><li>Eigenen Namen eintragen; kranke Spieler durch Ersatz ersetzen.</li><li>Für jede Begegnung die Aufstellung wählen.</li><li>„QR für die Turnierleitung zeigen“ – an der Turnierleitung scannen lassen.</li></ol>
-    <p style="margin-top:10px">Begegnungen: ${c.matches.map((m,mi)=>m.a===ti||m.b===ti?`${m.round}. Runde gegen ${esc(tName(m.a===ti?m.b:m.a,c))}`:"").filter(Boolean).join(" · ")}</p></div>
+    <p style="margin-top:10px">Begegnungen: ${c.matches.map((m,mi)=>m.a!=null&&(m.a===ti||m.b===ti)?`${esc(roundLabel(m,c))} gegen ${esc(tName(m.a===ti?m.b:m.a,c))}`:"").filter(Boolean).join(" · ")}${isKO(c)?" · Finale/Spiel um Platz 3: nach dem Halbfinale den QR erneut scannen":""}</p></div>
     <div style="display:flex;align-items:center"><div style="width:60mm;height:60mm">${qrSVG(u,"M").replace("<svg ",'<svg style="width:60mm;height:60mm" ')}</div></div></div>`;
   if(ti%2===1||ti===c.teams.length-1) h+=`</div>`; }); return h; }
 /* Aufstellungs-QR vom Betreuer-Handy übernehmen */
@@ -1060,7 +1081,7 @@ function showLineup(txt,out,resume,discard){
   const names={...t.p,...(d.p||{})}; const nm=id=>id?(names[id]||PLAB[id]):"";
   const changed=Object.keys(d.p||{}).filter(k=>(t.p[k]||"")!==(d.p[k]||""));
   const hasRes=m.games.some((g,gi)=>gameRes(g).any && g[key].join("")!==L[gi].join(""));
-  out.innerHTML=`<div class="card" style="margin:0;border-color:var(--acc)"><b>Aufstellung · ${esc(c.meta.wk||"")} · ${m.round}. Runde</b><br>
+  out.innerHTML=`<div class="card" style="margin:0;border-color:var(--acc)"><b>Aufstellung · ${esc(c.meta.wk||"")} · ${esc(roundLabel(m,c))}</b><br>
     <b>${esc(tName(ti,c))}</b> gegen ${esc(tName(m.a===ti?m.b:m.a,c))}${d.b?` · Betreuer/in: <b>${esc(d.b)}</b>`:""}
     ${changed.length?`<p class="note info">Ersetzt: ${changed.map(k=>`${PLAB[k]} ${esc(t.p[k]||"–")} → <b>${esc(d.p[k]||"–")}</b>`).join(", ")}</p>`:""}
     <table class="t" style="margin-top:6px">${GAMES.map((g,gi)=>`<tr><td class="l"><b>${g.s}</b></td><td class="l">${L[gi].slice(0,g.d?2:1).map(nm).filter(Boolean).map(esc).join(" / ")||"<span class='muted'>–</span>"}</td></tr>`).join("")}</table>
@@ -1069,10 +1090,65 @@ function showLineup(txt,out,resume,discard){
     <div class="row" style="margin-top:8px"><button class="btn" id="laNo">Verwerfen</button><span class="sp"></span><button class="btn pri" id="laOk">Übernehmen</button></div></div>`;
   out.querySelector("#laOk").onclick=()=>{ changed.forEach(k=>t.p[k]=d.p[k]); if(d.b) t.betreuer=d.b; m.games.forEach((g,gi)=>g[key]=L[gi].slice()); saveNow();
     const w=withC(c,()=>usageWarnings(m)).filter(x=>x.startsWith(tName(ti,c)));
-    out.innerHTML=`<p class="note info">✓ Aufstellung ${esc(tName(ti,c))} (${m.round}. Runde) übernommen.</p>${w.map(x=>`<p class="note">⚠ ${esc(x)}</p>`).join("")}`; toast("Aufstellung übernommen"); render(); resume(); };
+    out.innerHTML=`<p class="note info">✓ Aufstellung ${esc(tName(ti,c))} (${esc(roundLabel(m,c))}) übernommen.</p>${w.map(x=>`<p class="note">⚠ ${esc(x)}</p>`).join("")}`; toast("Aufstellung übernommen"); render(); resume(); };
   out.querySelector("#laNo").onclick=()=>{ out.innerHTML=""; discard(); };
 }
 function unb64u(s){ s=s.replace(/-/g,"+").replace(/_/g,"/"); while(s.length%4) s+="="; const bin=atob(s); const u=new Uint8Array(bin.length); for(let i=0;i<bin.length;i++) u[i]=bin.charCodeAt(i); return new TextDecoder().decode(u); }
+
+/* ================== K.-o.-System & Auslosung ================== */
+const KOLAB={hf1:"Halbfinale 1",hf2:"Halbfinale 2",final:"Finale",p3:"Spiel um Platz 3"};
+function isKO(c=C){ return c.mode==="ko" && c.n===4; }
+/* Finale / Spiel um Platz 3 besetzen, sobald beide Halbfinals entschieden sind */
+function resolveKO(c){
+  if(!isKO(c)) return;
+  const h1=c.matches.find(m=>m.ko==="hf1"), h2=c.matches.find(m=>m.ko==="hf2"); if(!h1||!h2) return;
+  const r1=matchRes(h1), r2=matchRes(h2); const ok=r1.complete&&r1.win&&r2.complete&&r2.win;
+  const W=(m,r)=>r.win==="a"?m.a:m.b, Lz=(m,r)=>r.win==="a"?m.b:m.a;
+  c.matches.forEach(m=>{ if(m.ko!=="final"&&m.ko!=="p3") return;
+    if(m.games.some(g=>gameRes(g).any)) return;            // schon gespielt: nicht mehr umsetzen
+    if(!ok){ m.a=null; m.b=null; return; }
+    if(m.ko==="final"){ m.a=W(h1,r1); m.b=W(h2,r2); } else { m.a=Lz(h1,r1); m.b=Lz(h2,r2); } });
+}
+function shortRound(m){ return m.ko?{hf1:"HF 1",hf2:"HF 2",final:"Finale",p3:"Platz 3"}[m.ko]:m.round+". R"; }
+function koSlot(m,side){ return m.ko==="final" ? `Sieger ${side==="a"?"HF 1":"HF 2"}` : `Verlierer ${side==="a"?"HF 1":"HF 2"}`; }
+function mName(m,side,c=C){ const i=side==="a"?m.a:m.b; return i==null ? koSlot(m,side) : tName(i,c); }
+function mLet(m,side){ const i=side==="a"?m.a:m.b; return i==null ? "?" : LET[i]; }
+function roundLabel(m,c=C){ return m.ko ? KOLAB[m.ko] : (SCHED[c.n].length>1 ? m.round+". Runde" : "Begegnung"); }
+/* Platzierung im K.-o.-System */
+function koRanking(c=C){
+  const res=[]; const f=c.matches.find(m=>m.ko==="final"), p3=c.matches.find(m=>m.ko==="p3");
+  const rf=f&&f.a!=null?matchRes(f):null, r3=p3&&p3.a!=null?matchRes(p3):null;
+  if(rf&&rf.complete&&rf.win){ res.push({rank:1,i:rf.win==="a"?f.a:f.b}); res.push({rank:2,i:rf.win==="a"?f.b:f.a}); }
+  if(r3&&r3.complete&&r3.win){ res.push({rank:3,i:r3.win==="a"?p3.a:p3.b}); res.push({rank:4,i:r3.win==="a"?p3.b:p3.a}); }
+  else if(!p3 && f && f.a!=null){ c.teams.forEach((t,i)=>{ if(i!==f.a&&i!==f.b) res.push({rank:3,i}); }); }
+  return res;
+}
+/* Auslosung: wer ist Schule A, B, C …? */
+function rnd(n){ const a=new Uint32Array(1); crypto.getRandomValues(a); return a[0]%n; }
+function shuffled(n){ const p=[...Array(n).keys()]; for(let i=n-1;i>0;i--){ const j=rnd(i+1); [p[i],p[j]]=[p[j],p[i]]; } return p; }
+function drawDialog(){
+  const hasRes=C.matches.some(m=>m.games.some(g=>gameRes(g).any));
+  if(hasRes){ alert("Es sind schon Ergebnisse eingetragen – eine Auslosung ist nur vor Turnierbeginn möglich."); return; }
+  const names=C.teams.map((t,i)=>tName(i)); let perm=null;
+  const plan=p=>{ const T=p.map(i=>names[i]); const ms=buildMatches(C.n,C.mode,C.p3!==false);
+    const rounds={}; ms.forEach(m=>{ const k=m.ko?KOLAB[m.ko]:(SCHED[C.n].length>1?m.round+". Runde":"Begegnung"); (rounds[k]=rounds[k]||[]).push(m.a==null?(m.ko==="final"?"Sieger HF 1 – Sieger HF 2":"Verlierer HF 1 – Verlierer HF 2"):`${LET[m.a]}: ${T[m.a]} – ${LET[m.b]}: ${T[m.b]}`); });
+    return Object.entries(rounds).map(([k,v])=>`<p style="margin:6px 0"><b>${esc(k)}:</b> ${v.map(esc).join(" · ")}</p>`).join(""); };
+  const d=modal(`<div class="row"><h2 style="margin:0">🎲 Auslosung</h2><span class="sp"></span><button class="btn sm" data-x>Schließen</button></div>
+  <p class="small muted">Die Auslosung legt fest, welche Schule A, B, C … ist – und damit, wer in welcher Runde gegen wen spielt. Ideal am Beamer vor allen Betreuern. ${C.meta.auslosung?`<br><b>Bereits ausgelost am ${esc(new Date(C.meta.auslosung.t).toLocaleString("de-DE"))}.</b>`:""}</p>
+  <div id="drSlots" style="display:grid;gap:8px;margin:12px 0">${names.map((n,i)=>`<div style="display:flex;gap:12px;align-items:center;font-size:20px"><span class="lt" style="display:inline-grid;place-items:center;width:40px;height:40px;border-radius:50%;background:var(--acc);color:#fff;font-weight:900">${LET[i]}</span><b class="drN">${esc(n)}</b></div>`).join("")}</div>
+  <div id="drPlan" class="small"></div>
+  ${C.matches.some(m=>m.games.some(g=>g.pa[0]||g.pb[0]))?`<p class="note">Bereits gewählte Aufstellungen werden beim Übernehmen gelöscht (die Paarungen ändern sich).</p>`:""}
+  <div class="row" style="margin-top:10px"><button class="btn pri" id="drGo">🎲 Jetzt auslosen</button><span class="sp"></span><button class="btn" id="drPrint" disabled>🖨 Aushang drucken</button><button class="btn pri" id="drOk" disabled>✓ Übernehmen</button></div>`);
+  const slots=[...d.querySelectorAll(".drN")];
+  d.querySelector("#drGo").onclick=()=>{ const go=d.querySelector("#drGo"); go.disabled=true; d.querySelector("#drOk").disabled=true; let k=0;
+    const spin=setInterval(()=>{ const p=shuffled(C.n); slots.forEach((s,i)=>s.textContent=names[p[i]]); if(++k>14){ clearInterval(spin);
+      perm=shuffled(C.n); slots.forEach((s,i)=>s.textContent=names[perm[i]]); d.querySelector("#drPlan").innerHTML=plan(perm);
+      go.disabled=false; go.textContent="🎲 Neu losen"; d.querySelector("#drOk").disabled=false; d.querySelector("#drPrint").disabled=false; } },90); };
+  d.querySelector("#drPrint").onclick=()=>{ if(!perm) return; doPrint(`<div class="pg">${prHead("Auslosung Badminton")}<table style="font-size:16pt">${perm.map((p,i)=>`<tr><td style="width:20mm"><b>${LET[i]}</b></td><td class="l"><b>${esc(names[p])}</b></td></tr>`).join("")}</table><div style="margin-top:10mm;font-size:12pt">${plan(perm)}</div><p style="margin-top:8mm;font-size:9pt">Ausgelost am ${new Date().toLocaleString("de-DE")}</p></div>`,`Auslosung Badminton ${C.meta.wk}`); };
+  d.querySelector("#drOk").onclick=()=>{ if(!perm) return;
+    C.teams=perm.map(i=>C.teams[i]); C.matches=buildMatches(C.n,C.mode,C.p3!==false);
+    C.meta.auslosung={t:Date.now(),reihenfolge:C.teams.map((t,i)=>LET[i]+": "+(t.name||""))}; save(); d.remove(); render(); toast("Auslosung übernommen"); };
+}
 
 /* ================== Drucken ================== */
 function printDialog(){
@@ -1102,7 +1178,7 @@ function prHead(title){ const m=C.meta; return `<div class="ph"><div><div class=
 function prBogen(mi){
   const m=C.matches[mi], r=matchRes(m);
   const lu=ti=>`<table class="lineup"><tr><th colspan="2" class="l">${LET[ti]}: ${esc(tName(ti))} – Mannschaftsaufstellung</th></tr>${PIDS.map(p=>`<tr><td style="width:40px">${PLAB[p]}</td><td>${esc(C.teams[ti].p[p]||"")}</td></tr>`).join("")}</table>`;
-  let h=`<div class="pg">${prHead(`Spielbogen: ${esc(tName(m.a))} – ${esc(tName(m.b))}<div style="font-size:10.5pt;font-weight:400;margin-top:2px">Badminton · ${m.round}. Runde</div>`)}<div class="two">${lu(m.a)}${lu(m.b)}</div>
+  let h=`<div class="pg">${prHead(`Spielbogen: ${esc(tName(m.a))} – ${esc(tName(m.b))}<div style="font-size:10.5pt;font-weight:400;margin-top:2px">Badminton · ${esc(roundLabel(m))}</div>`)}<div class="two">${lu(m.a)}${lu(m.b)}</div>
   <table><tr><th>Spiel</th><th class="l">Mannschaft ${LET[m.a]}</th><th class="l">Mannschaft ${LET[m.b]}</th><th>1. Satz</th><th>2. Satz</th><th>3. Satz</th><th>Spiele</th><th>Sätze</th><th>Bälle</th></tr>`;
   m.games.forEach((g,gi)=>{ const gr=gameRes(g); const st=g.s.map(s=>(s[0]!==""||s[1]!=="")?`${s[0]}:${s[1]}`:"&nbsp;:&nbsp;");
     h+=`<tr><td>${GAMES[gi].s}</td><td class="l">${esc(gamePlayers(m,g,"a"))}</td><td class="l">${esc(gamePlayers(m,g,"b"))}</td>${st.map(s=>`<td>${s}</td>`).join("")}
@@ -1131,8 +1207,9 @@ function prSlips(mi, withRes){
 function prEnd(){
   const T=table();
   let h=`<div class="pg">${prHead("Endergebnis Badminton")}<h3>Spielpaarungen</h3><table><tr><th>Runde</th><th class="l">Paarung</th><th>Spiele</th><th>Sätze</th><th>Bälle</th></tr>`;
-  C.matches.forEach(m=>{ const r=matchRes(m); h+=`<tr><td>${m.round}</td><td class="l">${LET[m.a]}: ${esc(tName(m.a))} – ${LET[m.b]}: ${esc(tName(m.b))}</td><td>${r.ga} : ${r.gb}</td><td>${r.sa} : ${r.sb}</td><td>${r.ba} : ${r.bb}</td></tr>`; });
-  h+=`</table><h3 style="margin-top:18px">Tabelle</h3><table><tr><th>Platz</th><th class="l">Schule</th><th>Punkte</th><th>Spiele</th><th>Sätze</th><th>Bälle</th><th>Diff.</th></tr>`;
+  C.matches.forEach(m=>{ const r=matchRes(m); h+=`<tr><td>${esc(roundLabel(m))}</td><td class="l">${mLet(m,"a")}: ${esc(mName(m,"a"))} – ${mLet(m,"b")}: ${esc(mName(m,"b"))}</td><td>${r.ga} : ${r.gb}</td><td>${r.sa} : ${r.sb}</td><td>${r.ba} : ${r.bb}</td></tr>`; });
+  if(isKO()){ const R=koRanking(); h+=`</table><h3 style="margin-top:18px">Platzierung</h3><table>${R.length?R.map(r=>`<tr><td class="big" style="width:20mm">${r.rank}.</td><td class="l big">${esc(tName(r.i))}</td></tr>`).join(""):`<tr><td>noch nicht entschieden</td></tr>`}`; }
+  h+=`</table><h3 style="margin-top:18px">Tabelle${isKO()?" (nur zur Information)":""}</h3><table><tr><th>Platz</th><th class="l">Schule</th><th>Punkte</th><th>Spiele</th><th>Sätze</th><th>Bälle</th><th>Diff.</th></tr>`;
   T.forEach(r=>h+=`<tr><td class="big">${r.M?r.rank:""}</td><td class="l big">${esc(r.name)}</td><td>${r.P} : ${r.Pm}</td><td>${r.G} : ${r.Gm}</td><td>${r.S} : ${r.Sm}</td><td>${r.B} : ${r.Bm}</td><td>${r.B-r.Bm}</td></tr>`);
   h+=`</table><p style="font-size:9pt">Wertung: 1. Punkte · 2. Spieldifferenz · 3. Satzdifferenz · 4. Balldifferenz · 5. direkter Vergleich</p>
   <div class="sig"><div></div><div>Wettkampfleiter${C.meta.leiter?": "+esc(C.meta.leiter):""}</div></div></div>`;

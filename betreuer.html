@@ -91,6 +91,7 @@ function init(){
 }
 function save(){ S.ts=Date.now(); LS.set(KEY,S); }
 const nm=k=>(S.p[k]||"").trim();
+const rl=r=>typeof r==="number"?r+". Runde":String(r);
 function lineup(mi){ if(!S.l[mi]) S.l[mi]=GAMES.map(()=>["",""]); return S.l[mi]; }
 function warnings(L){
   const w=[], cnt={}, sing={};
@@ -118,7 +119,7 @@ function draw(){
   <div class="roster">${PIDS.map(p=>{ const chg=(S.p[p]||"")!==(D.p[p]||""); return `<span class="pl">${PLAB[p]}</span><input type="text" list="ers" data-p="${p}" value="${esc(S.p[p]||"")}" class="${chg?"chg":""}" placeholder="Nachname Vorname"><span>${chg?`<button class="btn sm" data-undo="${p}" title="Gemeldeten Namen wiederherstellen">↺</button>`:""}</span>`; }).join("")}</div>
   </div>
   <div class="card"><h2><span class="nr">3</span>Aufstellung</h2>
-  ${D.m.length?`<div class="tabs">${D.m.map(([mi,rd,geg])=>`<button data-m="${mi}" class="${String(mi)===String(cur)?"on":""}">${rd}. Runde: gegen ${esc(geg)}${S.l[mi]&&!warnings(S.l[mi]).length?'<span class="ok">✓</span>':""}</button>`).join("")}</div>`:"<p>Keine Begegnungen.</p>"}
+  ${D.m.length?`<div class="tabs">${D.m.map(([mi,rd,geg])=>`<button data-m="${mi}" class="${String(mi)===String(cur)?"on":""}">${esc(rl(rd))}: gegen ${esc(geg)}${S.l[mi]&&!warnings(S.l[mi]).length?'<span class="ok">✓</span>':""}</button>`).join("")}</div>`:"<p>Keine Begegnungen.</p>"}
   ${mt?`<div class="row" style="margin-bottom:6px"><button class="btn sm" data-act="vor">Vorschlag nach Platzziffer</button>${D.m.length>1?`<button class="btn sm" data-act="copy">wie andere Begegnung</button>`:""}<button class="btn sm" data-act="leer">leeren</button></div>
   <div class="games">${GAMES.map((g,gi)=>`<div class="game"><div class="gl">${g.s}<small>${g.l}</small></div><div class="sel">${sel(gi,0,L[gi][0])}${g.d?sel(gi,1,L[gi][1]):""}</div></div>`).join("")}</div>
   ${W.length?W.map(t=>`<div class="warn">⚠ ${esc(t)}</div>`).join(""):`<div class="okmsg">✓ Aufstellung vollständig</div>`}`:""}
@@ -139,7 +140,7 @@ function showQR(){
   const L=lineup(cur), W=warnings(L), mt=D.m.find(x=>String(x[0])===String(cur));
   const q=qrcode(0,"M"); q.addData(payload()); q.make();
   const d=document.createElement("div"); d.className="ov";
-  d.innerHTML=`<div class="box"><button class="x" data-act="close" aria-label="Schließen">✕</button><h2 style="margin:0 44px 4px">Aufstellung gegen ${esc(mt[2])}</h2><div class="small muted">${esc(D.s)} · ${mt[1]}. Runde</div>
+  d.innerHTML=`<div class="box"><button class="x" data-act="close" aria-label="Schließen">✕</button><h2 style="margin:0 44px 4px">Aufstellung gegen ${esc(mt[2])}</h2><div class="small muted">${esc(D.s)} · ${esc(rl(mt[1]))}</div>
   ${W.length?`<div class="warn" style="text-align:left">Noch nicht vollständig: ${W.map(esc).join(" ")}</div>`:""}
   <div class="qr" style="margin:10px 0" title="Antippen = größer">${q.createSvgTag({cellSize:8,margin:2,scalable:true})}</div>
   <p class="small">Diesen Code der <b>Turnierleitung</b> zeigen. <span class="muted">Antippen = größer.</span></p>
