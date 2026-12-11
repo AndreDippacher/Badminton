@@ -24,6 +24,10 @@ header.top{position:sticky;top:0;z-index:20;background:var(--acc);color:#fff;pad
 nav.tabs{display:flex;gap:2px;overflow-x:auto;margin-top:8px}
 nav.tabs button{background:none;border:0;color:#fff;opacity:.8;padding:9px 13px;border-radius:9px 9px 0 0;cursor:pointer;white-space:nowrap;font-weight:600}
 nav.tabs button.on{background:var(--bg);color:var(--acc);opacity:1}
+.tabrow{display:flex;align-items:flex-end;gap:10px;margin-top:8px}
+.tabrow nav.tabs{flex:1;min-width:0;margin-top:0}
+.scanbtn{flex:none;margin-bottom:6px;border:0;background:#fff;color:var(--acc);border-radius:99px;padding:7px 16px;font-weight:800;cursor:pointer;box-shadow:0 1px 4px rgba(0,0,0,.18);white-space:nowrap}
+.scanbtn:hover{background:#f2faf5}
 main{max-width:1180px;margin:0 auto;padding:16px 14px 80px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px;margin-bottom:14px}
 h2{font-size:19px;margin:0 0 12px}
@@ -163,14 +167,12 @@ footer.cr{text-align:center;color:var(--muted);font-size:12px;padding:10px}
 .qrbig.big svg{width:min(80vw,380px);height:min(80vw,380px)}
 .qrbig.big{cursor:zoom-out}
 video#scv{width:100%;max-height:50vh;border-radius:12px;background:#000;transform:scaleX(-1)}
-#fabScan{position:fixed;right:18px;bottom:18px;z-index:30;background:var(--acc);color:#fff;border:0;border-radius:99px;padding:14px 20px;font-weight:800;font-size:16px;box-shadow:0 6px 18px rgba(0,0,0,.25);cursor:pointer}
-#fabScan:hover{filter:brightness(1.1)}
 /* ---------- Druck ---------- */
 #printArea{display:none}
 @media print{
   @page{size:A4;margin:12mm}
   body{background:#fff}
-  .app,#toast,.modal,#fabScan{display:none!important}
+  .app,#toast,.modal{display:none!important}
   #printArea{display:block}
   .pg{page-break-after:always;break-after:page;font:10.5pt/1.35 Arial,Helvetica,sans-serif;color:#000}
   .pg:last-child{page-break-after:auto;break-after:auto}
@@ -217,23 +219,21 @@ video#scv{width:100%;max-height:50vh;border-radius:12px;background:#000;transfor
     <button class="tbtn" id="bNew">+ Neu</button>
     <button class="tbtn" id="bSave" title="Als Datei speichern">💾 Speichern</button>
     <button class="tbtn" id="bLoad" title="Datei öffnen">📂 Öffnen</button>
-    <button class="tbtn" id="bScan" title="Ergebnis-QR vom iPad einlesen">📷 Ergebnis scannen</button>
     <button class="tbtn" id="bPrint">🖨 Drucken</button>
   </div>
-  <nav class="tabs" id="tabs">
+  <div class="tabrow"><nav class="tabs" id="tabs">
     <button data-t="start">1 Rahmendaten</button>
     <button data-t="teams">2 Mannschaften</button>
     <button data-t="plan">3 Begegnungen</button>
     <button data-t="courts">4 Spielfelder</button>
     <button data-t="result">5 Endergebnis</button>
     <button data-t="print">6 Drucken</button>
-  </nav>
+  </nav><button class="scanbtn" id="bScan" title="Ergebnis-QR (iPad) oder Aufstellungs-QR (Betreuer) mit der Kamera einlesen">📷 Scannen</button></div>
 </header>
 <main id="main"></main>
 <footer class="cr">Auswertung nach dem Excel-Auswertungsprogramm „Badminton 2er–5er-Begegnung“ von Jochen Wöhlte · HTML-Fassung für Schulsport-Wettbewerbe in Bayern<br><a href="handbuch.html" target="_blank" rel="noopener">Handbuch</a> · <a href="rechtliches.html#impressum" target="_blank" rel="noopener">Impressum</a> · <a href="rechtliches.html#datenschutz" target="_blank" rel="noopener">Datenschutz</a></footer>
 </div>
 <div id="printArea"></div>
-<button id="fabScan" title="Ergebnis-QR vom iPad mit der Kamera einlesen">📷 Ergebnisse scannen</button>
 <div id="toast"></div>
 <input type="file" id="fileIn" accept=".json,application/json" class="hide">
 <input type="file" id="xlsIn" accept=".xlsx" class="hide">
@@ -642,14 +642,14 @@ function vResult(){
 /* ================== Ereignisse ================== */
 document.addEventListener("click", e=>{
   const t=e.target.closest("button,[data-open],[data-goto]"); if(!t) return;
-  if(t.closest("#tabs")){ view.tab=t.dataset.t; view.match=null; render(); scrollTo(0,0); return; }
+  if(t.closest("#tabs") && t.dataset.t){ view.tab=t.dataset.t; view.match=null; render(); scrollTo(0,0); return; }
   if(t.id==="bNew") return newDialog();
   if(t.id==="bSave") return exportFile();
   if(t.id==="bLoad") return $("#fileIn").click();
   if(t.id==="bPrint"){ view.tab="print"; view.match=null; render(); scrollTo(0,0); return; }
   if(t.id==="bScan") return openScanner();
   if(t.dataset.qr){ const r=parseRef(t.dataset.qr); if(r.c) return qrModal(r.mi,r.gi,r.k,r.c); return; }
-  if(t.id==="bScan2"||t.id==="fabScan") return openScanner();
+  if(t.id==="bScan2") return openScanner();
   if(t.id==="bXls") return $("#xlsIn").click();
   if(t.id==="bMeld") return $("#meldIn").click();
   if(t.id==="bMeldGen") return meldebogenDialog();
