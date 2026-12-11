@@ -126,11 +126,20 @@ footer{color:var(--muted);font-size:13px;text-align:center;padding:10px}
 <li>Schickt eine Schule eine korrigierte Meldung, einfach noch einmal importieren – sie ersetzt die alte.</li>
 </ol>
 <p>Ohne Meldebogen geht es auch: Namen direkt unter <span class="btnl">2 Mannschaften</span> eintragen oder mit <span class="btnl">Liste einfügen</span> aus einer Mail kopieren.</p>
+<h3>D) Ins alte Excel-Programm übernehmen (falls gewünscht)</h3>
+<p>Ganz unten im Reiter <span class="btnl">2 Mannschaften</span> steht der Kasten „Für das alte Excel-Programm“. Im Excel-Auswertungsprogramm (Blatt „Rahmendaten“):</p>
+<ol>
+<li><span class="btnl">📋 1. Schulnamen → Zelle C14</span> klicken, in Excel auf <b>C14</b> klicken, einfügen (<kbd>Strg</kbd>/<kbd>⌘</kbd> + <kbd>V</kbd>).</li>
+<li><span class="btnl">📋 2. Spieler → Zelle C16</span> klicken, in Excel auf <b>C16</b> klicken, einfügen.</li>
+<li>Bei Bedarf Ebene (D3), Wettkampfklasse (D5), Ort (D7) und Datum (D8) einzeln kopieren.</li>
+</ol>
+<p>Schulen und Spieler werden getrennt kopiert, weil Zeile 15 im Excel-Programm gesperrt ist. Die Reihenfolge A–E entspricht der Auswertung – also <b>nach der Auslosung</b> kopieren. <span class="btnl">⬇ Excel-Datei (.xlsx)</span> speichert zusätzlich eine Excel-Datei mit demselben Aufbau und einer Liste aller Meldungen.</p>
 </div>
 
 <div class="card" id="geraete"><h2><span class="n">4</span>Geräte vorbereiten</h2>
 <table><tr><th>Gerät</th><th>Was tun (vorher, mit Internet)</th></tr>
-<tr><td><b>Mac/PC der Zentrale</b></td><td>Auswertung öffnen, Wettkampf prüfen. Beim ersten Scannen fragt der Browser nach der <b>Kamera</b> → erlauben.</td></tr>
+<tr><td><b>Mac/PC der Zentrale</b></td><td>Auswertung öffnen, Wettkampf prüfen. Beim ersten Scannen fragt der Browser nach der <b>Kamera</b> → erlauben. Läuft auf Mac und Windows in Chrome, Edge, Firefox und Safari.</td></tr>
+<tr><td><b>Windows-PC</b></td><td>Kamera für den Browser freigeben: <i>Einstellungen → Datenschutz und Sicherheit → Kamera</i> → „Kamerazugriff“ und „Desktop-Apps den Zugriff erlauben“ einschalten. Laptop: eingebaute Webcam genügt. Stand-PC ohne Kamera: USB-Webcam anschließen, am besten mit <b>Autofokus</b> (billige Kameras mit festem Fokus stellen nahe QR-Codes schlecht scharf). Ein <b>Android-Handy</b> kann unter Windows 11 über „Smartphone-Link“ als Kamera dienen; für ein iPhone braucht es unter Windows eine Zusatz-App (z. B. Camo). Im Scanner oben bei „Kamera“ die gewünschte Kamera wählen – wird gemerkt.</td></tr>
 <tr><td><b>iPads an den Feldern</b></td><td>Einmal die Ergebnis-App öffnen (<span class="url" id="u2b"></span>). Danach läuft sie auch ohne Netz. Tipp: Teilen → „Zum Home-Bildschirm“.</td></tr>
 <tr><td><b>iPhone als Kamera (optional)</b></td><td>Am Mac kann das iPhone als Scanner-Kamera dienen (Integrationskamera): gleiche Apple-ID, WLAN und Bluetooth an, iPhone quer in eine Halterung neben den Mac. Im Scanner oben bei „Kamera“ auswählen – wird gemerkt.</td></tr>
 <tr><td><b>Drucker</b></td><td>Für Betreuer-Zettel, Aushang der Auslosung, Spielbögen und Endergebnis.</td></tr>
@@ -231,6 +240,8 @@ footer{color:var(--muted);font-size:13px;text-align:center;padding:10px}
 <table><tr><th>Problem</th><th>Lösung</th></tr>
 <tr><td>Keine QR-Codes / Kamera geht nicht</td><td>Auswertung über die Internet-Adresse öffnen, nicht als Datei. Kamera im Browser erlauben (Safari: Einstellungen für diese Website → Kamera).</td></tr>
 <tr><td>Scanner erkennt den Code nicht</td><td>Abstand 20–40 cm, iPad-Helligkeit hoch, Code ruhig halten. Am Handy/iPad den Code antippen = größer.</td></tr>
+<tr><td>Windows: Kamera bleibt schwarz oder fehlt</td><td>Windows-Einstellungen → Datenschutz und Sicherheit → Kamera: Zugriff für Apps und Desktop-Apps einschalten. Andere Programme schließen, die die Kamera benutzen (z. B. Teams, Zoom). Im Browser auf das Schloss neben der Adresse → Kamera „Zulassen“. Scanner schließen und neu öffnen.</td></tr>
+<tr><td>Webcam erkennt den Code schlecht</td><td>Code 30–50 cm vor die Kamera halten, nicht zu nah; Helligkeit am Handy/iPad hoch; Raumlicht nicht direkt im Rücken. Bei festem Fokus etwas weiter weg halten oder den Code am Gerät antippen (= größer).</td></tr>
 <tr><td>iPhone erscheint nicht als Kamera</td><td>Gleiche Apple-ID, WLAN und Bluetooth an, iPhone gesperrt und quer in der Nähe des Macs. Scanner schließen und neu öffnen.</td></tr>
 <tr><td>„Dieser Wettkampf ist auf diesem Rechner nicht vorhanden“</td><td>Der QR-Code stammt von einem anderen Rechner oder der Wettkampf wurde gelöscht. Wettkampf mit „📂 Öffnen“ laden.</td></tr>
 <tr><td>Ein iPad zeigt noch die alte Version</td><td>Seite einmal mit Internet neu laden.</td></tr>

@@ -461,6 +461,7 @@ function vTeams(){
     ${t.kontakt&&(t.kontakt.email||t.kontakt.handy)?`<p class="small muted" style="margin:6px 0 0">${esc([t.kontakt.ansprechpartner,t.kontakt.email,t.kontakt.handy].filter(Boolean).join(" · "))}</p>`:""}
     <div class="row" style="margin-top:8px"><button class="btn sm pri" data-bqr="${i}">📱 Betreuer-QR</button><button class="btn sm ghost" data-paste="${i}">Liste einfügen</button></div>
   </div>`).join("")}</div></div>
+  ${vExcelCard()}
   <div class="card small muted"><b>Ablauf:</b> 1. „Meldebogen erstellen“ – die Datei per E-Mail an die Schulen schicken. 2. Die Schulen füllen ihn aus und schicken die gespeicherte <b>.json-Datei</b> zurück. 3. „Meldungen importieren“ – mehrere Dateien auf einmal möglich; jede Mannschaft landet automatisch in ihrer Wettkampfklasse. 4. Am Wettkampftag bekommt jede Betreuerin/jeder Betreuer den <b>Betreuer-QR</b> (auch im Reiter Drucken als Zettel): Damit gibt sie/er Namen, Ersatz für kranke Spieler und die Aufstellung ab – du scannst nur noch ein.</div>`;
 }
 
@@ -652,6 +653,10 @@ document.addEventListener("click", e=>{
   if(t.id==="bXls") return $("#xlsIn").click();
   if(t.id==="bMeld") return $("#meldIn").click();
   if(t.id==="bMeldGen") return meldebogenDialog();
+  if(t.id==="bXlsx") return exportXlsx();
+  if(t.dataset.xc){ const b=excelBlocks(), m=C.meta, k=t.dataset.xc;
+    const v={names:[b.tsvNames,"Schulnamen"],players:[b.tsvPlayers,"Spieler"],ebene:[m.ebene,"Ebene"],wk:[m.wk,"Wettkampfklasse"],ort:[m.ort,"Ort"],datum:[deDate(m.datum),"Datum"]}[k];
+    return copyText(v[0]||"",v[1]); }
   if(t.id==="bDraw"||t.id==="bDraw2") return drawDialog();
   if(t.dataset.tab){ view.tab=t.dataset.tab; view.match=null; render(); scrollTo(0,0); return; }
   if(t.id==="bBz"){ C.meta.bzGedruckt=Date.now(); save(); return doPrint(prBetreuer(C),`Betreuer-Zettel ${C.meta.wk}`); }
@@ -1277,6 +1282,68 @@ function drawDialog(){
     C.teams=p.map(i=>C.teams[i]); C.matches=buildMatches(C.n,C.mode,C.p3!==false); applyStoredLineups(C);
     C.meta.auslosung={t:Date.now(),art:mode,reihenfolge:C.teams.map((t,i)=>LET[i]+": "+(t.name||""))}; saveNow(); d.remove(); render(); toast("Auslosung übernommen"); };
   upd();
+}
+
+/* ===== Ausgabe für das alte Excel-Auswertungsprogramm (Rahmendaten: Schulen C14:G14, Spieler C16:G23) ===== */
+function excelBlocks(c=C){
+  const names=c.teams.map((t,i)=>tName(i,c));
+  const players=PIDS.map(p=>c.teams.map(t=>(t.p[p]||"").trim()));
+  return {names, players, tsvNames:names.join("\t"), tsvPlayers:players.map(r=>r.join("\t")).join("\r\n")};
+}
+async function copyText(txt,what){
+  try{ await navigator.clipboard.writeText(txt); }
+  catch(e){ const ta=document.createElement("textarea"); ta.value=txt; ta.style.position="fixed"; ta.style.opacity="0"; document.body.appendChild(ta); ta.select(); try{ document.execCommand("copy"); }catch(_){} ta.remove(); }
+  toast(what+" kopiert – in Excel einfügen (Strg/⌘ + V)");
+}
+function vExcelCard(){
+  const m=C.meta;
+  return `<div class="card small" style="background:#fafbfa"><b>Für das alte Excel-Programm</b> <span class="muted">(Badminton 2er–5er-Begegnung, Blatt „Rahmendaten“)</span>
+  <div class="row" style="margin-top:6px">
+    <button class="btn sm" data-xc="names">📋 1. Schulnamen → Zelle C14</button>
+    <button class="btn sm" data-xc="players">📋 2. Spieler → Zelle C16</button>
+    <button class="btn sm ghost" data-xc="ebene" title="${esc(m.ebene)}">Ebene → D3</button><button class="btn sm ghost" data-xc="wk" title="${esc(m.wk)}">WK → D5</button><button class="btn sm ghost" data-xc="ort" title="${esc(m.ort)}">Ort → D7</button><button class="btn sm ghost" data-xc="datum" title="${esc(deDate(m.datum))}">Datum → D8</button>
+    <span class="sp"></span><button class="btn sm" id="bXlsx">⬇ Excel-Datei (.xlsx)</button></div>
+  <p class="muted" style="margin:6px 0 0">Im alten Programm auf die genannte Zelle klicken und einfügen. Schulen und Spieler getrennt kopieren, weil Zeile 15 dort gesperrt ist. Reihenfolge A–E wie hier (also nach der Auslosung kopieren).</p></div>`;
+}
+/* --- kleine .xlsx-Erzeugung ohne Bibliothek (ZIP ohne Kompression) --- */
+const CRC=(()=>{ const t=new Uint32Array(256); for(let n=0;n<256;n++){ let c=n; for(let k=0;k<8;k++) c=c&1?0xEDB88320^(c>>>1):c>>>1; t[n]=c>>>0; } return t; })();
+function crc32(u8){ let c=0xFFFFFFFF; for(let i=0;i<u8.length;i++) c=CRC[(c^u8[i])&255]^(c>>>8); return (c^0xFFFFFFFF)>>>0; }
+function zipStore(files){ const enc=new TextEncoder(); const parts=[], central=[]; let off=0;
+  const u16=n=>[n&255,(n>>8)&255], u32=n=>[n&255,(n>>8)&255,(n>>16)&255,(n>>>24)&255];
+  files.forEach(([name,txt])=>{ const nm=enc.encode(name), data=enc.encode(txt), crc=crc32(data);
+    const lh=new Uint8Array([0x50,0x4b,3,4, ...u16(20),...u16(0x0800),...u16(0),...u16(0),...u16(0x21), ...u32(crc),...u32(data.length),...u32(data.length),...u16(nm.length),...u16(0)]);
+    parts.push(lh,nm,data);
+    central.push(new Uint8Array([0x50,0x4b,1,2, ...u16(20),...u16(20),...u16(0x0800),...u16(0),...u16(0),...u16(0x21), ...u32(crc),...u32(data.length),...u32(data.length),...u16(nm.length),...u16(0),...u16(0),...u16(0),...u16(0),...u32(0),...u32(off)]),nm);
+    off+=lh.length+nm.length+data.length; });
+  const cs=central.reduce((s,a)=>s+a.length,0);
+  const end=new Uint8Array([0x50,0x4b,5,6,0,0,0,0,...u16(files.length),...u16(files.length),...u32(cs),...u32(off),0,0]);
+  return new Blob([...parts,...central,end],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}); }
+const xEsc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g,"");
+function sheetXML(cells,cols){ // cells: {"C14":{v:"…",b:true}}
+  const rows={}; Object.entries(cells).forEach(([ref,c])=>{ const r=+ref.match(/\d+/)[0]; (rows[r]=rows[r]||[]).push([ref,c]); });
+  const colIdx=ref=>ref.match(/[A-Z]+/)[0].split("").reduce((s,ch)=>s*26+ch.charCodeAt(0)-64,0);
+  const body=Object.keys(rows).map(Number).sort((a,b)=>a-b).map(r=>`<row r="${r}">${rows[r].sort((a,b)=>colIdx(a[0])-colIdx(b[0])).map(([ref,c])=>`<c r="${ref}" t="inlineStr"${c.b?' s="1"':""}><is><t xml:space="preserve">${xEsc(c.v)}</t></is></c>`).join("")}</row>`).join("");
+  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">${cols?`<cols>${cols}</cols>`:""}<sheetData>${body}</sheetData></worksheet>`; }
+function exportXlsx(){
+  const c=C, m=c.meta, {names,players}=excelBlocks(c); const L="CDEFG";
+  const s1={"A1":{v:"Rahmendaten (Aufbau wie im Excel-Auswertungsprogramm – Bereiche kopieren)",b:1},"C3":{v:"Ebene:",b:1},"D3":{v:m.ebene},"C5":{v:"Wettkampfklasse:",b:1},"D5":{v:m.wk},"C7":{v:"Ort:",b:1},"D7":{v:m.ort},"C8":{v:"Datum:",b:1},"D8":{v:deDate(m.datum)},"C12":{v:"Mannschaften inkl. Aufstellung",b:1}};
+  names.forEach((n,i)=>{ s1[L[i]+"13"]={v:LET[i],b:1}; s1[L[i]+"14"]={v:n}; });
+  PIDS.forEach((p,k)=>{ s1["B"+(16+k)]={v:PLAB[p],b:1}; players[k].forEach((v,i)=>{ if(v) s1[L[i]+(16+k)]={v}; }); });
+  // Liste aller Meldungen
+  const s2={"A1":{v:"Buchstabe",b:1},"B1":{v:"Schule",b:1},"C1":{v:"Platz",b:1},"D1":{v:"Name",b:1},"E1":{v:"Betreuer/in",b:1}}; let r=2;
+  c.teams.forEach((t,i)=>{ PIDS.forEach(p=>{ if(!t.p[p]) return; s2["A"+r]={v:LET[i]}; s2["B"+r]={v:tName(i,c)}; s2["C"+r]={v:PLAB[p]}; s2["D"+r]={v:t.p[p]}; s2["E"+r]={v:t.betreuer||""}; r++; });
+    (t.ersatz||[]).filter(Boolean).forEach(e=>{ s2["A"+r]={v:LET[i]}; s2["B"+r]={v:tName(i,c)}; s2["C"+r]={v:"Ersatz"}; s2["D"+r]={v:e}; s2["E"+r]={v:t.betreuer||""}; r++; }); });
+  const blob=zipStore([
+    ["[Content_Types].xml",`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/worksheets/sheet2.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>`],
+    ["_rels/.rels",`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`],
+    ["xl/workbook.xml",`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Rahmendaten" sheetId="1" r:id="rId1"/><sheet name="Meldungen" sheetId="2" r:id="rId2"/></sheets></workbook>`],
+    ["xl/_rels/workbook.xml.rels",`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet2.xml"/><Relationship Id="rId3" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`],
+    ["xl/styles.xml",`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="2"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`],
+    ["xl/worksheets/sheet1.xml",sheetXML(s1,`<col min="1" max="2" width="6" customWidth="1"/><col min="3" max="7" width="26" customWidth="1"/>`)],
+    ["xl/worksheets/sheet2.xml",sheetXML(s2,`<col min="1" max="1" width="10" customWidth="1"/><col min="2" max="2" width="30" customWidth="1"/><col min="3" max="3" width="8" customWidth="1"/><col min="4" max="5" width="28" customWidth="1"/>`)]
+  ]);
+  const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download=fileSafe(`Meldungen Badminton ${m.wk||""} ${m.ebene||""}`).replace(/ +/g," ").trim()+".xlsx";
+  document.body.appendChild(a); a.click(); setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); },1500); toast("Excel-Datei gespeichert");
 }
 
 /* ================== Drucken ================== */
