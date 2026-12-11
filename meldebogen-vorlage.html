@@ -79,9 +79,14 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-s
   var leereAufst=function(){ return SP.map(function(){ return ["",""]; }); };
   var neueMannschaft=function(wk,nr){ var s={}; PL.forEach(function(p){ s[p[0]]=leer(); }); return {wk:wk,nr:nr,betreuer:"",handy:"",spieler:s,aufst:leereAufst()}; };
   var neueDaten=function(){ return {schule:{name:"",ort:"",schulnummer:"",ansprechpartner:"",email:"",telefon:""},mannschaften:[]}; };
-  var daten=neueDaten(), wieder="";
-  try{ var alt=JSON.parse(localStorage.getItem(SPEICHER)||"null"); if(alt&&alt.daten&&alt.daten.schule){ daten=alt.daten; wieder=alt.stand||""; } }catch(e){}
-  var merke=function(){ try{ localStorage.setItem(SPEICHER,JSON.stringify({daten:daten,stand:new Date().toLocaleString("de-DE")})); }catch(e){} };
+  /* Eingaben bleiben nur in diesem Browser und werden 3 Tage nach der letzten Änderung automatisch gelöscht */
+  var FRIST=3*864e5, daten=neueDaten(), wieder="", abgelaufen="";
+  try{ var alt=JSON.parse(localStorage.getItem(SPEICHER)||"null");
+    if(alt&&alt.daten&&alt.daten.schule){
+      if(alt.ts && Date.now()-alt.ts>FRIST){ localStorage.removeItem(SPEICHER); abgelaufen=alt.stand||"früher"; }
+      else { daten=alt.daten; wieder=alt.stand||""; } } }catch(e){}
+  var merke=function(){ try{ localStorage.setItem(SPEICHER,JSON.stringify({daten:daten,stand:new Date().toLocaleString("de-DE"),ts:Date.now()})); }catch(e){} };
+  var loeschen=function(){ try{ localStorage.removeItem(SPEICHER); }catch(e){} };
   var KL={}; CFG.klassen.forEach(function(k){ KL[k.wk]=k; });
   var teamName=function(t){ var gleiche=daten.mannschaften.filter(function(x){ return x.wk===t.wk; }); return t.wk+(gleiche.length>1?" · Mannschaft "+t.nr:""); };
 
@@ -91,7 +96,8 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-s
     app.innerHTML='<header class="kopf"><div class="kopf-in"><div class="marke">Meldebogen Badminton</div><h1>'+esc(v.name)+'</h1><p class="meta">'+esc([datumDe(v.datum),v.ort].filter(Boolean).join(" · "))+'</p></div></header><main class="haupt">'+
       '<div class="info">'+(schluss?"<span>Meldeschluss: <b>"+esc(schluss)+"</b></span>":"")+(CFG.email?'<span>Meldung an: <b><a href="mailto:'+esc(CFG.email)+'">'+esc(CFG.email)+"</a></b></span>":"")+(CFG.hinweis?"<span>"+esc(CFG.hinweis)+"</span>":"")+"</div>"+
       (vorbei?'<p class="meldung w">Der Meldeschluss ist vorbei. Bitte sprecht euch mit dem Ausrichter ab.</p>':"")+
-      (wieder?'<p class="meldung nicht-drucken">Eure Eingaben vom '+esc(wieder)+" sind wieder da.</p>":"")+
+      (wieder?'<p class="meldung nicht-drucken">Eure Eingaben vom '+esc(wieder)+" sind wieder da (in diesem Browser gespeichert).</p>":"")+
+      (abgelaufen?'<p class="meldung w nicht-drucken">Eure Eingaben vom '+esc(abgelaufen)+" wurden nach 3 Tagen automatisch gelöscht. Habt ihr die Meldung schon gespeichert? Dann unten mit „📂 Gespeicherte Meldung öffnen“ die .json-Datei laden.</p>":"")+
       '<section class="karte"><h2><span class="nr">1</span>Eure Schule</h2><div class="raster">'+
       feld("name","Name der Schule (ohne Ort)",s.name,"Name eurer Schule")+feld("ort","Ort",s.ort,"Ort der Schule")+feld("schulnummer","Schulnummer (falls bekannt)",s.schulnummer,"")+
       feld("ansprechpartner","Ansprechpartner:in",s.ansprechpartner,"Vor- und Nachname")+feld("email","E-Mail",s.email,"für Rückfragen")+feld("telefon","Telefon (freiwillig)",s.telefon,"")+"</div></section>"+
@@ -101,12 +107,15 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-s
       '<div id="teams"></div></section>'+
       '<section class="karte"><h2><span class="nr">3</span>Prüfen, speichern, abschicken</h2><ul class="probleme" id="pruefung"></ul>'+
       '<div class="knoepfe"><button class="btn haupt-btn" data-act="speichern">💾 Meldung als Datei speichern</button>'+(SLPDF?'<button class="btn haupt-btn" data-act="schuelerliste">📄 Offizielle Schülerliste (PDF)</button>':'')+'<button class="btn" data-act="drucken">🖨 Drucken</button>'+
-      '<label class="btn">📂 Gespeicherte Meldung öffnen<input type="file" accept=".json,application/json" data-act="laden" hidden></label><button class="btn gefahr" data-act="leeren">Alles leeren</button></div>'+
+      '<label class="btn">📂 Gespeicherte Meldung öffnen<input type="file" accept=".json,application/json" data-act="laden" hidden></label><button class="btn gefahr" data-act="leeren">🗑 Alle Eingaben löschen</button></div>'+
       '<p id="hinweis" class="meldung" hidden></p>'+
       '<ol class="schritte"><li>„Meldung als Datei speichern“ klicken. Es entsteht eine Datei „Meldung_Badminton_….json“.</li><li>Diese Datei per E-Mail'+(CFG.email?" an <b>"+esc(CFG.email)+"</b>":"")+" schicken"+(schluss?", spätestens am "+esc(schluss):"")+".</li>"+
       "<li>Später etwas ändern? Die Datei hier öffnen, ändern, neu speichern und noch einmal schicken. Die neue Meldung ersetzt die alte.</li>"+
       (SLPDF?"<li><b>Offizielle Schülerliste:</b> „📄 Offizielle Schülerliste (PDF)“ füllt das Formular der Landesstelle für den Schulsport automatisch aus. Ausdrucken, von Betreuer:in und Schulleitung unterschreiben, Schulstempel – und <b>am Wettkampftag vor Beginn beim Wettkampfleiter abgeben</b>.</li>":"")+"</ol>"+
-      '<p class="klein-text">Eure Eingaben bleiben auf diesem Computer gespeichert, auch wenn ihr den Browser schließt. Ins Internet wird nichts übertragen.</p></section>'+
+      '<div class="info nicht-drucken" style="display:block;margin-top:12px"><b>Wo bleiben eure Eingaben?</b><ul style="margin:6px 0 0;padding-left:20px">'+
+      '<li>Nur <b>in diesem Browser auf diesem Computer</b> – dort, wo ihr sie eingegeben habt. Ins Internet wird nichts übertragen.</li>'+
+      '<li>Öffnet ihr den Meldebogen in einem <b>anderen Browser</b> oder an einem <b>anderen Computer</b>, ist er leer. Dann nicht neu eintippen, sondern mit „📂 Gespeicherte Meldung öffnen“ eure gespeicherte .json-Datei laden. Klasse und E-Mail der Betreuer:in stehen nicht in der .json-Datei und müssen dann für die Schülerliste neu eingetragen werden – erstellt die Schülerliste deshalb am besten gleich mit.</li>'+
+      '<li>Die Eingaben werden <b>3 Tage nach der letzten Änderung automatisch gelöscht</b>. Sofort löschen: „🗑 Alle Eingaben löschen“ (z. B. an einem gemeinsam genutzten Schulcomputer).</li></ul></div></section>'+
       '<section class="karte klein-text"><b>Datenschutzhinweis:</b> Die Angaben (Name, Vorname, Jahrgang, Schule; Betreuer:in mit freiwilligen Kontaktdaten) werden nur zur Organisation und Durchführung dieses Schulsportwettbewerbs verwendet – für Meldung, Aufstellung, Ergebnisse und die Weitermeldung der Ergebnisse. '+
       'Verantwortlich ist die Wettkampfleitung'+(CFG.email?' ('+esc(CFG.email)+')':'')+'. Die Klasse steht nur auf der Schülerliste und wird nicht mitgeschickt. Die Daten werden gelöscht, sobald sie für den Wettbewerb nicht mehr benötigt werden. '+
       (CFG.datenschutzUrl?'Ausführlich: <a href="'+esc(CFG.datenschutzUrl)+'" target="_blank" rel="noopener">Datenschutzhinweis</a>.':'')+'</section></main>';
@@ -272,8 +281,9 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-s
     else if(act==="speichern") speichern();
     else if(act==="schuelerliste") schuelerliste(b);
     else if(act==="drucken") window.print();
-    else if(act==="leeren"){ if(b.getAttribute("data-sicher")!=="1"){ b.setAttribute("data-sicher","1"); b.textContent="Wirklich alles leeren?"; setTimeout(function(){ b.removeAttribute("data-sicher"); b.textContent="Alles leeren"; },4000); return; }
-      daten=neueDaten(); merke(); wieder=""; seite(); }
+    else if(act==="leeren"){ if(b.getAttribute("data-sicher")!=="1"){ b.setAttribute("data-sicher","1"); b.textContent="Wirklich alle Eingaben löschen?"; setTimeout(function(){ b.removeAttribute("data-sicher"); b.textContent="🗑 Alle Eingaben löschen"; },4000); return; }
+      daten=neueDaten(); loeschen(); wieder=""; abgelaufen=""; seite();
+      var h=document.getElementById("hinweis"); h.hidden=false; h.className="meldung"; h.textContent="Alle Eingaben auf diesem Computer sind gelöscht."; }
   });
   app.addEventListener("input",function(e){ var el=e.target;
     var sf=el.getAttribute&&el.getAttribute("data-schule"); if(sf){ daten.schule[sf]=el.value; merke(); pruefen(); return; }
