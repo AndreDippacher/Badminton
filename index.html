@@ -240,8 +240,9 @@ video#scv{width:100%;max-height:50vh;border-radius:12px;background:#000;transfor
     <button data-t="teams">2 Mannschaften</button>
     <button data-t="plan">3 Begegnungen</button>
     <button data-t="courts">4 Spielfelder</button>
-    <button data-t="result">5 Endergebnis</button>
-    <button data-t="print">6 Drucken</button>
+    <button data-t="zeit">5 Zeitplan</button>
+    <button data-t="result">6 Endergebnis</button>
+    <button data-t="print">7 Drucken</button>
   </nav><button class="scanbtn" id="bScan" title="Ergebnis-QR (Gerät am Feld) oder Aufstellungs-QR (Betreuer) mit der Kamera einlesen">📷 Scannen</button></div>
 </header>
 <main id="main"></main>
@@ -313,8 +314,13 @@ function load(){
   DB.list.forEach(c=>c.teams.forEach(t=>{ if(!t.id) t.id=uid(); }));
 }
 let saveT=null;
-function save(){ DB.list.forEach(c=>{ resolveKO(c); applyStoredLineups(c); }); clearTimeout(saveT); saveT=setTimeout(saveNow,250); }
-function saveNow(){ DB.list.forEach(c=>{ resolveKO(c); applyStoredLineups(c); }); try{ localStorage.setItem(STORE, JSON.stringify(DB)); }catch(e){ toast("Automatisches Speichern im Browser nicht möglich – bitte „Speichern“ nutzen."); } }
+/* Spieldauer messen: Start (läuft) bis Ergebnis (eingegeben oder gescannt) */
+function stampTimes(c){ const now=Date.now(); c.matches.forEach(m=>m.games.forEach(g=>{ const done=gameRes(g).done;
+  if(g.st==="live"&&!done&&!g.t0) g.t0=now;
+  if(!done&&g.st!=="live"){ delete g.t0; delete g.t1; }
+  if(done&&!g.t1) g.t1=now; if(!done) delete g.t1; })); }
+function save(){ DB.list.forEach(c=>{ resolveKO(c); applyStoredLineups(c); stampTimes(c); }); clearTimeout(saveT); saveT=setTimeout(saveNow,250); }
+function saveNow(){ DB.list.forEach(c=>{ resolveKO(c); applyStoredLineups(c); stampTimes(c); }); try{ localStorage.setItem(STORE, JSON.stringify(DB)); }catch(e){ toast("Automatisches Speichern im Browser nicht möglich – bitte „Speichern“ nutzen."); } }
 
 const tName = (i,c=C) => i==null ? "offen" : ((c.teams[i] && c.teams[i].name.trim()) || ("Schule "+LET[i]));
 const pName = (ti,pid,c=C) => pid ? ((c.teams[ti].p[pid]||"").trim() || ("("+PLAB[pid]+" "+LET[ti]+")")) : "";
@@ -413,6 +419,7 @@ function render(){
   else if(view.tab==="courts") M.innerHTML=vCourts();
   else if(view.tab==="result") M.innerHTML=vResult();
   else if(view.tab==="print") M.innerHTML=vPrint();
+  else if(view.tab==="zeit") M.innerHTML=vZeit();
 }
 
 /* Ablauf-Übersicht: was ist zu tun, was ist erledigt? */
@@ -619,50 +626,89 @@ function suggestions(){
   return out;
 }
 const qid=x=>`${x.c.id}|${x.mi}|${x.gi}`;
-/* ===== Gemeinsamer Zeitplan (Vorschau) =====
-   Spielt den Rest mit denselben Feldvorschlägen durch (feste Spieldauer) – auf Kopien, ohne etwas zu verändern. */
+/* ===== Zeitplan (Vorschau) =====
+   Spielt den Rest mit denselben Feldvorschlägen durch – auf Kopien, ohne etwas zu verändern.
+   Spieldauer = Minuten je Satz (gemessen, sonst aus Ø Spieldauer) × erwartete Sätze (2 + Wahrscheinlichkeit 3. Satz). */
 const HCOL=["#e3f1ea","#e4ecfb","#fbeee0","#f3e6f6"], HINK=["#1a6b4a","#2a55a8","#9a5a10","#7a3a8a"];
-function forecast(){
-  const hc=hallComps(), D=Math.max(5,+(C.meta.dauer||15)); const keepL=DB.list, keepC=C;
+const median=a=>{ if(!a.length) return null; const b=[...a].sort((x,y)=>x-y), k=b.length>>1; return b.length%2?b[k]:(b[k-1]+b[k])/2; };
+function durStats(){
+  let nG=0,n3=0; const share={}, tsh={}, per=[], add=(o,k,w,l)=>{ const v=o[k]||(o[k]=[0,0]); v[0]+=w; v[1]+=l; };
+  hallComps().forEach(c=>c.matches.forEach(m=>{ if(m.a==null||m.b==null) return; m.games.forEach((g,gi)=>{ if(!gameRes(g).done) return;
+    let pa=0,pb=0,ns=0; g.s.forEach(x=>{ const a=num(x[0]),b=num(x[1]); if(a==null||b==null) return; pa+=a; pb+=b; ns++; });
+    const n=GAMES[gi].d?2:1;
+    g.pa.slice(0,n).filter(Boolean).forEach(p=>add(share,c.id+":"+m.a+":"+p,pa,pb)); g.pb.slice(0,n).filter(Boolean).forEach(p=>add(share,c.id+":"+m.b+":"+p,pb,pa));
+    add(tsh,c.id+":"+m.a,pa,pb); add(tsh,c.id+":"+m.b,pb,pa);
+    nG++; if(ns===3) n3++;
+    if(g.t0&&g.t1&&ns){ const mn=(g.t1-g.t0)/60000/ns; if(mn>=1.5&&mn<=30) per.push({mn,d:GAMES[gi].d}); } }); }));
+  const fb=Math.max(5,+(C.meta.dauer||15))/2.3, all=median(per.map(x=>x.mn));
+  const sm=median(per.filter(x=>!x.d).map(x=>x.mn)), dm=median(per.filter(x=>x.d).map(x=>x.mn));
+  const nS=per.filter(x=>!x.d).length, nD=per.length-nS;
+  return {share,tsh,n:per.length, fb, p3prior: nG>=6 ? Math.min(0.6,Math.max(0.1,n3/nG)) : 0.3, setS: nS>=3?sm:(per.length>=3?all:fb), setD: nD>=3?dm:(per.length>=3?all:fb)};
+}
+function strength(S,c,m,g,side){ const ti=side==="a"?m.a:m.b, n=GAMES[m.games.indexOf(g)].d?2:1;
+  const v=(side==="a"?g.pa:g.pb).slice(0,n).filter(Boolean).map(p=>S.share[c.id+":"+ti+":"+p]).filter(x=>x&&x[0]+x[1]>=30).map(x=>x[0]/(x[0]+x[1]));
+  if(v.length) return v.reduce((a,b)=>a+b,0)/v.length;
+  const t=S.tsh[c.id+":"+ti]; return t&&t[0]+t[1]>=40 ? t[0]/(t[0]+t[1]) : null; }
+function gameEst(S,x){ const sa=strength(S,x.c,x.m,x.g,"a"), sb=strength(S,x.c,x.m,x.g,"b");
+  let p3=S.p3prior, known=false;
+  if(sa!=null&&sb!=null){ const q=1/(1+Math.exp(-14*(sa-sb))); p3=2*q*(1-q); known=true; }
+  const setMin=GAMES[x.gi].d?S.setD:S.setS;
+  return {p3, known, setMin, exp:setMin*(2+p3)}; }
+function rng(seed){ return ()=>{ seed|=0; seed=seed+0x6D2B79F5|0; let t=Math.imul(seed^seed>>>15,1|seed); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; }
+function forecast(rand){
+  const hc=hallComps(), S=durStats(), now=Date.now(); const keepL=DB.list, keepC=C;
   const clones=hc.map(c=>JSON.parse(JSON.stringify(c))); const ci=new Map(clones.map((c,i)=>[c.id,i]));
+  const dur=e=> rand ? e.setMin*(rand()<e.p3?3:2)*(0.8+0.4*rand()) : e.exp;
   const slots=[], fin={}, live=[]; let t=0;
   try{ DB.list=clones; C=clones[hc.indexOf(keepC)];
-    allGames().forEach(x=>{ if(x.g.st==="live"&&!gameRes(x.g).done) live.push({x,end:Math.round(D/2)}); });
+    allGames().forEach(x=>{ if(x.g.st==="live"&&!gameRes(x.g).done){ const e=gameEst(S,x), d=dur(e), el=x.g.t0?(now-x.g.t0)/60000:d/2; live.push({x,end:Math.max(1,d-el)}); } });
     const done=c=>c.matches.every(m=>m.a!=null&&m.b!=null&&m.games.every(g=>gameRes(g).done));
-    for(let guard=0;guard<400;guard++){
-      Object.entries(suggestions()).forEach(([k,x])=>{ x.g.st="live"; x.g.court=String(k);
-        live.push({x,end:t+D}); slots.push({t,k:+k,ci:ci.get(x.c.id),wk:x.c.meta.wk||"Wettkampf",g:GAMES[x.gi].s,r:shortRound(x.m),ab:LET[x.m.a]+"–"+LET[x.m.b],
+    for(let guard=0;guard<500;guard++){
+      Object.entries(suggestions()).forEach(([k,x])=>{ x.g.st="live"; x.g.court=String(k); const e=gameEst(S,x), d=dur(e);
+        live.push({x,end:t+d}); slots.push({t,d,k:+k,p3:e.p3,known:e.known,id:`${x.c.id}|${x.mi}|${x.gi}`,ci:ci.get(x.c.id),wk:x.c.meta.wk||"Wettkampf",g:GAMES[x.gi].s,r:shortRound(x.m),ab:LET[x.m.a]+"–"+LET[x.m.b],
           full:!!(gamePlayers(x.m,x.g,"a",x.c)&&gamePlayers(x.m,x.g,"b",x.c))}); });
       if(!live.length) break;
       live.sort((a,b)=>a.end-b.end); t=live[0].end;
-      while(live.length&&live[0].end===t){ const {x}=live.shift(); x.g.s=[["21","0"],["21","0"],["",""]]; x.g.st="done"; }
+      while(live.length&&live[0].end<=t+0.01){ const {x}=live.shift(); x.g.s=[["21","0"],["21","0"],["",""]]; x.g.st="done"; }
       clones.forEach(c=>{ resolveKO(c); if(fin[c.id]==null&&done(c)) fin[c.id]=t; });
     }
   } finally { DB.list=keepL; C=keepC; }
-  return {hc,D,slots,fin,end:t};
+  return {hc,S,slots,fin,end:t};
 }
-function fcBase(){ const started=allGames().some(x=>x.g.st==="live"||gameRes(x.g).done);
-  const b=C.meta.beginn; if(!started && /^\d{1,2}:\d{2}$/.test(b||"")){ const [h,m]=b.split(":").map(Number); return h*60+m; }
-  const d=new Date(); return Math.ceil((d.getHours()*60+d.getMinutes())/5)*5; }
+function fcStarted(){ return allGames().some(x=>x.g.st==="live"||gameRes(x.g).done); }
+function fcBase(){ const b=C.meta.beginn;
+  if(!fcStarted() && /^\d{1,2}:\d{2}$/.test(b||"")){ const [h,m]=b.split(":").map(Number); return h*60+m; }
+  const d=new Date(); return d.getHours()*60+d.getMinutes()+d.getSeconds()/60; }
 const hhmm=v=>{ v=((Math.round(v)%1440)+1440)%1440; return String(Math.floor(v/60)).padStart(2,"0")+":"+String(v%60).padStart(2,"0"); };
-function vForecast(forPrint){
-  const {hc,D,slots,fin}=forecast(), F=hallCourts(), base=fcBase(); const multi=hc.length>1;
-  const times=[...new Set(slots.map(s=>s.t))].sort((a,b)=>a-b);
-  let h=forPrint?"":`<div class="card"><div class="row"><h2 style="margin:0">${multi?"Gemeinsamer Zeitplan":"Zeitplan"} (Vorschau)</h2><span class="sp"></span>
+function fcRange(hc){ const R={}; hc.forEach(c=>R[c.id]=[]);
+  for(let k=1;k<=24;k++){ const f=forecast(rng(k*7919)); hc.forEach(c=>{ if(f.fin[c.id]!=null) R[c.id].push(f.fin[c.id]); }); }
+  const q=(a,p)=>{ const b=[...a].sort((x,y)=>x-y); return b[Math.min(b.length-1,Math.floor(p*b.length))]; };
+  const out={}; hc.forEach(c=>{ const a=R[c.id]; if(a.length) out[c.id]=[q(a,0.1),q(a,0.9)]; }); return out; }
+function vZeitTable(forPrint,F0){
+  const F=F0||forecast(), {hc,S,slots,fin}=F, NF=hallCourts(), base=fcBase(), multi=hc.length>1; const rg=forPrint?null:fcRange(hc);
+  let h=`<div class="row" style="gap:8px;margin:6px 0 10px">${hc.map((c,i)=>{ const f=fin[c.id], p=compProgress(c), r=rg&&rg[c.id];
+      return `<div style="background:${HCOL[i%4]};color:${HINK[i%4]};border-radius:9px;padding:6px 10px"><b>${esc(c.meta.wk||"Wettkampf")}</b>: ${p.d===p.t&&p.t?"fertig ✓":f==null?"–":`fertig ca. <b>${hhmm(base+f)} Uhr</b>${r&&r[1]-r[0]>=5?` <span class="small">(wahrscheinlich ${hhmm(base+r[0])}–${hhmm(base+r[1])})</span>`:""}`}</div>`; }).join("")}
+    ${multi&&hc.every(c=>fin[c.id]!=null)?`<div class="small muted" style="align-self:center">Abstand der Siegerehrungen ca. ${Math.round(Math.max(...hc.map(c=>fin[c.id]))-Math.min(...hc.map(c=>fin[c.id])))} Min.</div>`:""}</div>`;
+  if(!slots.length) return h+`<p class="muted">Keine offenen Spiele mehr.</p>`;
+  const rows=new Map(); slots.forEach(s=>{ const b=Math.round((base+s.t)/5)*5; if(!rows.has(b)) rows.set(b,[]); rows.get(b).push(s); });
+  h+=`<div class="${forPrint?"":"tscroll"}"><table class="t fct"><thead><tr><th>ca.</th>${Array.from({length:NF},(_,k)=>`<th>Feld ${k+1}</th>`).join("")}</tr></thead><tbody>`;
+  [...rows.keys()].sort((a,b)=>a-b).forEach(b=>{ const row=rows.get(b);
+    h+=`<tr><td><b>${hhmm(b)}</b></td>${Array.from({length:NF},(_,k)=>{ const L=row.filter(s=>s.k===k+1); if(!L.length) return `<td></td>`;
+      return `<td style="background:${HCOL[L[0].ci%4]};color:${HINK[L[0].ci%4]}">${L.map(s=>`${multi?`<div style="font-size:11px;font-weight:700">${esc(s.wk)}</div>`:""}<b>${esc(s.g)}</b>${s.known&&s.p3>=0.4?` <span title="ausgeglichen – 3. Satz zu ${Math.round(s.p3*100)} % wahrscheinlich">⚖</span>`:""}<div style="font-size:11.5px">${esc(s.r)} · ${s.ab}${s.full?"":" ·?"} · ~${Math.round(s.d)}′</div>`).join("<hr style='margin:3px 0;border:0;border-top:1px solid #0002'>")}</td>`; }).join("")}</tr>`; });
+  return h+`</tbody></table></div><p class="small muted">Uhrzeiten auf 5 Minuten gerundet · ~12′ = erwartete Spieldauer · ⚖ = ausgeglichene Paarung, ein 3. Satz ist wahrscheinlich · „?“ = Aufstellung fehlt noch · leere Zellen = Feld frei (Spieler noch im Einsatz${multi&&hallPace()?" oder Wettkampf wartet wegen „Gleichzeitig fertig werden“":""}).</p>`;
+}
+function vZeit(){
+  const hc=hallComps(), F=forecast(), S=F.S, multi=hc.length>1;
+  const fm=v=>`${Math.floor(v)}:${String(Math.round((v%1)*60)).padStart(2,"0")}`;
+  return `<div class="card"><div class="row"><h2 style="margin:0">${multi?"Gemeinsamer Zeitplan":"Zeitplan"} (Vorschau)${multi?`: ${hc.map(c=>esc(c.meta.wk||"Wettkampf")).join(" + ")}`:""}</h2><span class="sp"></span>
     <label class="small">Beginn <input type="time" data-hm="beginn" value="${esc(C.meta.beginn||"")}" style="width:110px"></label>
     <label class="small">Ø Spieldauer <input type="number" min="5" max="60" data-hm="dauer" value="${esc(C.meta.dauer||15)}" style="width:64px"> Min.</label>
     <button class="btn sm" data-prt="plan">🖨 Zeitplan drucken</button></div>
-    <p class="small muted">So würde der Rest des Turniers ablaufen, wenn jeder Vorschlag der App übernommen wird und jedes Spiel ${D} Minuten dauert. Die Vorschau rechnet sich nach jedem Ergebnis neu${allGames().some(x=>x.g.st==="live"||gameRes(x.g).done)?" und beginnt bei der aktuellen Uhrzeit":""}.</p>`;
-  h+=`<div class="row" style="gap:8px;margin:6px 0 10px">${hc.map((c,i)=>{ const f=fin[c.id];
-      return `<div style="background:${HCOL[i%4]};color:${HINK[i%4]};border-radius:9px;padding:6px 10px;font-weight:700">${esc(c.meta.wk||"Wettkampf")}: ${f==null?(compProgress(c).d===compProgress(c).t?"fertig ✓":"–"):`fertig ca. ${hhmm(base+f)} Uhr`}</div>`; }).join("")}
-    ${multi&&hc.every(c=>fin[c.id]!=null)?`<div class="small muted" style="align-self:center">Abstand der Siegerehrungen ca. ${Math.max(...hc.map(c=>fin[c.id]))-Math.min(...hc.map(c=>fin[c.id]))} Min.</div>`:""}</div>`;
-  if(!slots.length) return h+`<p class="muted">Keine offenen Spiele mehr.</p>${forPrint?"":"</div>"}`;
-  h+=`<div class="${forPrint?"":"tscroll"}"><table class="t fct"><thead><tr><th>Beginn</th>${Array.from({length:F},(_,k)=>`<th>Feld ${k+1}</th>`).join("")}</tr></thead><tbody>`;
-  times.forEach(tt=>{ const row=slots.filter(s=>s.t===tt);
-    h+=`<tr><td><b>${hhmm(base+tt)}</b></td>${Array.from({length:F},(_,k)=>{ const s=row.find(s=>s.k===k+1); if(!s) return `<td></td>`;
-      return `<td style="background:${HCOL[s.ci%4]};color:${HINK[s.ci%4]}">${multi?`<div style="font-size:11px;font-weight:700">${esc(s.wk)}</div>`:""}<b>${esc(s.g)}</b><div style="font-size:11.5px">${esc(s.r)} · ${s.ab}${s.full?"":" ·?"}</div></td>`; }).join("")}</tr>`; });
-  h+=`</tbody></table></div><p class="small muted">Leere Zellen = Feld frei (Spieler noch im Einsatz${multi&&hallPace()?" oder Wettkampf wartet wegen „Gleichzeitig fertig werden“":""}). „?“ = Aufstellung fehlt noch. Es ist eine Planung – die echte Reihenfolge ergibt sich aus den Vorschlägen oben.</p>`;
-  return h+(forPrint?"":"</div>");
+    <p class="small muted">So läuft der Rest des Turniers voraussichtlich, wenn die Vorschläge der App übernommen werden. ${fcStarted()?"Die Vorschau beginnt bei der aktuellen Uhrzeit und rechnet nach jedem Ergebnis neu.":"Vor dem Start gilt die eingetragene Beginn-Uhrzeit."}</p>
+    <p class="note info" style="margin:6px 0">${S.n>=3?`<b>Gemessen:</b> ${S.n} Spiele (Start bis Ergebnis) · Einzel ca. ${fm(S.setS)} Min. je Satz · Doppel/Mixed ca. ${fm(S.setD)} Min. je Satz. Die Ø Spieldauer wird jetzt nicht mehr gebraucht.`
+      :`<b>Noch zu wenig gemessen</b> (${S.n} von mindestens 3 Spielen): Bis dahin gilt die Ø Spieldauer von ${+(C.meta.dauer||15)} Minuten. Gemessen wird automatisch von <b>▶ Spiel starten</b> bis zur Eingabe oder zum Scan des Ergebnisses.`}
+      Spielstärke aus den bisherigen Ergebnissen (gewonnene Punkte je Spieler, sonst je Schule): Bei ausgeglichenen Paarungen rechnet die App öfter mit einem 3. Satz (⚖), bei klaren seltener. Ohne Ergebnisse gilt der Anteil der bisherigen Dreisatzspiele (anfangs 30 %).</p>
+    ${vZeitTable(false,F)}</div>`;
 }
 function vCourts(){
   const {F,busy,onCourt,free}=courtState(); const sug=suggestions(); const cand0=candidates(); const comps=hallComps(); const multi=comps.length>1;
@@ -688,10 +734,12 @@ function vCourts(){
       <div class="small">${cur?`Sätze: <b>${esc(cur)}</b>`:"läuft – Ergebnis kommt per QR"}</div>
       <div class="row"><button class="btn sm" data-qr="${qid(x)}">📱 QR</button><button class="btn sm" data-goto="${x.c.id}|${x.mi}">Spielbogen</button><button class="btn sm ghost" data-unlive="${qid(x)}">Feld freigeben</button></div>`; });
     h+=`</div>`; }
-  h+=`</div></div>${vForecast()}<div class="card queue"><h2>Wartende Spiele <span class="small muted">(in Vorschlags-Reihenfolge)</span></h2><p class="small muted">Ausgegraut = mindestens ein Spieler steht gerade auf einem Feld${multi&&hallPace()?" oder „⏸ später“: der Wettkampf wartet, damit alle gleichzeitig fertig werden (lässt sich trotzdem von Hand starten)":""}.</p>`;
-  const cand=candidates();
-  cand.forEach(x=>{ const blocked=pKeys(x).some(p=>busy.has(p));
-    h+=`<div class="qi ${blocked||x.hold?"blocked":""}">${x.hold?`<span class="pill" title="Wartet, damit die Wettkämpfe gleichzeitig fertig werden">⏸ später</span>`:""}${wk(x)}<span class="pill">${shortRound(x.m)}</span><span class="pill">${GAMES[x.gi].s}</span>
+  const FC=forecast(), at=new Map(FC.slots.map(s=>[s.id,s])), base=fcBase();
+  h+=`</div>${FC.hc.length?`<p class="small muted" style="margin:8px 0 0">Voraussichtlich fertig: ${FC.hc.map(c=>{ const f=FC.fin[c.id], p=compProgress(c); return `<b>${esc(c.meta.wk||"Wettkampf")}</b> ${p.d===p.t&&p.t?"✓":f==null?"–":"ca. "+hhmm(base+f)+" Uhr"}`; }).join(" · ")} – Einzelheiten im Reiter <b>5 Zeitplan</b>.</p>`:""}</div><div class="card queue"><h2>Wartende Spiele <span class="small muted">(${multi?"alle Wettkämpfe gemischt, ":""}in der Reihenfolge, in der sie voraussichtlich drankommen)</span></h2><p class="small muted">Ausgegraut = mindestens ein Spieler steht gerade auf einem Feld${multi&&hallPace()?" oder „⏸ später“: der Wettkampf wartet, damit alle gleichzeitig fertig werden (lässt sich trotzdem von Hand starten)":""}.</p>`;
+  const cand=candidates(); const tOf=x=>{ const s=at.get(qid(x)); return s?s.t:1e9; };
+  cand.sort((a,b)=>tOf(a)-tOf(b));
+  cand.forEach(x=>{ const blocked=pKeys(x).some(p=>busy.has(p)); const sl=at.get(qid(x));
+    h+=`<div class="qi ${blocked||x.hold?"blocked":""}">${x.hold?`<span class="pill" title="Wartet, damit die Wettkämpfe gleichzeitig fertig werden">⏸ später</span>`:""}${sl?`<span class="pill" style="background:#fff;border:1px solid var(--line);color:var(--ink)" title="voraussichtlicher Beginn laut Zeitplan">ca. ${hhmm(base+sl.t)} · F${sl.k}</span>`:""}${wk(x)}<span class="pill">${shortRound(x.m)}</span><span class="pill">${GAMES[x.gi].s}</span>
       <div class="tx"><b>${esc(tName(x.m.a,x.c))}</b> – <b>${esc(tName(x.m.b,x.c))}</b><br><span class="small">${esc(gamePlayers(x.m,x.g,"a",x.c)||"Aufstellung fehlt")} · gegen · ${esc(gamePlayers(x.m,x.g,"b",x.c)||"Aufstellung fehlt")}</span></div>
       ${free.length?`<select data-startsel="${qid(x)}" title="Spiel auf einem freien Feld starten"><option value="">▶ Starten auf …</option>${free.map(k=>`<option value="${k}">Feld ${k}</option>`).join("")}</select>`:""}
       <button class="btn sm" data-qr="${qid(x)}">📱 QR</button></div>`; });
@@ -762,7 +810,7 @@ document.addEventListener("click", e=>{
   if(t.dataset.start){ const r=parseRef(t.dataset.start); if(r.c) startGame(r.c,r.mi,r.gi,r.k); return; }
   if(t.dataset.unlive){ const r=parseRef(t.dataset.unlive); if(r.c){ r.c.matches[r.mi].games[r.gi].st=""; save(); render(); } return; }
   if(t.dataset.clear!=null){ if(!confirm("Sätze dieses Spiels löschen?")) return; const g=C.matches[view.match].games[+t.dataset.clear]; g.s=[["",""],["",""],["",""]]; if(g.st==="done") g.st=""; save(); render(); return; }
-  if(t.dataset.prt==="plan"){ const hc=hallComps(); return doPrint(`<div class="pg"><div class="ph"><div><div class="small">Badminton · ${esc(C.meta.ebene||"")} ${deDate(C.meta.datum)} ${esc(C.meta.ort||"")}</div><h1 style="font-size:16pt">Zeitplan (Vorschau): ${hc.map(c=>esc(c.meta.wk||"Wettkampf")).join(" + ")}</h1></div><div class="r small">Stand ${new Date().toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit"})} Uhr</div></div>${vForecast(true)}</div>`,`Zeitplan ${hc.map(c=>c.meta.wk).join(" ")}`); }
+  if(t.dataset.prt==="plan"){ const hc=hallComps(); return doPrint(`<div class="pg"><div class="ph"><div><div class="small">Badminton · ${esc(C.meta.ebene||"")} ${deDate(C.meta.datum)} ${esc(C.meta.ort||"")}</div><h1 style="font-size:16pt">Zeitplan (Vorschau): ${hc.map(c=>esc(c.meta.wk||"Wettkampf")).join(" + ")}</h1></div><div class="r small">Stand ${new Date().toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit"})} Uhr</div></div>${vZeitTable(true)}</div>`,`Zeitplan ${hc.map(c=>c.meta.wk).join(" ")}`); }
   if(t.dataset.prt){ const mi=view.match; if(t.dataset.prt==="end") return doPrint(prEnd(),`Endergebnis Badminton ${C.meta.wk} ${C.meta.ebene}`);
     if(t.dataset.prt==="bogen"){ C.matches[mi].printed=Date.now(); save(); return doPrint(prBogen(mi),`Spielbogen ${C.meta.wk} ${pairTitle(mi)}`); }
     if(t.dataset.prt==="slips") return doPrint(prSlips(mi,false),`Laufzettel ${C.meta.wk} ${pairTitle(mi)}`);
