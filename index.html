@@ -19,6 +19,10 @@ header.top{position:sticky;top:0;z-index:20;background:var(--acc);color:#fff;pad
 .brand small{font-weight:400;opacity:.85;font-size:13px}
 .top select{background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.35);color:#fff;border-radius:8px;padding:6px 8px;max-width:260px}
 .top select option{color:#000}
+table.fct td{font-size:13px;padding:5px 6px;min-width:84px;line-height:1.25}
+.pg table.fct{width:100%;table-layout:fixed}
+.pg table.fct td,.pg table.fct th{font-size:8pt;padding:3px 2px;min-width:0;-webkit-print-color-adjust:exact;print-color-adjust:exact;overflow:hidden}
+.pg table.fct td div{font-size:7pt!important}
 .compbar{display:flex;gap:6px;align-items:center;overflow-x:auto;margin-top:8px;padding-bottom:2px}
 .compbar .lbl{font-size:12px;opacity:.85;white-space:nowrap}
 .cchip{display:flex;flex-direction:column;align-items:flex-start;gap:1px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.35);color:#fff;border-radius:10px;padding:5px 11px;cursor:pointer;white-space:nowrap;font:inherit;text-align:left;line-height:1.2}
@@ -615,6 +619,51 @@ function suggestions(){
   return out;
 }
 const qid=x=>`${x.c.id}|${x.mi}|${x.gi}`;
+/* ===== Gemeinsamer Zeitplan (Vorschau) =====
+   Spielt den Rest mit denselben Feldvorschlägen durch (feste Spieldauer) – auf Kopien, ohne etwas zu verändern. */
+const HCOL=["#e3f1ea","#e4ecfb","#fbeee0","#f3e6f6"], HINK=["#1a6b4a","#2a55a8","#9a5a10","#7a3a8a"];
+function forecast(){
+  const hc=hallComps(), D=Math.max(5,+(C.meta.dauer||15)); const keepL=DB.list, keepC=C;
+  const clones=hc.map(c=>JSON.parse(JSON.stringify(c))); const ci=new Map(clones.map((c,i)=>[c.id,i]));
+  const slots=[], fin={}, live=[]; let t=0;
+  try{ DB.list=clones; C=clones[hc.indexOf(keepC)];
+    allGames().forEach(x=>{ if(x.g.st==="live"&&!gameRes(x.g).done) live.push({x,end:Math.round(D/2)}); });
+    const done=c=>c.matches.every(m=>m.a!=null&&m.b!=null&&m.games.every(g=>gameRes(g).done));
+    for(let guard=0;guard<400;guard++){
+      Object.entries(suggestions()).forEach(([k,x])=>{ x.g.st="live"; x.g.court=String(k);
+        live.push({x,end:t+D}); slots.push({t,k:+k,ci:ci.get(x.c.id),wk:x.c.meta.wk||"Wettkampf",g:GAMES[x.gi].s,r:shortRound(x.m),ab:LET[x.m.a]+"–"+LET[x.m.b],
+          full:!!(gamePlayers(x.m,x.g,"a",x.c)&&gamePlayers(x.m,x.g,"b",x.c))}); });
+      if(!live.length) break;
+      live.sort((a,b)=>a.end-b.end); t=live[0].end;
+      while(live.length&&live[0].end===t){ const {x}=live.shift(); x.g.s=[["21","0"],["21","0"],["",""]]; x.g.st="done"; }
+      clones.forEach(c=>{ resolveKO(c); if(fin[c.id]==null&&done(c)) fin[c.id]=t; });
+    }
+  } finally { DB.list=keepL; C=keepC; }
+  return {hc,D,slots,fin,end:t};
+}
+function fcBase(){ const started=allGames().some(x=>x.g.st==="live"||gameRes(x.g).done);
+  const b=C.meta.beginn; if(!started && /^\d{1,2}:\d{2}$/.test(b||"")){ const [h,m]=b.split(":").map(Number); return h*60+m; }
+  const d=new Date(); return Math.ceil((d.getHours()*60+d.getMinutes())/5)*5; }
+const hhmm=v=>{ v=((Math.round(v)%1440)+1440)%1440; return String(Math.floor(v/60)).padStart(2,"0")+":"+String(v%60).padStart(2,"0"); };
+function vForecast(forPrint){
+  const {hc,D,slots,fin}=forecast(), F=hallCourts(), base=fcBase(); const multi=hc.length>1;
+  const times=[...new Set(slots.map(s=>s.t))].sort((a,b)=>a-b);
+  let h=forPrint?"":`<div class="card"><div class="row"><h2 style="margin:0">${multi?"Gemeinsamer Zeitplan":"Zeitplan"} (Vorschau)</h2><span class="sp"></span>
+    <label class="small">Beginn <input type="time" data-hm="beginn" value="${esc(C.meta.beginn||"")}" style="width:110px"></label>
+    <label class="small">Ø Spieldauer <input type="number" min="5" max="60" data-hm="dauer" value="${esc(C.meta.dauer||15)}" style="width:64px"> Min.</label>
+    <button class="btn sm" data-prt="plan">🖨 Zeitplan drucken</button></div>
+    <p class="small muted">So würde der Rest des Turniers ablaufen, wenn jeder Vorschlag der App übernommen wird und jedes Spiel ${D} Minuten dauert. Die Vorschau rechnet sich nach jedem Ergebnis neu${allGames().some(x=>x.g.st==="live"||gameRes(x.g).done)?" und beginnt bei der aktuellen Uhrzeit":""}.</p>`;
+  h+=`<div class="row" style="gap:8px;margin:6px 0 10px">${hc.map((c,i)=>{ const f=fin[c.id];
+      return `<div style="background:${HCOL[i%4]};color:${HINK[i%4]};border-radius:9px;padding:6px 10px;font-weight:700">${esc(c.meta.wk||"Wettkampf")}: ${f==null?(compProgress(c).d===compProgress(c).t?"fertig ✓":"–"):`fertig ca. ${hhmm(base+f)} Uhr`}</div>`; }).join("")}
+    ${multi&&hc.every(c=>fin[c.id]!=null)?`<div class="small muted" style="align-self:center">Abstand der Siegerehrungen ca. ${Math.max(...hc.map(c=>fin[c.id]))-Math.min(...hc.map(c=>fin[c.id]))} Min.</div>`:""}</div>`;
+  if(!slots.length) return h+`<p class="muted">Keine offenen Spiele mehr.</p>${forPrint?"":"</div>"}`;
+  h+=`<div class="${forPrint?"":"tscroll"}"><table class="t fct"><thead><tr><th>Beginn</th>${Array.from({length:F},(_,k)=>`<th>Feld ${k+1}</th>`).join("")}</tr></thead><tbody>`;
+  times.forEach(tt=>{ const row=slots.filter(s=>s.t===tt);
+    h+=`<tr><td><b>${hhmm(base+tt)}</b></td>${Array.from({length:F},(_,k)=>{ const s=row.find(s=>s.k===k+1); if(!s) return `<td></td>`;
+      return `<td style="background:${HCOL[s.ci%4]};color:${HINK[s.ci%4]}">${multi?`<div style="font-size:11px;font-weight:700">${esc(s.wk)}</div>`:""}<b>${esc(s.g)}</b><div style="font-size:11.5px">${esc(s.r)} · ${s.ab}${s.full?"":" ·?"}</div></td>`; }).join("")}</tr>`; });
+  h+=`</tbody></table></div><p class="small muted">Leere Zellen = Feld frei (Spieler noch im Einsatz${multi&&hallPace()?" oder Wettkampf wartet wegen „Gleichzeitig fertig werden“":""}). „?“ = Aufstellung fehlt noch. Es ist eine Planung – die echte Reihenfolge ergibt sich aus den Vorschlägen oben.</p>`;
+  return h+(forPrint?"":"</div>");
+}
 function vCourts(){
   const {F,busy,onCourt,free}=courtState(); const sug=suggestions(); const cand0=candidates(); const comps=hallComps(); const multi=comps.length>1;
   const wk=x=> multi?`<span class="pill" style="background:#eef0ef;color:#333">${esc(x.c.meta.wk||"Wettkampf")}</span> `:"";
@@ -639,7 +688,7 @@ function vCourts(){
       <div class="small">${cur?`Sätze: <b>${esc(cur)}</b>`:"läuft – Ergebnis kommt per QR"}</div>
       <div class="row"><button class="btn sm" data-qr="${qid(x)}">📱 QR</button><button class="btn sm" data-goto="${x.c.id}|${x.mi}">Spielbogen</button><button class="btn sm ghost" data-unlive="${qid(x)}">Feld freigeben</button></div>`; });
     h+=`</div>`; }
-  h+=`</div></div><div class="card queue"><h2>Wartende Spiele <span class="small muted">(in Vorschlags-Reihenfolge)</span></h2><p class="small muted">Ausgegraut = mindestens ein Spieler steht gerade auf einem Feld${multi&&hallPace()?" oder „⏸ später“: der Wettkampf wartet, damit alle gleichzeitig fertig werden (lässt sich trotzdem von Hand starten)":""}.</p>`;
+  h+=`</div></div>${vForecast()}<div class="card queue"><h2>Wartende Spiele <span class="small muted">(in Vorschlags-Reihenfolge)</span></h2><p class="small muted">Ausgegraut = mindestens ein Spieler steht gerade auf einem Feld${multi&&hallPace()?" oder „⏸ später“: der Wettkampf wartet, damit alle gleichzeitig fertig werden (lässt sich trotzdem von Hand starten)":""}.</p>`;
   const cand=candidates();
   cand.forEach(x=>{ const blocked=pKeys(x).some(p=>busy.has(p));
     h+=`<div class="qi ${blocked||x.hold?"blocked":""}">${x.hold?`<span class="pill" title="Wartet, damit die Wettkämpfe gleichzeitig fertig werden">⏸ später</span>`:""}${wk(x)}<span class="pill">${shortRound(x.m)}</span><span class="pill">${GAMES[x.gi].s}</span>
@@ -713,6 +762,7 @@ document.addEventListener("click", e=>{
   if(t.dataset.start){ const r=parseRef(t.dataset.start); if(r.c) startGame(r.c,r.mi,r.gi,r.k); return; }
   if(t.dataset.unlive){ const r=parseRef(t.dataset.unlive); if(r.c){ r.c.matches[r.mi].games[r.gi].st=""; save(); render(); } return; }
   if(t.dataset.clear!=null){ if(!confirm("Sätze dieses Spiels löschen?")) return; const g=C.matches[view.match].games[+t.dataset.clear]; g.s=[["",""],["",""],["",""]]; if(g.st==="done") g.st=""; save(); render(); return; }
+  if(t.dataset.prt==="plan"){ const hc=hallComps(); return doPrint(`<div class="pg"><div class="ph"><div><div class="small">Badminton · ${esc(C.meta.ebene||"")} ${deDate(C.meta.datum)} ${esc(C.meta.ort||"")}</div><h1 style="font-size:16pt">Zeitplan (Vorschau): ${hc.map(c=>esc(c.meta.wk||"Wettkampf")).join(" + ")}</h1></div><div class="r small">Stand ${new Date().toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit"})} Uhr</div></div>${vForecast(true)}</div>`,`Zeitplan ${hc.map(c=>c.meta.wk).join(" ")}`); }
   if(t.dataset.prt){ const mi=view.match; if(t.dataset.prt==="end") return doPrint(prEnd(),`Endergebnis Badminton ${C.meta.wk} ${C.meta.ebene}`);
     if(t.dataset.prt==="bogen"){ C.matches[mi].printed=Date.now(); save(); return doPrint(prBogen(mi),`Spielbogen ${C.meta.wk} ${pairTitle(mi)}`); }
     if(t.dataset.prt==="slips") return doPrint(prSlips(mi,false),`Laufzettel ${C.meta.wk} ${pairTitle(mi)}`);
@@ -733,6 +783,7 @@ document.addEventListener("input", e=>{
   }
 });
 document.addEventListener("change", e=>{
+  if(e.target.dataset && e.target.dataset.hm){ const k=e.target.dataset.hm; hallComps().forEach(c=>c.meta[k]=e.target.value); saveNow(); render(); return; }
   const t=e.target;
 
   if(t.id==="nSel"){ const n=+t.value; const hasRes=C.matches.some(x=>matchRes(x).any);
