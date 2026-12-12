@@ -34,15 +34,13 @@ nav a{color:#fff;background:rgba(255,255,255,.15);border:1px solid rgba(255,255,
 <script>
 const ANBIETER={
   name:"André Dippacher",
-  funktion:"Geschäftsführer Arbeitskreis „Sport in Schule und Verein“ und Koordinator Sport in Schule und Verein in der Stadt Schweinfurt",
-  anschrift:"",          // z. B. "Musterstraße 1, 97421 Schweinfurt"
-  email:"",              // z. B. "name@schule.de"
+  funktion:"Geschäftsführer des Arbeitskreises „Sport in Schule und Verein“ der Stadt Schweinfurt",
   stand:"Dezember 2026"
 };
 </script>
 
 <div class="card" id="impressum"><h2>Impressum</h2>
-<p><b>Angaben gemäß § 5 Digitale-Dienste-Gesetz (DDG) und verantwortlich für den Inhalt</b></p>
+<p><b>Verantwortlich für den Inhalt</b></p>
 <p id="anb"></p>
 <h3>Art des Angebots</h3>
 <p>Diese Webseiten sind ein unentgeltliches, nicht kommerzielles Hilfsmittel zur Organisation von Badminton-Schulsportwettbewerben (Meldung, Aufstellung, Ergebniserfassung und Auswertung). Es handelt sich um ein Arbeitsmittel, das von André Dippacher zur Verfügung gestellt wird; es ist kein offizielles Angebot der Landesstelle für den Schulsport oder einer Behörde.</p>
@@ -83,7 +81,7 @@ const ANBIETER={
 <ul>
 <li><b>Meldebogen:</b> Die Schule füllt eine Datei auf dem eigenen Computer aus. Die Eingaben werden nur dort im Browser gespeichert und <b>3 Tage nach der letzten Änderung automatisch gelöscht</b> (sofort: „Alle Eingaben löschen“). Die Meldung (.json-Datei) schickt die Schule per E-Mail an die Wettkampfleitung; die Schülerliste wird ausgedruckt und unterschrieben abgegeben.</li>
 <li><b>Auswertung (Wettkampfleitung):</b> im Browser des Rechners der Wettkampfleitung, bis der Wettkampf dort gelöscht wird. Eine Sicherung kann als Datei auf einem dienstlich zulässigen Speicher abgelegt werden.</li>
-<li><b>Betreuer-Seite und Ergebnis-App (Handys/iPads):</b> nur auf dem jeweiligen Gerät; die Daten werden nach <b>3 Tagen automatisch gelöscht</b> und können jederzeit sofort gelöscht werden.</li>
+<li><b>Betreuer-Seite und Ergebnis-App (Handys/Tablets):</b> nur auf dem jeweiligen Gerät; die Daten werden nach <b>3 Tagen automatisch gelöscht</b> und können jederzeit sofort gelöscht werden.</li>
 </ul>
 
 <h3>6. Übertragung zwischen den Geräten</h3>
@@ -102,8 +100,8 @@ const ANBIETER={
 </div>
 </main>
 <script>
-(function(){ const A=ANBIETER; const fehlt='<i style="color:#5d6b62">[wird ergänzt]</i>';
-  document.getElementById("anb").innerHTML=`<b>${A.name}</b><br>${A.funktion}<br>${A.anschrift||fehlt}<br>E-Mail: ${A.email?`<a href="mailto:${A.email}">${A.email}</a>`:fehlt}`;
+(function(){ const A=ANBIETER;
+  document.getElementById("anb").innerHTML=`<b>${A.name}</b><br>${A.funktion}`;
   document.getElementById("stand").textContent="Stand: "+A.stand; })();
 </script>
 </body>

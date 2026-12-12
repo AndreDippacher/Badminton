@@ -74,12 +74,12 @@ footer{color:var(--muted);font-size:13px;text-align:center;padding:10px}
 <div class="k3">
 <div><b>🖥 Auswertung</b>für die Wettkampfleitung am Mac/PC. Hier wird alles geplant, eingescannt, berechnet und gedruckt.<br><span class="url" id="u1"></span></div>
 <div><b>📨 Meldebogen</b>eine Datei, die die Wettkampfleitung erzeugt und per E-Mail an die Schulen schickt. Rücklauf als .json-Datei.</div>
-<div><b>📱 Ergebnis-App</b>auf den iPads an den Feldern. Wird über den Laufzettel-QR geöffnet; nach dem Spiel werden die Sätze eingetragen.<br><span class="url" id="u2"></span></div>
+<div><b>📱 Ergebnis-App</b>auf den Tablets/Handys an den Feldern. Wird über den Laufzettel-QR geöffnet; nach dem Spiel werden die Sätze eingetragen.<br><span class="url" id="u2"></span></div>
 <div><b>👤 Betreuer-Seite</b>auf dem Handy der Betreuer. Name, Ersatz für kranke Spieler und Aufstellung abgeben.<br><span class="url" id="u3"></span></div>
 </div>
 <h3>So fließen die Daten</h3>
 <div class="flow"><span>Meldebogen (E-Mail)</span><i>→ .json →</i><span>Auswertung</span><i>→ Betreuer-QR →</i><span>Betreuer-Handy</span><i>→ Aufstellungs-QR →</i><span>Auswertung</span></div>
-<div class="flow"><span>Auswertung</span><i>→ Laufzettel-QR →</i><span>iPad am Feld</span><i>→ Ergebnis-QR →</i><span>Auswertung</span></div>
+<div class="flow"><span>Auswertung</span><i>→ Laufzettel-QR →</i><span>Gerät am Feld</span><i>→ Ergebnis-QR →</i><span>Auswertung</span></div>
 <p>Alle QR-Codes werden <b>mit der Kamera direkt von Gerät zu Gerät</b> übertragen. In der Halle braucht es dafür kein Internet und kein WLAN.</p>
 </div>
 
@@ -91,7 +91,7 @@ footer{color:var(--muted);font-size:13px;text-align:center;padding:10px}
 <li><b>Rahmendaten</b> eintragen: Ebene (z. B. Stadtfinale), Wettkampfklasse, Ort, Datum, Anzahl Mannschaften, <b>Spielmodus</b>, Anzahl Spielfelder, Wettkampfleitung.</li>
 <li><b>Meldebogen erstellen und verschicken</b> – siehe Kapitel 3.</li>
 <li><b>Meldungen importieren</b>, sobald die Schulen ihre .json-Dateien geschickt haben.</li>
-<li>Optional: <b>Laufzettel</b> drucken (nur als Notlösung, falls ein iPad ausfällt).</li>
+<li>Optional: <b>Laufzettel</b> drucken (nur als Notlösung, falls ein Tablet/Handy ausfällt).</li>
 </ol>
 <div class="tip">Alles wird automatisch im Browser gespeichert. Für eine Sicherung oder zum Weitergeben an ein anderes Gerät: <span class="btnl">💾 Speichern</span> → Datei. Mit <span class="btnl">📂 Öffnen</span> wieder einlesen.</div>
 </div>
@@ -142,7 +142,7 @@ footer{color:var(--muted);font-size:13px;text-align:center;padding:10px}
 <table><tr><th>Gerät</th><th>Was tun (vorher, mit Internet)</th></tr>
 <tr><td><b>Mac/PC der Zentrale</b></td><td>Auswertung öffnen, Wettkampf prüfen. Beim ersten Scannen fragt der Browser nach der <b>Kamera</b> → erlauben. Läuft auf Mac und Windows in Chrome, Edge, Firefox und Safari.</td></tr>
 <tr><td><b>Windows-PC</b></td><td>Kamera für den Browser freigeben: <i>Einstellungen → Datenschutz und Sicherheit → Kamera</i> → „Kamerazugriff“ und „Desktop-Apps den Zugriff erlauben“ einschalten. Laptop: eingebaute Webcam genügt. Stand-PC ohne Kamera: USB-Webcam anschließen, am besten mit <b>Autofokus</b> (billige Kameras mit festem Fokus stellen nahe QR-Codes schlecht scharf). Ein <b>Android-Handy</b> kann unter Windows 11 über „Smartphone-Link“ als Kamera dienen; für ein iPhone braucht es unter Windows eine Zusatz-App (z. B. Camo). Im Scanner oben bei „Kamera“ die gewünschte Kamera wählen – wird gemerkt.</td></tr>
-<tr><td><b>iPads an den Feldern</b></td><td>Einmal die Ergebnis-App öffnen (<span class="url" id="u2b"></span>). Danach läuft sie auch ohne Netz. Tipp: Teilen → „Zum Home-Bildschirm“.</td></tr>
+<tr><td><b>Tablets/Handys an den Feldern</b></td><td>Einmal die Ergebnis-App öffnen (<span class="url" id="u2b"></span>). Danach läuft sie auch ohne Netz. Tipp: Teilen → „Zum Home-Bildschirm“.</td></tr>
 <tr><td><b>iPhone als Kamera (optional)</b></td><td>Am Mac kann das iPhone als Scanner-Kamera dienen (Integrationskamera): gleiche Apple-ID, WLAN und Bluetooth an, iPhone quer in eine Halterung neben den Mac. Im Scanner oben bei „Kamera“ auswählen – wird gemerkt.</td></tr>
 <tr><td><b>Drucker</b></td><td>Für Betreuer-Zettel, Aushang der Auslosung, Spielbögen und Endergebnis.</td></tr>
 </table>
@@ -156,8 +156,8 @@ footer{color:var(--muted);font-size:13px;text-align:center;padding:10px}
   <li><b>Von Hand eintragen:</b> wenn klassisch mit Losen aus dem Hut gelost wurde – Buchstaben je Schule auswählen.</li></ul>
   Danach zeigt das Fenster den Spielplan; <span class="btnl">🖨 Aushang drucken</span> gibt ein Blatt zum Aufhängen. Mit <span class="btnl">✓ Übernehmen</span> festlegen. Nur möglich, solange noch keine Ergebnisse eingetragen sind. Standard-Aufstellungen und Aufstellungen „gegen Schule X“ werden nach der Auslosung automatisch den richtigen Begegnungen zugeordnet.</li>
 <li><b>Aufstellungen</b> einsammeln: Die Betreuer zeigen dir ihren Aufstellungs-QR am Handy → <span class="btnl">📷 Scannen</span> (weißer Knopf rechts in der grünen Reiterleiste) → prüfen → <span class="btnl">Übernehmen</span>.</li>
-<li><b>Spielen:</b> Reiter <span class="btnl">4 Spielfelder</span> – freie Felder bekommen einen Vorschlag → <span class="btnl">▶ Spiel starten</span> → die Spieler gehen mit ihrem <b>Laufzettel</b> aufs Feld; das iPad am Feld scannt den QR-Code auf dem Laufzettel. Ein anderes Spiel starten: in „Wartende Spiele“ <span class="btnl">▶ Starten auf …</span> → Feld wählen. <span class="btnl">📱 QR</span> zeigt den Code nur bei Bedarf am Bildschirm (z. B. wenn ein Laufzettel fehlt).</li>
-<li><b>Ergebnisse:</b> Am Spielende bringt das iPad (oder ein Helfer) den Ergebnis-QR zur Zentrale → <span class="btnl">📷 Scannen</span> → <span class="btnl">Übernehmen</span>. Das Feld wird frei und bekommt sofort den nächsten Vorschlag.</li>
+<li><b>Spielen:</b> Reiter <span class="btnl">4 Spielfelder</span> – freie Felder bekommen einen Vorschlag → <span class="btnl">▶ Spiel starten</span> → die Spieler gehen mit ihrem <b>Laufzettel</b> aufs Feld; das Gerät am Feld scannt den QR-Code auf dem Laufzettel. Ein anderes Spiel starten: in „Wartende Spiele“ <span class="btnl">▶ Starten auf …</span> → Feld wählen. <span class="btnl">📱 QR</span> zeigt den Code nur bei Bedarf am Bildschirm (z. B. wenn ein Laufzettel fehlt).</li>
+<li><b>Ergebnisse:</b> Am Spielende bringt das Gerät am Feld (oder ein Helfer) den Ergebnis-QR zur Zentrale → <span class="btnl">📷 Scannen</span> → <span class="btnl">Übernehmen</span>. Das Feld wird frei und bekommt sofort den nächsten Vorschlag.</li>
 <li>Zwischendurch: Reiter <span class="btnl">6 Drucken</span> → <span class="btnl">Neue fertige Spielbögen</span> für die Unterschriften.</li>
 </ol>
 </div>
@@ -176,7 +176,7 @@ footer{color:var(--muted);font-size:13px;text-align:center;padding:10px}
 <div class="tip">Das alles geht schon <b>vor der Auslosung</b>: Die Zuordnung zu den Begegnungen übernimmt die Auswertung. Beim K.-o.-System wird eine Aufstellung „gegen Schule X“ automatisch eingetragen, sobald feststeht, dass ihr im Finale oder Spiel um Platz 3 gegen diese Schule spielt.</div>
 </div>
 
-<div class="card" id="feld"><h2><span class="n">7</span>Am Feld: Ergebnis eintragen (iPad)</h2>
+<div class="card" id="feld"><h2><span class="n">7</span>Am Feld: Ergebnis eintragen (Tablet/Handy)</h2>
 <ol>
 <li>Laufzettel-QR (am Bildschirm der Zentrale oder auf dem Papier-Laufzettel) mit der <b>Kamera-App</b> scannen → oben stehen Spiel, Feld, Schulen und Spieler.</li>
 <li>Nach dem Spiel die <b>Sätze</b> eintragen, z. B. 21 : 15. Nach zwei Ziffern springt der Cursor weiter.</li>
@@ -190,7 +190,7 @@ footer{color:var(--muted);font-size:13px;text-align:center;padding:10px}
 <h3>Feldvorschläge</h3>
 <p>Vorgeschlagen werden nur Spiele, deren Spieler gerade <b>auf keinem Feld</b> stehen. Ist der nächste Spieler noch beschäftigt, kommt automatisch ein anderes Spiel dran. Spieler mit vielen offenen Spielen kommen zuerst – so läuft das Turnier zügig durch. Wählst du von Hand ein Spiel, dessen Spieler noch spielt, erscheint eine Warnung.</p>
 <h3>Scanner</h3>
-<p><span class="btnl">📷 Scannen</span> liest beides: <b>Ergebnis-QR</b> (iPad) und <b>Aufstellungs-QR</b> (Betreuer). Der Scanner bleibt offen – einfach das nächste Gerät davorhalten. Abstand etwa 30 cm, iPad-Helligkeit hoch.</p>
+<p><span class="btnl">📷 Scannen</span> liest beides: <b>Ergebnis-QR</b> (Tablet/Handy) und <b>Aufstellungs-QR</b> (Betreuer). Der Scanner bleibt offen – einfach das nächste Gerät davorhalten. Abstand etwa 30 cm, Helligkeit am Gerät hoch.</p>
 <h3>Von Hand eintragen</h3>
 <p>Reiter <span class="btnl">3 Begegnungen</span> → Begegnung antippen → Spielbogen. Spieler auswählen und Sätze eintippen. Auch hier wird der 3. Satz erst bei 1:1 freigegeben.</p>
 <h3>Drucken</h3>
@@ -200,6 +200,8 @@ footer{color:var(--muted);font-size:13px;text-align:center;padding:10px}
 <tr><td>Laufzettel mit QR (Notlösung)</td><td>Reiter 6 Drucken</td></tr>
 <tr><td>Betreuer-Zettel</td><td>Ablauf-Liste oder Reiter 6 Drucken</td></tr>
 <tr><td>Aushang Auslosung</td><td>Auslosungs-Fenster</td></tr>
+<tr><td>Aufstellungen je Begegnung (Aushang, zwei pro Seite)</td><td>Reiter 6 Drucken (alle oder einzeln) oder im Spielbogen „🖨 Aufstellung“</td></tr>
+<tr><td>Feldschilder 1 bis Anzahl der Felder (große Feldnummer, zweimal pro A4-Seite; „zum Aufstellen falten“ dreht die obere Nummer)</td><td>Reiter 6 Drucken</td></tr>
 </table>
 <p>Im Druckdialog <b>„Als PDF sichern“</b> wählen – der Dateiname mit Paarung (z. B. „Spielbogen WK II gemischt Schule A - Schule B“) ist schon vorgeschlagen.</p>
 </div>
@@ -231,7 +233,7 @@ footer{color:var(--muted);font-size:13px;text-align:center;padding:10px}
 <li>Auf der Webseite (GitHub) liegt nur die leere App – <b>keine Schülerdaten</b>.</li>
 <li>Namen stehen im QR-Code hinter dem „#“ der Adresse; dieser Teil wird vom Browser nie an den Server geschickt. Die Seiten entfernen ihn nach dem Öffnen sofort aus der Adresszeile.</li>
 <li>Übertragen wird per Kamera direkt von Gerät zu Gerät. Der Ergebnis-QR enthält gar keine Namen.</li>
-<li>Betreuer-Handys erhalten nur die eigene Mannschaft. Auf Handys, iPads und im Meldebogen der Schulen werden die Daten nach <b>3 Tagen automatisch gelöscht</b> (sofort: „Daten löschen“ bzw. „Alle Eingaben löschen“).</li>
+<li>Betreuer-Handys erhalten nur die eigene Mannschaft. Auf Handys, Tablets/Handys und im Meldebogen der Schulen werden die Daten nach <b>3 Tagen automatisch gelöscht</b> (sofort: „Daten löschen“ bzw. „Alle Eingaben löschen“).</li>
 <li>Betreuer sollten den Link nicht per Messenger weiterleiten – nur den QR-Code verwenden.</li>
 <li>Bitte mit der/dem Datenschutzbeauftragten der Schule abstimmen, insbesondere wegen privater Handys der Betreuer.</li>
 <li>Der vollständige <a href="rechtliches.html#datenschutz">Datenschutzhinweis</a> ist in allen Teilen verlinkt, im Meldebogen steht ein Kurzhinweis direkt bei der Eingabe.</li>
@@ -241,13 +243,13 @@ footer{color:var(--muted);font-size:13px;text-align:center;padding:10px}
 <div class="card" id="probleme"><h2><span class="n">13</span>Wenn etwas nicht klappt</h2>
 <table><tr><th>Problem</th><th>Lösung</th></tr>
 <tr><td>Keine QR-Codes / Kamera geht nicht</td><td>Auswertung über die Internet-Adresse öffnen, nicht als Datei. Kamera im Browser erlauben (Safari: Einstellungen für diese Website → Kamera).</td></tr>
-<tr><td>Scanner erkennt den Code nicht</td><td>Abstand 20–40 cm, iPad-Helligkeit hoch, Code ruhig halten. Am Handy/iPad den Code antippen = größer.</td></tr>
+<tr><td>Scanner erkennt den Code nicht</td><td>Abstand 20–40 cm, Helligkeit am Gerät hoch, Code ruhig halten. Am Handy/Tablet den Code antippen = größer.</td></tr>
 <tr><td>Windows: Kamera bleibt schwarz oder fehlt</td><td>Windows-Einstellungen → Datenschutz und Sicherheit → Kamera: Zugriff für Apps und Desktop-Apps einschalten. Andere Programme schließen, die die Kamera benutzen (z. B. Teams, Zoom). Im Browser auf das Schloss neben der Adresse → Kamera „Zulassen“. Scanner schließen und neu öffnen.</td></tr>
-<tr><td>Webcam erkennt den Code schlecht</td><td>Code 30–50 cm vor die Kamera halten, nicht zu nah; Helligkeit am Handy/iPad hoch; Raumlicht nicht direkt im Rücken. Bei festem Fokus etwas weiter weg halten oder den Code am Gerät antippen (= größer).</td></tr>
+<tr><td>Webcam erkennt den Code schlecht</td><td>Code 30–50 cm vor die Kamera halten, nicht zu nah; Helligkeit am Handy/Tablet hoch; Raumlicht nicht direkt im Rücken. Bei festem Fokus etwas weiter weg halten oder den Code am Gerät antippen (= größer).</td></tr>
 <tr><td>iPhone erscheint nicht als Kamera</td><td>Gleiche Apple-ID, WLAN und Bluetooth an, iPhone gesperrt und quer in der Nähe des Macs. Scanner schließen und neu öffnen.</td></tr>
 <tr><td>„Dieser Wettkampf ist auf diesem Rechner nicht vorhanden“</td><td>Der QR-Code stammt von einem anderen Rechner oder der Wettkampf wurde gelöscht. Wettkampf mit „📂 Öffnen“ laden.</td></tr>
-<tr><td>Ein iPad zeigt noch die alte Version</td><td>Seite einmal mit Internet neu laden.</td></tr>
-<tr><td>iPad fällt aus</td><td>Papier-Laufzettel drucken, Ergebnis an der Zentrale von Hand im Spielbogen eintragen.</td></tr>
+<tr><td>Ein Tablet/Handy zeigt noch die alte Version</td><td>Seite einmal mit Internet neu laden.</td></tr>
+<tr><td>Tablet/Handy am Feld fällt aus</td><td>Papier-Laufzettel drucken, Ergebnis an der Zentrale von Hand im Spielbogen eintragen.</td></tr>
 <tr><td>Falsches Ergebnis übernommen</td><td>Spielbogen öffnen und korrigieren oder den richtigen Ergebnis-QR erneut scannen (überschreibt nach Rückfrage).</td></tr>
 <tr><td>Spiel läuft, Feld soll frei werden</td><td>Spielfelder → „Feld freigeben“.</td></tr>
 <tr><td>Kind wird während des Turniers krank</td><td>Betreuer ersetzt den Namen auf der Betreuer-Seite und zeigt den Aufstellungs-QR neu – oder du änderst den Namen unter „Mannschaften“.</td></tr>

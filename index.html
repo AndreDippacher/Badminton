@@ -167,6 +167,11 @@ footer.cr{text-align:center;color:var(--muted);font-size:12px;padding:10px}
 .qrbig.big svg{width:min(80vw,380px);height:min(80vw,380px)}
 .qrbig.big{cursor:zoom-out}
 video#scv{width:100%;max-height:50vh;border-radius:12px;background:#000;transform:scaleX(-1)}
+.aufh{height:128mm;overflow:hidden;break-inside:avoid;page-break-inside:avoid;margin-bottom:8mm}
+.pg table.auft td,.pg table.auft th{font-size:13pt;padding:7px 8px}
+.feldpg{height:268mm;display:flex;flex-direction:column}
+.feld{flex:1;display:flex;align-items:center;justify-content:center;font-family:Arial,Helvetica,sans-serif;line-height:1}
+.feld+.feld{border-top:0.3pt solid #9cc3d5}
 /* ---------- Druck ---------- */
 #printArea{display:none}
 @media print{
@@ -228,7 +233,7 @@ video#scv{width:100%;max-height:50vh;border-radius:12px;background:#000;transfor
     <button data-t="courts">4 Spielfelder</button>
     <button data-t="result">5 Endergebnis</button>
     <button data-t="print">6 Drucken</button>
-  </nav><button class="scanbtn" id="bScan" title="Ergebnis-QR (iPad) oder Aufstellungs-QR (Betreuer) mit der Kamera einlesen">📷 Scannen</button></div>
+  </nav><button class="scanbtn" id="bScan" title="Ergebnis-QR (Gerät am Feld) oder Aufstellungs-QR (Betreuer) mit der Kamera einlesen">📷 Scannen</button></div>
 </header>
 <main id="main"></main>
 <footer class="cr">Auswertung nach dem Excel-Auswertungsprogramm „Badminton 2er–5er-Begegnung“ von Jochen Wöhlte · HTML-Fassung für Schulsport-Wettbewerbe in Bayern<br><a href="handbuch.html" target="_blank" rel="noopener">Handbuch</a> · <a href="rechtliches.html#impressum" target="_blank" rel="noopener">Impressum</a> · <a href="rechtliches.html#datenschutz" target="_blank" rel="noopener">Datenschutz</a></footer>
@@ -400,7 +405,7 @@ function vSteps(){
     {ok:filled===C.n, t:`Rückmeldungen der Schulen importieren (${filled}/${C.n})`, d:"Die .json-Dateien der Schulen einlesen – mehrere auf einmal möglich. Alternativ Namen von Hand unter „Mannschaften“ eintragen.", b:`<button class="btn sm" id="bMeld">📥 Meldungen importieren</button>`},
     {ok:!!m.auslosung, t:"Am Wettkampftag: Auslosung", d:"Wer ist Schule A, B, C …? Am besten am Beamer vor den Betreuern.", b:`<button class="btn sm" id="bDraw">🎲 Auslosen</button>`},
     {ok:!!m.bzGedruckt, t:"Betreuer-Zettel ausgeben (vor oder nach der Auslosung)", d:"Jede Schule bekommt einen Zettel mit QR-Code: Damit gibt der Betreuer am Handy Ersatz und Aufstellung ab, du scannst sie ein.", b:`<button class="btn sm" id="bBz">🖨 Betreuer-Zettel drucken</button>`},
-    {ok:tot>0&&done===tot, t:`Spielen: Spiele aufs Feld schicken, Ergebnisse scannen (${done}/${tot})`, d:"Im Reiter „Spielfelder“: „QR zeigen & starten“ – das iPad am Feld scannt; am Spielende den Ergebnis-QR mit „📷 Ergebnisse scannen“ einlesen.", b:`<button class="btn sm" data-tab="courts">→ Spielfelder</button>`},
+    {ok:tot>0&&done===tot, t:`Spielen: Spiele aufs Feld schicken, Ergebnisse scannen (${done}/${tot})`, d:"Im Reiter „Spielfelder“: „▶ Spiel starten“ – das Tablet/Handy am Feld scannt den Laufzettel; am Spielende den Ergebnis-QR mit „📷 Ergebnisse scannen“ einlesen.", b:`<button class="btn sm" data-tab="courts">→ Spielfelder</button>`},
     {ok:false, t:"Endergebnis und Spielbögen drucken, Wettkampf speichern", d:"Reiter „Drucken“: Komplettpaket. Danach „💾 Speichern“ als Sicherung.", b:`<button class="btn sm" data-tab="print">→ Drucken</button>`}
   ];
   return `<div class="card"><div class="row"><h2 style="margin:0">Ablauf</h2><span class="sp"></span><a class="btn sm" href="handbuch.html" target="_blank" rel="noopener" style="text-decoration:none">📖 Handbuch öffnen</a></div>
@@ -498,7 +503,7 @@ function courtOpts(val){ let h=`<option value="">Feld –</option>`; for(let k=1
 function vMatch(mi){
   const m=C.matches[mi], r=matchRes(m), w=usageWarnings(m);
   let h=`<div class="card"><div class="row" style="margin-bottom:8px"><button class="btn sm" id="bBack">← Alle Begegnungen</button><span class="sp"></span>
-    <button class="btn sm" data-prt="bogen">🖨 Spielbogen</button><button class="btn sm" data-prt="slips">🖨 Laufzettel</button></div>
+    <button class="btn sm" data-prt="bogen">🖨 Spielbogen</button><button class="btn sm" data-prt="auf">🖨 Aufstellung</button><button class="btn sm" data-prt="slips">🖨 Laufzettel</button></div>
   <div class="mhead"><div class="tn a">${LET[m.a]}: ${esc(tName(m.a))}</div><div class="big" id="mScore">${r.ga}:${r.gb}</div><div class="tn b">${LET[m.b]}: ${esc(tName(m.b))}</div></div>
   <div class="row small" style="margin-top:6px"><button class="btn sm" data-fill="a">Aufstellung ${LET[m.a]} vorschlagen</button><button class="btn sm" data-fill="b">Aufstellung ${LET[m.b]} vorschlagen</button>
   <span class="muted">(nach Platzziffer bzw. aus der letzten Begegnung übernommen)</span></div>
@@ -514,8 +519,8 @@ function vMatch(mi){
       <div class="gres" id="gr${gi}">${gresHTML(gr)}</div>
       <div class="gtools"><select data-court="${gi}">${courtOpts(g.court)}</select>
         ${g.st==="live"?`<span class="pill live">läuft</span>`:gr.done?`<span class="pill done">beendet</span>`:`<span class="pill open">offen</span>`}
-        <button class="btn sm pri" data-qr="${mi}:${gi}">📱 QR fürs iPad</button>
-        ${g.st!=="live"&&!gr.done?`<button class="btn sm ghost" data-live="${mi}:${gi}">auf Feld schicken</button>`:""}
+        <button class="btn sm pri" data-qr="${mi}:${gi}">📱 QR fürs Feld</button>
+        ${g.st!=="live"&&!gr.done?`<button class="btn sm ghost" data-live="${mi}:${gi}">▶ Spiel starten</button>`:""}
         ${gr.any?`<button class="btn sm ghost danger" data-clear="${gi}">Sätze löschen</button>`:""}
         <span class="warns" id="gw${gi}">${gr.bad.length?"Satzergebnis prüfen (21 Punkte, 2 Vorsprung, max. 30)":""}</span></div>
     </div>`; });
@@ -585,7 +590,7 @@ function vCourts(){
   const {F,busy,onCourt,free}=courtState(); const sug=suggestions(); const comps=hallComps(); const multi=comps.length>1;
   const wk=x=> multi?`<span class="pill" style="background:#eef0ef;color:#333">${esc(x.c.meta.wk||"Wettkampf")}</span> `:"";
   let h=`<div class="card"><div class="row"><h2 style="margin:0">Spielfelder</h2><span class="sp"></span><button class="btn pri" id="bScan2">📷 Ergebnisse scannen</button></div>
-  <p class="small muted">Freie Felder bekommen automatisch einen Vorschlag. Vorgeschlagen werden nur Spiele, deren Spieler gerade frei sind – Spieler mit vielen noch offenen Spielen kommen zuerst dran, damit das Turnier zügig durchläuft. <b>▶ Spiel starten</b> setzt das Spiel aufs Feld (die Spieler bekommen ihren Laufzettel); <b>📱 QR</b> nur, wenn ein iPad den Code am Bildschirm scannen soll.</p>
+  <p class="small muted">Freie Felder bekommen automatisch einen Vorschlag. Vorgeschlagen werden nur Spiele, deren Spieler gerade frei sind – Spieler mit vielen noch offenen Spielen kommen zuerst dran, damit das Turnier zügig durchläuft. <b>▶ Spiel starten</b> setzt das Spiel aufs Feld (die Spieler bekommen ihren Laufzettel); <b>📱 QR</b> nur, wenn ein Tablet/Handy am Feld den Code am Bildschirm scannen soll.</p>
   ${multi?`<p class="note info">Gemeinsame Halle: ${comps.map(c=>`<b>${esc(c.meta.wk||"Wettkampf")}</b>`).join(" + ")} teilen sich ${F} Felder (gleicher Tag und Ort).</p>`:""}<div class="courts">`;
   for(let k=1;k<=F;k++){ const list=onCourt[k]||[];
     h+=`<div class="court ${list.length?"busy":""}"><div class="cn">FELD ${k} · ${list.length?"belegt":"frei"}</div>`;
@@ -677,7 +682,8 @@ document.addEventListener("click", e=>{
   if(t.dataset.clear!=null){ if(!confirm("Sätze dieses Spiels löschen?")) return; const g=C.matches[view.match].games[+t.dataset.clear]; g.s=[["",""],["",""],["",""]]; if(g.st==="done") g.st=""; save(); render(); return; }
   if(t.dataset.prt){ const mi=view.match; if(t.dataset.prt==="end") return doPrint(prEnd(),`Endergebnis Badminton ${C.meta.wk} ${C.meta.ebene}`);
     if(t.dataset.prt==="bogen"){ C.matches[mi].printed=Date.now(); save(); return doPrint(prBogen(mi),`Spielbogen ${C.meta.wk} ${pairTitle(mi)}`); }
-    if(t.dataset.prt==="slips") return doPrint(prSlips(mi,false),`Laufzettel ${C.meta.wk} ${pairTitle(mi)}`); }
+    if(t.dataset.prt==="slips") return doPrint(prSlips(mi,false),`Laufzettel ${C.meta.wk} ${pairTitle(mi)}`);
+    if(t.dataset.prt==="auf") return doPrint(prAufstellungen([{c:C,mi}]),`Aufstellung ${C.meta.wk} ${pairTitle(mi)}`); }
 });
 
 document.addEventListener("input", e=>{
@@ -906,7 +912,7 @@ function startGame(c,mi,gi,k){
   g.court=String(k); if(!gameRes(g).done) g.st="live"; save(); render();
   toast(`${GAMES[gi].s} ${tName(m.a,c)} – ${tName(m.b,c)} läuft auf Feld ${k}`);
 }
-/* ================== QR: Laufzettel -> iPad, Ergebnis -> Zentrale ================== */
+/* ================== QR: Laufzettel -> Gerät am Feld, Ergebnis -> Zentrale ================== */
 function compKey(c){ return (c||C).id.replace(/[^a-z0-9]/gi,"").slice(0,6); }
 function zBase(){ if(DB.zbase) return DB.zbase; if(/^https?:/.test(location.protocol)) return new URL("zaehler.html",location.href).href.split("#")[0]; return ""; }
 function b64u(str){ const b=new TextEncoder().encode(str); let s=""; b.forEach(x=>s+=String.fromCharCode(x)); return btoa(s).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,""); }
@@ -926,8 +932,8 @@ function qrModal(mi,gi,court,comp){
     return `<div class="row"><h2 style="margin:0">${GAMES[gi].l}</h2><span class="sp"></span><button class="btn sm" data-x>Schließen</button></div>
   <p class="small">${c!==C?`<span class="pill">${esc(c.meta.wk||"")}</span> `:""}<b style="color:var(--a)">${esc(gamePlayers(m,g,"a")||tName(m.a))}</b> (${esc(tName(m.a))}) gegen <b style="color:var(--b)">${esc(gamePlayers(m,g,"b")||tName(m.b))}</b> (${esc(tName(m.b))})</p>
   ${clash.length?`<p class="note">⚠ ${clash.map(k=>esc(pName(+k.split(":")[1],k.split(":")[2]))).join(", ")} ${clash.length>1?"stehen":"steht"} gerade noch auf einem anderen Feld.</p>`:""}
-  ${!gamePlayers(m,g,"a")||!gamePlayers(m,g,"b")?`<p class="note">Aufstellung ist noch nicht vollständig – das iPad zeigt dann nur die Schulnamen.</p>`:""}
-  ${u?`<div class="qrbig" title="Klicken = größer/kleiner">${qrSVG(u,"M")}</div><p class="small muted" style="text-align:center;margin-top:4px">Mit der Kamera-App des iPads scannen · Klick auf den Code = größer</p>`
+  ${!gamePlayers(m,g,"a")||!gamePlayers(m,g,"b")?`<p class="note">Aufstellung ist noch nicht vollständig – das Gerät am Feld zeigt dann nur die Schulnamen.</p>`:""}
+  ${u?`<div class="qrbig" title="Klicken = größer/kleiner">${qrSVG(u,"M")}</div><p class="small muted" style="text-align:center;margin-top:4px">Mit der Kamera des Tablets/Handys am Feld scannen · Klick auf den Code = größer</p>`
      :`<p class="note">Keine Adresse der Ergebnis-App hinterlegt. Öffne die Auswertung über deine GitHub-Adresse oder trage sie unter „Rahmendaten“ ein.</p>`}
   <div class="row"><label class="f" style="flex-direction:row;align-items:center;gap:8px">Feld <select id="qc"><option value="">–</option>${Array.from({length:F},(_,k)=>k+1).map(k=>`<option value="${k}" ${String(g.court)===String(k)?"selected":""} ${used.has(String(k))?"disabled":""}>Feld ${k}${used.has(String(k))?" (belegt)":""}</option>`).join("")}</select></label>
   <span class="sp"></span><button class="btn pri" id="qGo">✓ Spiel läuft auf diesem Feld</button></div>
@@ -941,7 +947,7 @@ let scanStream=null;
 function stopScan(){ if(scanStream){ scanStream.getTracks().forEach(t=>t.stop()); scanStream=null; } }
 async function openScanner(){
   const d=modal(`<div class="row"><h2 style="margin:0">Ergebnis scannen</h2><span class="sp"></span><button class="btn sm" data-x>Fertig</button></div>
-  <p class="small muted">Ergebnis-QR (iPad am Feld) oder Aufstellungs-QR (Betreuer-Handy) vor die Kamera halten. Der Scanner bleibt offen, du kannst gleich das nächste Ergebnis einlesen.</p>
+  <p class="small muted">Ergebnis-QR (Tablet/Handy am Feld) oder Aufstellungs-QR (Betreuer-Handy) vor die Kamera halten. Der Scanner bleibt offen, du kannst gleich das nächste Ergebnis einlesen.</p>
   <div class="row" style="margin-bottom:8px"><label class="f" style="flex-direction:row;align-items:center;gap:8px;flex:1">Kamera <select id="camSel" style="flex:1"><option>wird gesucht …</option></select></label></div>
   <video id="scv" playsinline muted autoplay></video><canvas id="scc" class="hide"></canvas><div id="scr" style="margin-top:10px"></div>
   <details class="small muted" style="margin-top:8px"><summary>iPhone als Kamera verwenden</summary>
@@ -1021,6 +1027,8 @@ function vPrint(){
     <button class="btn" data-pp="end">🖨 Endergebnis</button>
     <button class="btn" data-pp="slips">🖨 Alle Laufzettel (mit QR)</button>
     <button class="btn" data-pp="bz">🖨 Betreuer-Zettel (QR je Schule)</button>
+    <button class="btn" data-pp="auf">🖨 Aufstellungen aller Begegnungen (Aushang)</button>
+    <div class="row" style="gap:6px"><button class="btn" data-pp="felder">🖨 Feldschilder 1–${hallCourts()}</button><label class="small"><input type="checkbox" id="pFalt" ${view.falt?"checked":""}> zum Aufstellen falten</label></div>
     <button class="btn" data-pp="meld">🖨 Leere Mannschaftsmeldebögen</button>
   </div></div>
   <div class="card"><h3>Einzelne Begegnungen</h3><div class="tscroll"><table class="t"><thead><tr><th></th>${all&&comps.length>1?"<th class=\"l\">WK</th>":""}<th>Runde</th><th class="l">Paarung</th><th>Stand</th><th>gedruckt</th><th></th></tr></thead><tbody>`;
@@ -1029,7 +1037,7 @@ function vPrint(){
     <td class="l">${x.m.ko?`<span class="pill">${KOLAB[x.m.ko]}</span> `:""}${esc(tName(x.m.a,x.c))} – ${esc(tName(x.m.b,x.c))}</td>
     <td>${x.r.complete?`<span class="pill done">fertig ${x.r.ga}:${x.r.gb}</span>`:x.r.any?`<span class="pill live">${x.r.doneN}/7</span>`:`<span class="pill open">offen</span>`}</td>
     <td class="small">${pr}</td>
-    <td><button class="btn sm" data-p1="${i}|bogen">Spielbogen</button> <button class="btn sm ghost" data-p1="${i}|slips">Laufzettel</button></td></tr>`; });
+    <td><button class="btn sm" data-p1="${i}|bogen">Spielbogen</button> <button class="btn sm ghost" data-p1="${i}|auf">Aufstellung</button> <button class="btn sm ghost" data-p1="${i}|slips">Laufzettel</button></td></tr>`; });
   h+=`</tbody></table></div><div class="row" style="margin-top:10px"><span class="sp"></span><button class="btn pri" id="pSel">🖨 Spielbögen der Auswahl drucken</button></div></div>`;
   view._printRows=rows;
   return h;
@@ -1043,7 +1051,7 @@ document.addEventListener("click",e=>{
   const rows=view._printRows||[]; const comps=view.printAll?hallComps():[C];
   let h="";
   if(b.id==="pSel"){ const sel=[...document.querySelectorAll(".psel:checked")].map(x=>rows[+x.dataset.i]); if(!sel.length){ toast("Nichts ausgewählt"); return; } h=printRows(sel,"bogen"); }
-  else if(b.dataset.p1){ const [i,k]=b.dataset.p1.split("|"); h=printRows([rows[+i]],k); }
+  else if(b.dataset.p1){ const [i,k]=b.dataset.p1.split("|"); h= k==="auf" ? prAufstellungen([rows[+i]]) : printRows([rows[+i]],k); }
   else { const k=b.dataset.pp;
     if(k==="new") h=printRows(rows.filter(x=>x.r.complete&&!x.m.printed),"bogen");
     if(k==="fin") h=printRows(rows.filter(x=>x.r.complete),"bogen");
@@ -1051,14 +1059,18 @@ document.addEventListener("click",e=>{
     if(k==="end") comps.forEach(c=>h+=withC(c,prEnd));
     if(k==="slips") h=printRows(rows.filter(x=>!x.r.complete),"slips");
     if(k==="meld") h=prMeld();
+    if(k==="auf") h=prAufstellungen(rows.filter(x=>x.m.games.some(g=>g.pa[0]||g.pb[0])));
+    if(k==="felder") h=prFelder(hallCourts(),!!view.falt);
     if(k==="bz") comps.forEach(c=>{ h+=prBetreuer(c); c.meta.bzGedruckt=Date.now(); }); }
+  if(b.dataset.pp==="auf" && !h){ toast("Noch keine Aufstellungen eingetragen"); return; }
   if(h){ let title=`Badminton ${comps.map(c=>c.meta.wk).join(" + ")} ${C.meta.ebene} ${deDate(C.meta.datum)}`;
     const single=b.dataset.p1 ? rows[+b.dataset.p1.split("|")[0]] : null;
-    if(single) title=`${b.dataset.p1.endsWith("slips")?"Laufzettel":"Spielbogen"} ${single.c.meta.wk} ${pairTitle(single.mi,single.c)}`;
+    if(single) title=`${b.dataset.p1.endsWith("slips")?"Laufzettel":b.dataset.p1.endsWith("auf")?"Aufstellung":"Spielbogen"} ${single.c.meta.wk} ${pairTitle(single.mi,single.c)}`;
+    else if(b.dataset.pp==="felder") title="Feldschilder Badminton"; else if(b.dataset.pp==="auf") title="Aufstellungen "+title;
     else if(b.dataset.pp==="end") title="Endergebnis "+title; else if(b.dataset.pp==="slips") title="Laufzettel "+title; else if(b.dataset.pp==="bz") title="Betreuer-Zettel "+title; else if(b.dataset.pp==="meld") title="Meldebogen leer "+title; else title="Spielboegen "+title;
     doPrint(h,title); setTimeout(()=>render(),800); }
 });
-document.addEventListener("change",e=>{ if(e.target.id==="pAll"){ view.printAll=e.target.checked; render(); } });
+document.addEventListener("change",e=>{ if(e.target.id==="pAll"){ view.printAll=e.target.checked; render(); } if(e.target.id==="pFalt"){ view.falt=e.target.checked; } });
 
 /* ================== Meldebogen erstellen (Datei per E-Mail an die Schulen) ================== */
 function meldebogenDialog(){
@@ -1391,7 +1403,7 @@ function prSlips(mi, withRes){
   let h=`<div class="pg"><div class="ph"><h1 style="font-size:11.5pt">Laufzettel: ${esc(tName(m.a))} : ${esc(tName(m.b))}</h1><div class="r small">${esc(C.meta.wk)} · ${esc(C.meta.ebene)} ${deDate(C.meta.datum)}</div></div><div class="slips">`;
   m.games.forEach((g,gi)=>{ const u=gameURL(mi,gi), gr=gameRes(g);
     const v=(si,k)=> withRes ? esc(g.s[si][k]) : "";
-    h+=`<div class="slip ${u?"hasqr":""}">${u?`<div class="sqr">${qrSVG(u,"L")}<div>fürs Ergebnis-iPad</div></div>`:""}<div class="sl">
+    h+=`<div class="slip ${u?"hasqr":""}">${u?`<div class="sqr">${qrSVG(u,"L")}<div>Tablet/Handy am Feld</div></div>`:""}<div class="sl">
     <div class="st">${GAMES[gi].l}</div>
     <div class="ln">Feld: <b>${g.court?esc(g.court):"_____"}</b></div>
     <div class="tm"><b>${esc(tName(m.a))}</b><br>${esc(gamePlayers(m,g,"a")||"______________________")}</div>
@@ -1412,6 +1424,20 @@ function prEnd(){
   <div class="sig"><div></div><div>Wettkampfleiter${C.meta.leiter?": "+esc(C.meta.leiter):""}</div></div></div>`;
   return h;
 }
+/* Aufstellung einer Begegnung als Aushang (zwei je Seite) */
+function prAufstellung(mi,c=C){
+  const m=c.matches[mi];
+  return withC(c,()=>`<div class="aufh"><div class="ph"><div><div class="small">Badminton · ${esc(c.meta.wk)} · ${esc(roundLabel(m))}</div><h1 style="font-size:16pt">Aufstellung: ${esc(tName(m.a))} – ${esc(tName(m.b))}</h1></div>
+    <div class="r small">${esc(c.meta.ebene)}<br>${deDate(c.meta.datum)} ${esc(c.meta.ort||"")}</div></div>
+    <table class="auft"><tr><th style="width:16%">Spiel</th><th class="l">${LET[m.a]}: ${esc(tName(m.a))}</th><th class="l">${LET[m.b]}: ${esc(tName(m.b))}</th><th style="width:11%">Feld</th></tr>
+    ${m.games.map((g,gi)=>`<tr><td><b>${GAMES[gi].s}</b></td><td class="l">${esc(gamePlayers(m,g,"a"))||"&nbsp;"}</td><td class="l">${esc(gamePlayers(m,g,"b"))||"&nbsp;"}</td><td>${g.court?esc(g.court):""}</td></tr>`).join("")}</table></div>`);
+}
+function prAufstellungen(list){ let h=""; list.forEach((x,k)=>{ if(k%2===0) h+=`<div class="pg">`; h+=prAufstellung(x.mi,x.c); if(k%2===1||k===list.length-1) h+=`</div>`; }); return h; }
+/* Feldschilder: je Feld eine A4-Seite mit zwei großen Nummern (wie die Word-Vorlage) */
+function prFelder(n,falten){ let h="";
+  for(let k=1;k<=n;k++){ const fs=k<10?360:270;
+    h+=`<div class="pg feldpg"><div class="feld" style="font-size:${fs}pt;${falten?"transform:rotate(180deg)":""}">${k}</div><div class="feld" style="font-size:${fs}pt">${k}</div></div>`; }
+  return h; }
 function prMeld(){
   let h=`<div class="pg">${prHead("Mannschaftsmeldung Badminton")}
   <table class="meld"><tr><td class="l" style="width:35%">Schule</td><td></td></tr><tr><td class="l">Betreuer/in, Telefon</td><td></td></tr></table>
