@@ -430,6 +430,7 @@ function vStart(){
   ${isKO()?`<label class="chk"><input type="checkbox" id="p3" ${C.p3===false?"":"checked"}><span>Spiel um Platz 3 austragen</span></label>`:""}
   <div class="row" style="margin:6px 0 4px"><button class="btn" id="bDraw">🎲 Auslosung: Wer ist A, B, C …?</button><span class="small muted">${C.meta.auslosung?"ausgelost am "+esc(new Date(C.meta.auslosung.t).toLocaleString("de-DE",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"}))+" Uhr":"noch nicht ausgelost"}</span></div>
   <label class="chk"><input type="checkbox" id="halle" ${C.meta.halle===false?"":"checked"}><span>Felder mit anderen Wettkämpfen am <b>selben Tag und Ort</b> teilen (z. B. WK II und WK III gleichzeitig in einer Halle). Feldanzahl = größte eingetragene Zahl.</span></label>
+  <label class="chk"><input type="checkbox" id="gleichFertig" ${C.meta.gleichFertig===false?"":"checked"}><span><b>Gleichzeitig fertig werden:</b> Bei geteilten Feldern hält die App den kleineren Wettkampf (z. B. 3 statt 5 Mannschaften) etwas zurück und verteilt seine Spiele über den Tag, damit beide Siegerehrungen ungefähr zur selben Zeit stattfinden können.</span></label>
   <label class="f" style="margin-top:12px">Adresse der Ergebnis-App (für die QR-Codes)<input type="text" id="zbase" value="${esc(zBase())}" placeholder="https://…/zaehler.html"></label>
   <p class="small muted" style="margin:4px 0 0">${/^https?:/.test(location.protocol)?"Wird automatisch erkannt. Nur ändern, wenn die Ergebnis-App woanders liegt.":"Diese Datei ist lokal geöffnet. QR-Codes und Kamera funktionieren nur, wenn du die Auswertung über die GitHub-Adresse öffnest."}</p>
   <datalist id="dlE">${EBENEN.map(e=>`<option value="${e}">`).join("")}</datalist>
@@ -553,6 +554,7 @@ function hallComps(){
   if(C.meta.halle===false) return [C];
   return DB.list.filter(c=>c===C || (c.meta.halle!==false && c.meta.datum && c.meta.datum===C.meta.datum && normS(c.meta.ort)===normS(C.meta.ort)));
 }
+function hallPace(){ return hallComps().every(c=>c.meta.gleichFertig!==false); }
 function hallCourts(){ return Math.max(1,...hallComps().map(c=>+c.meta.felder||1)); }
 function allGames(){ const out=[]; hallComps().forEach(c=>c.matches.forEach((m,mi)=>{ if(m.a==null||m.b==null) return; m.games.forEach((g,gi)=>out.push({c,m,mi,g,gi})); })); return out; }
 const pKeys=x=>playersOf(x.m,x.g).map(p=>x.c.id+":"+p);
@@ -576,22 +578,30 @@ function candidates(){
     const L=loads.get(x.c); const load=playersOf(x.m,x.g).reduce((s,p)=>Math.max(s,L[p]||0),0);
     const left=x.m.games.filter(g=>!gameRes(g).done&&g.st!=="live").length;
     cand.push({...x,full,load,left,prog:prog.get(x.c)}); });
-  cand.sort((a,b)=>(b.full-a.full)||(b.load-a.load)||(a.m.round-b.m.round)||(b.left-a.left)||(a.prog-b.prog)||(a.gi-b.gi)||(a.mi-b.mi));
+  /* Gleichzeitig fertig: Ein Wettkampf, dessen Spieler deutlich weniger offene Spiele haben als im
+     „längsten“ Wettkampf der Halle, wartet noch – er würde sonst viel früher fertig. */
+  const comps=hallComps(), maxL=new Map();
+  comps.forEach(c=>{ const tg={}; c.matches.forEach(m=>{ if(m.a==null||m.b==null) return; m.games.forEach(g=>{ if(gameRes(g).done) return; tg[m.a]=(tg[m.a]||0)+1; tg[m.b]=(tg[m.b]||0)+1; }); });
+    // ohne Aufstellung: je Begegnung spielt ein Spieler höchstens 2 der 7 Spiele
+    maxL.set(c,Math.max(0,...Object.values(loads.get(c)),...Object.values(tg).map(v=>Math.ceil(v*2/7)))); });
+  const top=Math.max(0,...maxL.values()), pace=comps.length>1 && hallPace();
+  cand.forEach(x=>{ x.hold = pace && maxL.get(x.c) < top-1; });
+  cand.sort((a,b)=>(a.hold-b.hold)||(b.full-a.full)||(b.load-a.load)||(a.m.round-b.m.round)||(b.left-a.left)||(a.prog-b.prog)||(a.gi-b.gi)||(a.mi-b.mi));
   return cand;
 }
 function suggestions(){
   const st=courtState(); const busy=new Set(st.busy); const out={}; const cand=candidates();
-  st.free.forEach(k=>{ const c=cand.find(c=>!c.used && c.full && !pKeys(c).some(p=>busy.has(p))) || cand.find(c=>!c.used && !c.full);
+  st.free.forEach(k=>{ const c=cand.find(c=>!c.used && !c.hold && c.full && !pKeys(c).some(p=>busy.has(p))) || cand.find(c=>!c.used && !c.hold && !c.full);
     if(c){ c.used=true; out[k]=c; pKeys(c).forEach(p=>busy.add(p)); } });
   return out;
 }
 const qid=x=>`${x.c.id}|${x.mi}|${x.gi}`;
 function vCourts(){
-  const {F,busy,onCourt,free}=courtState(); const sug=suggestions(); const comps=hallComps(); const multi=comps.length>1;
+  const {F,busy,onCourt,free}=courtState(); const sug=suggestions(); const cand0=candidates(); const comps=hallComps(); const multi=comps.length>1;
   const wk=x=> multi?`<span class="pill" style="background:#eef0ef;color:#333">${esc(x.c.meta.wk||"Wettkampf")}</span> `:"";
   let h=`<div class="card"><div class="row"><h2 style="margin:0">Spielfelder</h2><span class="sp"></span><button class="btn pri" id="bScan2">📷 Ergebnisse scannen</button></div>
   <p class="small muted">Freie Felder bekommen automatisch einen Vorschlag. Vorgeschlagen werden nur Spiele, deren Spieler gerade frei sind – Spieler mit vielen noch offenen Spielen kommen zuerst dran, damit das Turnier zügig durchläuft. <b>▶ Spiel starten</b> setzt das Spiel aufs Feld (die Spieler bekommen ihren Laufzettel); <b>📱 QR</b> nur, wenn ein Tablet/Handy am Feld den Code am Bildschirm scannen soll.</p>
-  ${multi?`<p class="note info">Gemeinsame Halle: ${comps.map(c=>`<b>${esc(c.meta.wk||"Wettkampf")}</b>`).join(" + ")} teilen sich ${F} Felder (gleicher Tag und Ort).</p>`:""}<div class="courts">`;
+  ${multi?`<p class="note info">Gemeinsame Halle: ${comps.map(c=>`<b>${esc(c.meta.wk||"Wettkampf")}</b>`).join(" + ")} teilen sich ${F} Felder (gleicher Tag und Ort).${hallPace()?" Die Spiele werden so verteilt, dass alle Wettkämpfe ungefähr gleichzeitig fertig werden.":""}</p>`:""}<div class="courts">`;
   for(let k=1;k<=F;k++){ const list=onCourt[k]||[];
     h+=`<div class="court ${list.length?"busy":""}"><div class="cn">FELD ${k} · ${list.length?"belegt":"frei"}</div>`;
     if(!list.length){ const c=sug[k];
@@ -599,7 +609,9 @@ function vCourts(){
         <div class="who" style="color:var(--a)">${esc(gamePlayers(c.m,c.g,"a",c.c)||tName(c.m.a,c.c))}</div><div class="small muted">gegen</div><div class="who" style="color:var(--b)">${esc(gamePlayers(c.m,c.g,"b",c.c)||tName(c.m.b,c.c))}</div>
         ${c.full?"":`<div class="note">Aufstellung fehlt noch</div>`}
         <div class="row"><button class="btn sm pri" data-start="${qid(c)}|${k}">▶ Spiel starten</button><button class="btn sm" data-qr="${qid(c)}|${k}">📱 QR</button></div>`; }
-      else h+=`<div class="muted small">Kein Spiel frei – alle wartenden Spieler stehen gerade auf einem Feld.</div>`;
+      else h+= cand0.some(x=>x.hold) && !cand0.some(x=>!x.hold && !pKeys(x).some(p=>busy.has(p)))
+        ? `<div class="muted small">Bleibt bewusst frei: ${[...new Set(cand0.filter(x=>x.hold).map(x=>esc(x.c.meta.wk||"Wettkampf")))].join(", ")} wartet, damit beide Wettkämpfe ungefähr gleichzeitig fertig werden. Bei Bedarf unten unter „Wartende Spiele“ trotzdem starten.</div>`
+        : `<div class="muted small">Kein Spiel frei – alle wartenden Spieler stehen gerade auf einem Feld.</div>`;
     }
     list.forEach(x=>{ const cur=x.g.s.map(s=>s.join(":")).filter(v=>v!==":").join("  ");
       h+=`<div>${wk(x)}<span class="pill">${GAMES[x.gi].s}</span> <span class="small muted">${LET[x.m.a]}–${LET[x.m.b]}</span></div>
@@ -607,10 +619,10 @@ function vCourts(){
       <div class="small">${cur?`Sätze: <b>${esc(cur)}</b>`:"läuft – Ergebnis kommt per QR"}</div>
       <div class="row"><button class="btn sm" data-qr="${qid(x)}">📱 QR</button><button class="btn sm" data-goto="${x.c.id}|${x.mi}">Spielbogen</button><button class="btn sm ghost" data-unlive="${qid(x)}">Feld freigeben</button></div>`; });
     h+=`</div>`; }
-  h+=`</div></div><div class="card queue"><h2>Wartende Spiele <span class="small muted">(in Vorschlags-Reihenfolge)</span></h2><p class="small muted">Ausgegraut = mindestens ein Spieler steht gerade auf einem Feld.</p>`;
+  h+=`</div></div><div class="card queue"><h2>Wartende Spiele <span class="small muted">(in Vorschlags-Reihenfolge)</span></h2><p class="small muted">Ausgegraut = mindestens ein Spieler steht gerade auf einem Feld${multi&&hallPace()?" oder „⏸ später“: der Wettkampf wartet, damit alle gleichzeitig fertig werden (lässt sich trotzdem von Hand starten)":""}.</p>`;
   const cand=candidates();
   cand.forEach(x=>{ const blocked=pKeys(x).some(p=>busy.has(p));
-    h+=`<div class="qi ${blocked?"blocked":""}">${wk(x)}<span class="pill">${shortRound(x.m)}</span><span class="pill">${GAMES[x.gi].s}</span>
+    h+=`<div class="qi ${blocked||x.hold?"blocked":""}">${x.hold?`<span class="pill" title="Wartet, damit die Wettkämpfe gleichzeitig fertig werden">⏸ später</span>`:""}${wk(x)}<span class="pill">${shortRound(x.m)}</span><span class="pill">${GAMES[x.gi].s}</span>
       <div class="tx"><b>${esc(tName(x.m.a,x.c))}</b> – <b>${esc(tName(x.m.b,x.c))}</b><br><span class="small">${esc(gamePlayers(x.m,x.g,"a",x.c)||"Aufstellung fehlt")} · gegen · ${esc(gamePlayers(x.m,x.g,"b",x.c)||"Aufstellung fehlt")}</span></div>
       ${free.length?`<select data-startsel="${qid(x)}" title="Spiel auf einem freien Feld starten"><option value="">▶ Starten auf …</option>${free.map(k=>`<option value="${k}">Feld ${k}</option>`).join("")}</select>`:""}
       <button class="btn sm" data-qr="${qid(x)}">📱 QR</button></div>`; });
@@ -710,6 +722,7 @@ document.addEventListener("change", e=>{
     if(t.id==="modeSel") C.mode=t.value; else C.p3=t.checked; C.matches=buildMatches(C.n,C.mode,C.p3!==false); save(); render(); return; }
   if(t.dataset.meta==="felder"){ render(); return; }
   if(t.id==="halle"){ C.meta.halle=t.checked; save(); return; }
+  if(t.id==="gleichFertig"){ hallComps().forEach(c=>c.meta.gleichFertig=t.checked); save(); return; }
   if(t.id==="zbase"){ DB.zbase=t.value.trim(); saveNow(); return; }
   if(t.dataset.ps){ const m=C.matches[view.match], g=m.games[+t.dataset.gi]; (t.dataset.ps==="a"?g.pa:g.pb)[+t.dataset.slot]=t.value; save();
     const y=scrollY; render(); scrollTo(0,y); return; }
