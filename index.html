@@ -1088,14 +1088,15 @@ function meldebogenDialog(){
     const cfg={format:"badminton-meldebogen",version:1,id:uid(),veranstaltung:{name:d.querySelector("#mgN").value.trim()||"Badminton",datum:C.meta.datum||"",ort:C.meta.ort||""},
       meldeschluss:d.querySelector("#mgS").value||"",email:d.querySelector("#mgE").value.trim(),hinweis:d.querySelector("#mgH").value.trim(),erstellt:new Date().toISOString(),klassen,
       ebene:C.meta.ebene||"",datenschutzUrl:/^https?:/.test(location.protocol)?new URL("rechtliches.html#datenschutz",location.href).href:"",lasVeranstaltung:d.querySelector("#mgV").value==="bitte wählen"?"":d.querySelector("#mgV").value};
-    let tpl, lib="", pdf="";
+    let tpl, lib="", pdf="", rlpdf="";
     try{ const r=await fetch("meldebogen-vorlage.html",{cache:"no-cache"}); if(!r.ok) throw 0; tpl=await r.text(); }
     catch(e){ alert("Die Vorlage konnte nicht geladen werden. Bitte die Auswertung über die GitHub-Adresse öffnen (mit Internet)."); return; }
-    try{ const [a,b]=await Promise.all([fetch("lib/pdf-lib.min.js"),fetch("lib/schuelerliste.pdf")]); if(!a.ok||!b.ok) throw 0;
-      lib=(await a.text()).replace(/<\/script/gi,"<\\/script"); const u8=new Uint8Array(await b.arrayBuffer()); let bin=""; for(let i=0;i<u8.length;i+=8192) bin+=String.fromCharCode.apply(null,u8.subarray(i,i+8192)); pdf=btoa(bin); }
+    const b64=async r=>{ const u8=new Uint8Array(await r.arrayBuffer()); let bin=""; for(let i=0;i<u8.length;i+=8192) bin+=String.fromCharCode.apply(null,u8.subarray(i,i+8192)); return btoa(bin); };
+    try{ const [a,b,c]=await Promise.all([fetch("lib/pdf-lib.min.js"),fetch("lib/schuelerliste.pdf"),fetch("lib/rangliste.pdf")]); if(!a.ok||!b.ok) throw 0;
+      lib=(await a.text()).replace(/<\/script/gi,"<\\/script"); pdf=await b64(b); if(c.ok) rlpdf=await b64(c); }
     catch(e){ if(!confirm("Das Formular für die offizielle Schülerliste konnte nicht geladen werden. Meldebogen trotzdem ohne Schülerliste erstellen?")) return; }
     const json=JSON.stringify(cfg).replace(/</g,"\\u003c");
-    const html=tpl.replace("/*CFG*/null",()=>json).replace("/*PDFLIB*/",()=>lib).replace("/*SLPDF*/null",()=>pdf?JSON.stringify(pdf):"null").replace("<title>Meldebogen Badminton</title>",`<title>Meldebogen ${esc(cfg.veranstaltung.name)}</title>`);
+    const html=tpl.replace("/*CFG*/null",()=>json).replace("/*PDFLIB*/",()=>lib).replace("/*SLPDF*/null",()=>pdf?JSON.stringify(pdf):"null").replace("/*RLPDF*/null",()=>rlpdf?JSON.stringify(rlpdf):"null").replace("<title>Meldebogen Badminton</title>",`<title>Meldebogen ${esc(cfg.veranstaltung.name)}</title>`);
     const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([html],{type:"text/html"}));
     a.download=fileSafe(`Meldebogen ${cfg.veranstaltung.name}`).replace(/ /g,"_")+".html"; document.body.appendChild(a); a.click(); setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); },1500);
     ids.forEach(id=>{ const c=compById(id); if(c) c.meta.meldebogen=Date.now(); }); save();

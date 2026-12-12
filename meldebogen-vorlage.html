@@ -65,7 +65,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-s
 </style></head>
 <body><div id="app"><p style="padding:24px">Der Meldebogen wird geladen … Falls nichts passiert: bitte die Datei in einem aktuellen Browser öffnen (Chrome, Edge, Firefox oder Safari).</p></div>
 <script>/*PDFLIB*/</script>
-<script>var SLPDF=/*SLPDF*/null;
+<script>var SLPDF=/*SLPDF*/null; var RLPDF=/*RLPDF*/null;
 (function meldebogen(CFG){
   "use strict";
   var app=document.getElementById("app");
@@ -106,15 +106,16 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-s
       '<div class="knoepfe">'+CFG.klassen.map(function(k){ return '<button class="btn" data-act="team-neu" data-wk="'+esc(k.wk)+'">+ '+esc(k.wk)+(k.text?' <small style="font-weight:400;color:var(--muted)">'+esc(k.text)+"</small>":"")+"</button>"; }).join("")+"</div>"+
       '<div id="teams"></div></section>'+
       '<section class="karte"><h2><span class="nr">3</span>Prüfen, speichern, abschicken</h2><ul class="probleme" id="pruefung"></ul>'+
-      '<div class="knoepfe"><button class="btn haupt-btn" data-act="speichern">💾 Meldung als Datei speichern</button>'+(SLPDF?'<button class="btn haupt-btn" data-act="schuelerliste">📄 Offizielle Schülerliste (PDF)</button>':'')+'<button class="btn" data-act="drucken">🖨 Drucken</button>'+
+      '<div class="knoepfe"><button class="btn haupt-btn" data-act="speichern">💾 Meldung als Datei speichern</button>'+(SLPDF?'<button class="btn haupt-btn" data-act="schuelerliste">📄 Offizielle Schülerliste (PDF)</button>':'')+(RLPDF?'<button class="btn" data-act="rangliste">📄 Rangliste (PDF)</button>':'')+'<button class="btn" data-act="drucken">🖨 Drucken</button>'+
       '<label class="btn">📂 Gespeicherte Meldung öffnen<input type="file" accept=".json,application/json" data-act="laden" hidden></label><button class="btn gefahr" data-act="leeren">🗑 Alle Eingaben löschen</button></div>'+
       '<p id="hinweis" class="meldung" hidden></p>'+
       '<ol class="schritte"><li>„Meldung als Datei speichern“ klicken. Es entsteht eine Datei „Meldung_Badminton_….json“.</li><li>Diese Datei per E-Mail'+(CFG.email?" an <b>"+esc(CFG.email)+"</b>":"")+" schicken"+(schluss?", spätestens am "+esc(schluss):"")+".</li>"+
       "<li>Später etwas ändern? Die Datei hier öffnen, ändern, neu speichern und noch einmal schicken. Die neue Meldung ersetzt die alte.</li>"+
+      (RLPDF?"<li><b>Rangliste (nur falls ihr noch keine habt):</b> bei der Mannschaft „Wir brauchen eine neue Rangliste“ ankreuzen, Reihenfolge festlegen, dann „📄 Rangliste (PDF)“. Ausdrucken und zum Wettkampf mitbringen; die Wettkampfleitung bestätigt sie. Habt ihr schon eine unterschriebene Rangliste, bringt diese mit.</li>":"")+
       (SLPDF?"<li><b>Offizielle Schülerliste:</b> „📄 Offizielle Schülerliste (PDF)“ füllt das Formular der Landesstelle für den Schulsport automatisch aus. Ausdrucken, von Betreuer:in und Schulleitung unterschreiben, Schulstempel – und <b>am Wettkampftag vor Beginn beim Wettkampfleiter abgeben</b>.</li>":"")+"</ol>"+
       '<div class="info nicht-drucken" style="display:block;margin-top:12px"><b>Wo bleiben eure Eingaben?</b><ul style="margin:6px 0 0;padding-left:20px">'+
       '<li>Nur <b>in diesem Browser auf diesem Computer</b> – dort, wo ihr sie eingegeben habt. Ins Internet wird nichts übertragen.</li>'+
-      '<li>Öffnet ihr den Meldebogen in einem <b>anderen Browser</b> oder an einem <b>anderen Computer</b>, ist er leer. Dann nicht neu eintippen, sondern mit „📂 Gespeicherte Meldung öffnen“ eure gespeicherte .json-Datei laden. Klasse und E-Mail der Betreuer:in stehen nicht in der .json-Datei und müssen dann für die Schülerliste neu eingetragen werden – erstellt die Schülerliste deshalb am besten gleich mit.</li>'+
+      '<li>Öffnet ihr den Meldebogen in einem <b>anderen Browser</b> oder an einem <b>anderen Computer</b>, ist er leer. Dann nicht neu eintippen, sondern mit „📂 Gespeicherte Meldung öffnen“ eure gespeicherte .json-Datei laden. Klasse, E-Mail der Betreuer:in und die Rangliste stehen nicht in der .json-Datei und müssen dann neu eingetragen werden – erstellt die Schülerliste deshalb am besten gleich mit.</li>'+
       '<li>Die Eingaben werden <b>3 Tage nach der letzten Änderung automatisch gelöscht</b>. Sofort löschen: „🗑 Alle Eingaben löschen“ (z. B. an einem gemeinsam genutzten Schulcomputer).</li></ul></div></section>'+
       '<section class="karte klein-text"><b>Datenschutzhinweis:</b> Die Angaben (Name, Vorname, Jahrgang, Schule; Betreuer:in mit freiwilligen Kontaktdaten) werden nur zur Organisation und Durchführung dieses Schulsportwettbewerbs verwendet – für Meldung, Aufstellung, Ergebnisse und die Weitermeldung der Ergebnisse. '+
       'Verantwortlich ist die Wettkampfleitung'+(CFG.email?' ('+esc(CFG.email)+')':'')+'. Die Klasse steht nur auf der Schülerliste und wird nicht mitgeschickt. Die Daten werden gelöscht, sobald sie für den Wettbewerb nicht mehr benötigt werden. '+
@@ -132,7 +133,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-s
         '<tr class="grp"><td colspan="5">Ersatz (freiwillig)</td></tr>'+PL.slice(8).map(function(p){ return zeile(p[0],p[1],t.spieler[p[0]],"ers"); }).join("");
       return '<div class="team" data-t="'+ti+'"><div class="team-kopf"><h3>'+esc(teamName(t))+'</h3><span class="regeln">'+esc(k.text||"")+'</span><button class="btn klein gefahr nicht-drucken" data-act="team-weg">Mannschaft entfernen</button></div>'+
         '<div class="bt"><div class="feld"><label>Betreuer:in am Wettkampftag</label><input data-tf="betreuer" value="'+esc(t.betreuer)+'" placeholder="Vor- und Nachname"></div><div class="feld"><label>Handy am Wettkampftag (freiwillig)</label><input data-tf="handy" value="'+esc(t.handy)+'"></div><div class="feld"><label>E-Mail Betreuer:in (für die Schülerliste)</label><input data-tf="bmail" value="'+esc(t.bmail||"")+'"></div></div>'+
-        '<div class="tab-wrap"><table class="tab"><thead><tr><th>Platz</th><th>Nachname</th><th>Vorname</th><th>Jahrgang</th><th>Klasse</th></tr></thead><tbody>'+rows+'</tbody></table></div>'+aufstHTML(t)+'<ul class="probleme"></ul></div>';
+        '<div class="tab-wrap"><table class="tab"><thead><tr><th>Platz</th><th>Nachname</th><th>Vorname</th><th>Jahrgang</th><th>Klasse</th></tr></thead><tbody>'+rows+'</tbody></table></div>'+aufstHTML(t)+(RLPDF?rlHTML(t,ti):"")+'<ul class="probleme"></ul></div>';
     }).join("");
     pruefen();
   }
@@ -179,6 +180,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-s
       if(m<4) p.push({w:1,t:"Erst "+m+" von 4 Mädchen eingetragen."});
       if(!t.betreuer.trim()) p.push({w:1,t:"Betreuer:in für den Wettkampftag fehlt."});
       aufstWarn(t).forEach(function(x){ p.push(x); });
+      rlHinweise(t).forEach(function(x){ p.push(x); });
       el.querySelector(".probleme").innerHTML=p.map(function(x){ return '<li class="'+(x.f?"f":"w")+'">'+esc(x.t)+"</li>"; }).join("");
       p.forEach(function(x){ alle.push({f:x.f,w:x.w,t:teamName(t)+": "+x.t}); });
     });
@@ -247,6 +249,77 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-s
     }catch(e){ console.error(e); h.hidden=false; h.className="meldung w"; h.textContent="Die Schülerliste konnte nicht erstellt werden ("+(e.message||e)+")."; }
     knopf.disabled=false; knopf.textContent=alt;
   }
+  /* ---------- Rangliste (optional, nur wenn die Schule noch keine hat) ---------- */
+  var GES=function(t){ var las=(KL[t.wk]||{}).las||{}; var g=[]; if(las.j!==false) g.push("J"); if(las.m!==false) g.push("M"); return g.length?g:["J","M"]; };
+  var GNAME={J:"Jungen",M:"Mädchen"};
+  var rlLeer=function(){ return {nachname:"",vorname:"",jahrgang:""}; };
+  function rlFuellen(t){ t.rl=t.rl||{}; GES(t).forEach(function(g){ t.rl[g]=[1,2,3,4].map(function(i){ var z=t.spieler[g+i]; return {nachname:z.nachname,vorname:z.vorname,jahrgang:z.jahrgang}; }).filter(function(z){ return z.nachname.trim()||z.vorname.trim(); }); if(!t.rl[g].length) t.rl[g]=[rlLeer()]; }); }
+  var nk=function(z){ return (String(z.nachname||"").trim()+"|"+String(z.vorname||"").trim()).toLowerCase(); };
+  function rlHinweise(t){ var p=[]; if(!t.rlAn||!t.rl) return p;
+    GES(t).forEach(function(g){ var L=(t.rl[g]||[]).filter(function(z){ return z.nachname.trim()||z.vorname.trim(); }); var idx=L.map(nk);
+      var team=[1,2,3,4].map(function(i){ return t.spieler[g+i]; }).filter(function(z){ return z.nachname.trim(); });
+      var fehlt=team.filter(function(z){ return idx.indexOf(nk(z))<0; });
+      if(fehlt.length) p.push({w:1,t:"Rangliste "+GNAME[g]+": "+fehlt.map(function(z){ return z.vorname+" "+z.nachname; }).join(", ")+" fehlt in der Rangliste."});
+      var pos=team.map(function(z){ return idx.indexOf(nk(z)); }).filter(function(x){ return x>=0; });
+      for(var i=1;i<pos.length;i++) if(pos[i]<pos[i-1]){ p.push({w:1,t:"Die Reihenfolge der "+GNAME[g]+" in der Mannschaft passt nicht zur Rangliste – Knopf „Mannschaft nach Rangliste ordnen“."}); break; }
+      if(L.length>15) p.push({f:1,t:"Rangliste "+GNAME[g]+": höchstens 15 Einträge."}); });
+    return p; }
+  function rlHTML(t,ti){
+    var an=!!t.rlAn;
+    var h='<details class="aufst rl"'+(an?" open":"")+'><summary><b>Rangliste</b> (nur wenn ihr noch keine habt)</summary>'+
+      '<p class="klein-text" style="margin:6px 0">Habt ihr schon eine unterschriebene Rangliste (z. B. vom Kreis- oder Stadtfinale)? Dann bringt diese mit – hier ist nichts zu tun. Seid ihr direkt in dieser Runde eingestiegen, könnt ihr die Rangliste hier erstellen: alle Schüler:innen, die für die Mannschaft in Frage kommen, <b>nach Spielstärke</b> (Platz 1 = stärkste/r). Die Reihenfolge in der Mannschaft muss zur Rangliste passen.</p>'+
+      '<label class="klein-text" style="display:flex;gap:8px;align-items:center;font-weight:600"><input type="checkbox" data-rlan="'+ti+'"'+(an?" checked":"")+'> Wir brauchen eine neue Rangliste</label>';
+    if(an){ if(!t.rl) rlFuellen(t);
+      GES(t).forEach(function(g){ var L=t.rl[g]||(t.rl[g]=[rlLeer()]);
+        h+='<h4 style="margin:12px 0 4px">'+GNAME[g]+'</h4><table class="tab" style="min-width:0"><thead><tr><th>Platz</th><th>Nachname</th><th>Vorname</th><th>Jahrgang</th><th class="nicht-drucken"></th></tr></thead><tbody>'+
+          L.map(function(z,i){ return '<tr><td class="pz">'+(i+1)+'</td><td><input data-rl="'+g+'|'+i+'|nachname" value="'+esc(z.nachname)+'"></td><td><input data-rl="'+g+'|'+i+'|vorname" value="'+esc(z.vorname)+'"></td><td class="jg"><input data-rl="'+g+'|'+i+'|jahrgang" inputmode="numeric" maxlength="4" value="'+esc(z.jahrgang)+'"></td>'+
+            '<td class="nicht-drucken" style="white-space:nowrap"><button class="btn klein" data-act="rl-up" data-g="'+g+'" data-i="'+i+'" title="nach oben"'+(i===0?" disabled":"")+'>▲</button><button class="btn klein" data-act="rl-down" data-g="'+g+'" data-i="'+i+'" title="nach unten"'+(i===L.length-1?" disabled":"")+'>▼</button><button class="btn klein gefahr" data-act="rl-del" data-g="'+g+'" data-i="'+i+'" title="entfernen">✕</button></td></tr>'; }).join("")+
+          '</tbody></table>'+(L.length<15?'<button class="btn klein nicht-drucken" data-act="rl-add" data-g="'+g+'" style="margin-top:6px">+ weitere Person ('+GNAME[g]+')</button>':''); });
+      h+='<div class="knoepfe nicht-drucken" style="margin-top:8px"><button class="btn klein" data-act="rl-sort">Mannschaft nach Rangliste ordnen</button><button class="btn klein" data-act="rl-fill">Neu aus Mannschaft übernehmen</button></div>';
+    }
+    return h+"</details>"; }
+  function rlSort(t){ GES(t).forEach(function(g){ var idx=(t.rl[g]||[]).map(nk); var team=[1,2,3,4].map(function(i){ return t.spieler[g+i]; });
+      var voll=team.filter(function(z){ return !leerZ(z); }), leer=team.filter(function(z){ return leerZ(z); });
+      voll.sort(function(a,b){ var x=idx.indexOf(nk(a)), y=idx.indexOf(nk(b)); return (x<0?99:x)-(y<0?99:y); });
+      voll.concat(leer).forEach(function(z,i){ t.spieler[g+(i+1)]=z; }); }); }
+  function schuljahr(iso){ var m=/^(\d{4})-(\d{2})/.exec(iso||""); var d=m?new Date(+m[1],+m[2]-1,1):new Date(); var y=d.getFullYear(); if(d.getMonth()<7) y--; return [String(y).slice(2),String(y+1).slice(2)]; }
+  async function rangliste(knopf){
+    var h=document.getElementById("hinweis");
+    var teams=daten.mannschaften.filter(function(t){ return t.rlAn&&t.rl; });
+    if(!window.PDFLib||!RLPDF){ h.hidden=false; h.className="meldung w"; h.textContent="Das Ranglisten-Formular ist in dieser Datei nicht enthalten."; return; }
+    if(!teams.length){ h.hidden=false; h.className="meldung w"; h.textContent="Bei keiner Mannschaft ist „Wir brauchen eine neue Rangliste“ angekreuzt."; return; }
+    knopf.disabled=true; var alt=knopf.textContent; knopf.textContent="PDF wird erstellt …";
+    try{
+      var L=PDFLib, out=await L.PDFDocument.create(), vorlage=b64bytes(RLPDF), s=daten.schule, sj=schuljahr(CFG.veranstaltung.datum), fehlZeichen=false, seiten=0;
+      for(var ti=0; ti<teams.length; ti++){ var t=teams[ti], las=(KL[t.wk]||{}).las||{};
+        var gs=GES(t);
+        for(var gi=0; gi<gs.length; gi++){ var g=gs[gi];
+          var doc=await L.PDFDocument.load(vorlage), form=doc.getForm(), font=await doc.embedFont(L.StandardFonts.Helvetica);
+          var sauber=function(x){ x=String(x||"").replace(/\s+/g," ").trim(); var r=""; for(var i=0;i<x.length;i++){ var c=x[i]; try{ font.encodeText(c); r+=c; continue; }catch(e){}
+            var b=c.normalize("NFD").replace(/[̀-ͯ]/g,""); try{ font.encodeText(b); r+=b; }catch(e){ r+="?"; fehlZeichen=true; } } return r; };
+          form.getFields().forEach(function(f){ try{ form.removeField(f); }catch(e){} });
+          var P=doc.getPage(0);
+          var put=function(x,y,txt,maxW,size){ txt=sauber(txt); if(!txt) return; var sz=size||12; while(sz>7 && font.widthOfTextAtSize(txt,sz)>maxW) sz-=0.5; P.drawText(txt,{x:x,y:y,size:sz,font:font}); };
+          put(110,631,[s.name,s.ort].map(function(x){ return String(x||"").trim(); }).filter(Boolean).join(", "),420,12.5);
+          put(142,587,sj[0],28); put(180,587,sj[1],28);
+          put(346,587,(las.wk&&las.wk!=="bitte wählen")?las.wk:t.wk,52,11);
+          // Nichtzutreffendes streichen: „Jungen/Mädchen“ (Jungen 406–445, Mädchen 448.6–497.9)
+          if(g==="J") P.drawLine({start:{x:448,y:588.8},end:{x:498.5,y:588.8},thickness:1.2});
+          else P.drawLine({start:{x:405.5,y:588.8},end:{x:445,y:588.8},thickness:1.2});
+          var Y=[510.7,491.6,472.7,453.6,434.6,415.6,396.6,377.6,358.5,339.6,320.5,301.5,282.4,263.4,244.5];
+          (t.rl[g]||[]).filter(function(z){ return z.nachname.trim()||z.vorname.trim(); }).slice(0,15).forEach(function(z,i){
+            put(74,Y[i],[z.nachname,z.vorname].map(function(x){ return String(x||"").trim(); }).filter(Boolean).join(", "),300,12);
+            var jg=sauber(z.jahrgang); if(jg){ var w=font.widthOfTextAtSize(jg,12); P.drawText(jg,{x:457-w/2,y:Y[i],size:12,font:font}); } });
+          var pg=await out.copyPages(doc,[0]); out.addPage(pg[0]); seiten++;
+        } }
+      var bytes=await out.save();
+      var slug=(s.name||"Schule").replace(/[^A-Za-z0-9ÄÖÜäöüß]+/g,"_").replace(/^_+|_+$/g,"").slice(0,50);
+      var a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([bytes],{type:"application/pdf"})); a.download="Rangliste_Badminton_"+slug+".pdf";
+      document.body.appendChild(a); a.click(); setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); },3000);
+      h.hidden=false; h.className="meldung"; h.textContent="Rangliste gespeichert als „"+a.download+"“ ("+seiten+" Seite"+(seiten>1?"n":"")+"). Ausdrucken und zum Wettkampf mitbringen – die Wettkampfleitung bestätigt sie mit Datum und Unterschrift. Bewahrt sie für die nächsten Runden auf."+(fehlZeichen?" Hinweis: Einige Schriftzeichen kann das Formular nicht darstellen – bitte von Hand ergänzen.":"");
+    }catch(e){ console.error(e); h.hidden=false; h.className="meldung w"; h.textContent="Die Rangliste konnte nicht erstellt werden ("+(e.message||e)+")."; }
+    knopf.disabled=false; knopf.textContent=alt;
+  }
   var bestaetigt=0;
   function speichern(){
     var h=document.getElementById("hinweis"), r=pruefen();
@@ -280,6 +353,15 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-s
     else if(act==="aufst-leer"){ daten.mannschaften[ti].aufst=leereAufst(); merke(); zeichneTeams(); }
     else if(act==="speichern") speichern();
     else if(act==="schuelerliste") schuelerliste(b);
+    else if(act==="rangliste") rangliste(b);
+    else if(act.indexOf("rl-")===0 && ti>=0){ var T=daten.mannschaften[ti]; var g=b.getAttribute("data-g"), i=parseInt(b.getAttribute("data-i"),10), Lr=g?T.rl[g]:null;
+      if(act==="rl-up"&&i>0){ var x=Lr[i]; Lr[i]=Lr[i-1]; Lr[i-1]=x; }
+      else if(act==="rl-down"&&i<Lr.length-1){ var y=Lr[i]; Lr[i]=Lr[i+1]; Lr[i+1]=y; }
+      else if(act==="rl-del"){ Lr.splice(i,1); if(!Lr.length) Lr.push(rlLeer()); }
+      else if(act==="rl-add"){ if(Lr.length<15) Lr.push(rlLeer()); }
+      else if(act==="rl-fill"){ if(confirm("Rangliste neu aus der Mannschaft übernehmen? Bisherige Einträge der Rangliste werden ersetzt.")) rlFuellen(T); }
+      else if(act==="rl-sort"){ rlSort(T); }
+      merke(); var y0=window.scrollY; zeichneTeams(); window.scrollTo(0,y0); }
     else if(act==="drucken") window.print();
     else if(act==="leeren"){ if(b.getAttribute("data-sicher")!=="1"){ b.setAttribute("data-sicher","1"); b.textContent="Wirklich alle Eingaben löschen?"; setTimeout(function(){ b.removeAttribute("data-sicher"); b.textContent="🗑 Alle Eingaben löschen"; },4000); return; }
       daten=neueDaten(); loeschen(); wieder=""; abgelaufen=""; seite();
@@ -289,11 +371,13 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-s
     var sf=el.getAttribute&&el.getAttribute("data-schule"); if(sf){ daten.schule[sf]=el.value; merke(); pruefen(); return; }
     var te=el.closest&&el.closest(".team"); if(!te) return; var t=daten.mannschaften[parseInt(te.getAttribute("data-t"),10)];
     var tf=el.getAttribute("data-tf"); if(tf){ t[tf]=el.value; merke(); pruefen(); return; }
+    var rl=el.getAttribute("data-rl"); if(rl){ var q=rl.split("|"); if(q[2]==="jahrgang") el.value=el.value.replace(/\D/g,"").slice(0,4); t.rl[q[0]][+q[1]][q[2]]=el.value; merke(); pruefen(); return; }
     var f=el.getAttribute("data-f"), tr=el.closest("tr"); if(!f||!tr) return;
     if(f==="jahrgang") el.value=el.value.replace(/\D/g,"").slice(0,4);
     t.spieler[tr.getAttribute("data-p")][f]=el.value; merke(); pruefen(); });
   app.addEventListener("change",function(e){ var el=e.target;
     if(el.getAttribute&&el.getAttribute("data-act")==="laden"){ if(el.files[0]) laden(el.files[0]); el.value=""; return; }
+    if(el.getAttribute&&el.getAttribute("data-rlan")!=null){ var Tr=daten.mannschaften[+el.getAttribute("data-rlan")]; Tr.rlAn=el.checked; if(el.checked&&!Tr.rl) rlFuellen(Tr); merke(); var y1=window.scrollY; zeichneTeams(); window.scrollTo(0,y1); return; }
     if(el.getAttribute&&el.getAttribute("data-a")!=null){ var te=el.closest(".team"); var T=daten.mannschaften[parseInt(te.getAttribute("data-t"),10)]; if(!T.aufst) T.aufst=leereAufst();
       T.aufst[+el.getAttribute("data-a")][+el.getAttribute("data-s")]=el.value; merke(); pruefen(); }
   });
