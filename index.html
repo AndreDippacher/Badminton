@@ -169,8 +169,8 @@ footer.cr{text-align:center;color:var(--muted);font-size:12px;padding:10px}
 video#scv{width:100%;max-height:50vh;border-radius:12px;background:#000;transform:scaleX(-1)}
 .aufh{height:128mm;overflow:hidden;break-inside:avoid;page-break-inside:avoid;margin-bottom:8mm}
 .pg table.auft td,.pg table.auft th{font-size:13pt;padding:7px 8px}
-.feldpg{height:268mm;display:flex;flex-direction:column}
-.feld{flex:1;display:flex;align-items:center;justify-content:center;font-family:Arial,Helvetica,sans-serif;line-height:1}
+.feldpg{height:235mm;display:flex;flex-direction:column;overflow:hidden}
+.feld{flex:1 1 0;min-height:0;overflow:hidden;display:flex;align-items:center;justify-content:center;font-family:Arial,Helvetica,sans-serif;line-height:1}
 .feld+.feld{border-top:0.3pt solid #9cc3d5}
 /* ---------- Druck ---------- */
 #printArea{display:none}
@@ -1448,7 +1448,7 @@ function prAufstellung(mi,c=C){
 function prAufstellungen(list){ let h=""; list.forEach((x,k)=>{ if(k%2===0) h+=`<div class="pg">`; h+=prAufstellung(x.mi,x.c); if(k%2===1||k===list.length-1) h+=`</div>`; }); return h; }
 /* Feldschilder: je Feld eine A4-Seite mit zwei großen Nummern (wie die Word-Vorlage) */
 function prFelder(n,falten){ let h="";
-  for(let k=1;k<=n;k++){ const fs=k<10?360:270;
+  for(let k=1;k<=n;k++){ const fs=k<10?300:230;
     h+=`<div class="pg feldpg"><div class="feld" style="font-size:${fs}pt;${falten?"transform:rotate(180deg)":""}">${k}</div><div class="feld" style="font-size:${fs}pt">${k}</div></div>`; }
   return h; }
 function prMeld(){
