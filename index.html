@@ -1041,7 +1041,7 @@ function vPrint(){
     <button class="btn" data-pp="slips">🖨 Alle Laufzettel (mit QR)</button>
     <button class="btn" data-pp="bz">🖨 Betreuer-Zettel (QR je Schule)</button>
     <button class="btn" data-pp="auf">🖨 Aufstellungen aller Begegnungen (Aushang)</button>
-    <div class="row" style="gap:6px"><button class="btn" data-pp="felder">🖨 Feldschilder 1–${hallCourts()}</button><label class="small"><input type="checkbox" id="pFalt" ${view.falt?"checked":""}> zum Aufstellen falten</label></div>
+    <button class="btn" data-pp="felder" title="Je Feld eine A4-Seite, obere Nummer auf dem Kopf: in der Mitte falten und übers Netz hängen">🖨 Feldschilder 1–${hallCourts()} (zum Falten übers Netz)</button>
     <button class="btn" data-pp="meld">🖨 Leere Mannschaftsmeldebögen</button>
   </div></div>
   <div class="card"><h3>Einzelne Begegnungen</h3><div class="tscroll"><table class="t"><thead><tr><th></th>${all&&comps.length>1?"<th class=\"l\">WK</th>":""}<th>Runde</th><th class="l">Paarung</th><th>Stand</th><th>gedruckt</th><th></th></tr></thead><tbody>`;
@@ -1073,7 +1073,7 @@ document.addEventListener("click",e=>{
     if(k==="slips") h=printRows(rows.filter(x=>!x.r.complete),"slips");
     if(k==="meld") h=prMeld();
     if(k==="auf") h=prAufstellungen(rows.filter(x=>x.m.games.some(g=>g.pa[0]||g.pb[0])));
-    if(k==="felder") h=prFelder(hallCourts(),!!view.falt);
+    if(k==="felder") h=prFelder(hallCourts());
     if(k==="bz") comps.forEach(c=>{ h+=prBetreuer(c); c.meta.bzGedruckt=Date.now(); }); }
   if(b.dataset.pp==="auf" && !h){ toast("Noch keine Aufstellungen eingetragen"); return; }
   if(h){ let title=`Badminton ${comps.map(c=>c.meta.wk).join(" + ")} ${C.meta.ebene} ${deDate(C.meta.datum)}`;
@@ -1447,7 +1447,7 @@ function prAufstellung(mi,c=C){
 }
 function prAufstellungen(list){ let h=""; list.forEach((x,k)=>{ if(k%2===0) h+=`<div class="pg">`; h+=prAufstellung(x.mi,x.c); if(k%2===1||k===list.length-1) h+=`</div>`; }); return h; }
 /* Feldschilder: je Feld eine A4-Seite mit zwei großen Nummern (wie die Word-Vorlage) */
-function prFelder(n,falten){ let h="";
+function prFelder(n,falten=true){ let h="";
   for(let k=1;k<=n;k++){ const fs=k<10?300:230;
     h+=`<div class="pg feldpg"><div class="feld" style="font-size:${fs}pt;${falten?"transform:rotate(180deg)":""}">${k}</div><div class="feld" style="font-size:${fs}pt">${k}</div></div>`; }
   return h; }
