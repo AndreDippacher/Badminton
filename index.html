@@ -445,7 +445,8 @@ function vStart(){
   </div>
   ${isKO()?`<label class="chk"><input type="checkbox" id="p3" ${C.p3===false?"":"checked"}><span>Spiel um Platz 3 austragen</span></label>`:""}
   <div class="row" style="margin:6px 0 4px"><button class="btn" id="bDraw">🎲 Auslosung: Wer ist A, B, C …?</button><span class="small muted">${C.meta.auslosung?"ausgelost am "+esc(new Date(C.meta.auslosung.t).toLocaleString("de-DE",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"}))+" Uhr":"noch nicht ausgelost"}</span></div>
-  <label class="chk"><input type="checkbox" id="halle" ${C.meta.halle===false?"":"checked"}><span>Felder mit anderen Wettkämpfen am <b>selben Tag und Ort</b> teilen (z. B. WK II und WK III gleichzeitig in einer Halle). Feldanzahl = größte eingetragene Zahl.</span></label>
+  ${DB.list.length>1?`<div class="note info" style="margin-top:8px"><b>Gemeinsam auf den Feldern mit:</b> <span class="small">(die Spielfeld-Übersicht schlägt dann für alle angehakten Wettkämpfe zusammen vor, was als Nächstes kommt; Feldanzahl = größte eingetragene Zahl)</span>
+    <div class="row" style="gap:14px;margin-top:6px">${DB.list.filter(c=>c!==C).map(c=>`<label class="small" style="display:flex;gap:6px;align-items:center"><input type="checkbox" data-hall="${c.id}" ${sameHall(C,c)?"checked":""}> ${esc(compTitle(c))}</label>`).join("")}</div></div>`:""}
   <label class="chk"><input type="checkbox" id="gleichFertig" ${C.meta.gleichFertig===false?"":"checked"}><span><b>Gleichzeitig fertig werden:</b> Bei geteilten Feldern hält die App den kleineren Wettkampf (z. B. 3 statt 5 Mannschaften) etwas zurück und verteilt seine Spiele über den Tag, damit beide Siegerehrungen ungefähr zur selben Zeit stattfinden können.</span></label>
   <label class="f" style="margin-top:12px">Adresse der Ergebnis-App (für die QR-Codes)<input type="text" id="zbase" value="${esc(zBase())}" placeholder="https://…/zaehler.html"></label>
   <p class="small muted" style="margin:4px 0 0">${/^https?:/.test(location.protocol)?"Wird automatisch erkannt. Nur ändern, wenn die Ergebnis-App woanders liegt.":"Diese Datei ist lokal geöffnet. QR-Codes und Kamera funktionieren nur, wenn du die Auswertung über die GitHub-Adresse öffnest."}</p>
@@ -566,10 +567,12 @@ function refreshMatchLive(mi){
 /* ===== Halle: mehrere Wettkämpfe teilen sich die Felder ===== */
 function withC(c,fn){ const old=C; C=c; try{ return fn(); } finally{ C=old; } }
 const normS=s=>(s||"").trim().toLowerCase();
-function hallComps(){
-  if(C.meta.halle===false) return [C];
-  return DB.list.filter(c=>c===C || (c.meta.halle!==false && c.meta.datum && c.meta.datum===C.meta.datum && normS(c.meta.ort)===normS(C.meta.ort)));
-}
+/* Gemeinsam auf den Feldern: ausdrücklich verbunden (meta.hallId) oder – ohne Verbindung – gleicher Tag und Ort */
+function sameHall(a,b){ if(a===b) return true; if(a.meta.halle===false||b.meta.halle===false) return false;
+  if(a.meta.hallId||b.meta.hallId) return !!a.meta.hallId && a.meta.hallId===b.meta.hallId;
+  return !!a.meta.datum && a.meta.datum===b.meta.datum && normS(a.meta.ort)===normS(b.meta.ort); }
+function hallComps(c0=C){ return DB.list.filter(c=>sameHall(c0,c)); }
+function setHallGroup(list){ const id=uid(); list.forEach(c=>{ c.meta.hallId=id; c.meta.halle=true; }); }
 function hallPace(){ return hallComps().every(c=>c.meta.gleichFertig!==false); }
 function hallCourts(){ return Math.max(1,...hallComps().map(c=>+c.meta.felder||1)); }
 function allGames(){ const out=[]; hallComps().forEach(c=>c.matches.forEach((m,mi)=>{ if(m.a==null||m.b==null) return; m.games.forEach((g,gi)=>out.push({c,m,mi,g,gi})); })); return out; }
@@ -617,6 +620,7 @@ function vCourts(){
   const wk=x=> multi?`<span class="pill" style="background:#eef0ef;color:#333">${esc(x.c.meta.wk||"Wettkampf")}</span> `:"";
   let h=`<div class="card"><div class="row"><h2 style="margin:0">Spielfelder</h2><span class="sp"></span><button class="btn pri" id="bScan2">📷 Ergebnisse scannen</button></div>
   <p class="small muted">Freie Felder bekommen automatisch einen Vorschlag. Vorgeschlagen werden nur Spiele, deren Spieler gerade frei sind – Spieler mit vielen noch offenen Spielen kommen zuerst dran, damit das Turnier zügig durchläuft. <b>▶ Spiel starten</b> setzt das Spiel aufs Feld (die Spieler bekommen ihren Laufzettel); <b>📱 QR</b> nur, wenn ein Tablet/Handy am Feld den Code am Bildschirm scannen soll.</p>
+  ${!multi&&DB.list.length>1?`<p class="note">Hier läuft nur <b>${esc(C.meta.wk||"dieser Wettkampf")}</b>. Sollen weitere Wettkämpfe gleichzeitig auf denselben Feldern laufen: Reiter <b>1 Rahmendaten</b> → „Gemeinsam auf den Feldern mit“ anhaken.</p>`:""}
   ${multi?`<p class="note info">Gemeinsame Halle: ${comps.map(c=>`<b>${esc(c.meta.wk||"Wettkampf")}</b>`).join(" + ")} teilen sich ${F} Felder (gleicher Tag und Ort).${hallPace()?" Die Spiele werden so verteilt, dass alle Wettkämpfe ungefähr gleichzeitig fertig werden.":""}</p>`:""}<div class="courts">`;
   for(let k=1;k<=F;k++){ const list=onCourt[k]||[];
     h+=`<div class="court ${list.length?"busy":""}"><div class="cn">FELD ${k} · ${list.length?"belegt":"frei"}</div>`;
@@ -738,7 +742,11 @@ document.addEventListener("change", e=>{
     if(hasRes && !confirm("Spielplan neu anlegen? Alle eingetragenen Ergebnisse gehen verloren.")){ render(); return; }
     if(t.id==="modeSel") C.mode=t.value; else C.p3=t.checked; C.matches=buildMatches(C.n,C.mode,C.p3!==false); save(); render(); return; }
   if(t.dataset.meta==="felder"){ render(); return; }
-  if(t.id==="halle"){ C.meta.halle=t.checked; save(); return; }
+  if(t.dataset && t.dataset.hall){ const o=DB.list.find(c=>c.id===t.dataset.hall); if(!o) return;
+    const g=hallComps();
+    if(t.checked) setHallGroup([...new Set([...g,...hallComps(o)])]);
+    else { setHallGroup(g.filter(c=>c!==o)); o.meta.hallId=uid(); }
+    saveNow(); render(); toast(t.checked?"Läuft jetzt gemeinsam auf den Feldern":"Läuft jetzt getrennt"); return; }
   if(t.id==="gleichFertig"){ hallComps().forEach(c=>c.meta.gleichFertig=t.checked); save(); return; }
   if(t.id==="zbase"){ DB.zbase=t.value.trim(); saveNow(); return; }
   if(t.dataset.ps){ const m=C.matches[view.match], g=m.games[+t.dataset.gi]; (t.dataset.ps==="a"?g.pa:g.pb)[+t.dataset.slot]=t.value; save();
@@ -812,12 +820,12 @@ function modal(html){ const d=document.createElement("div"); d.className="modal"
 function newDialog(){
   const d=modal(`<h2>Neuer Wettkampf</h2><label class="f">Anzahl Mannschaften<select id="nn">${[2,3,4,5].map(n=>`<option ${n===3?"selected":""}>${n}</option>`).join("")}</select></label>
   <label class="f" style="margin-top:8px">Wettkampfklasse<input type="text" id="nw" list="dlW2" placeholder="z. B. WK II gemischt"></label><datalist id="dlW2">${WKS.map(e=>`<option value="${e}">`).join("")}</datalist>
-  ${C&&C.meta.datum?`<label class="chk" style="margin-top:10px"><input type="checkbox" id="nSame" checked><span>Gleicher Tag und Ort wie „${esc(compTitle(C))}“${C.meta.ort?" in "+esc(C.meta.ort):""} – beide Wettkämpfe teilen sich die Felder und erscheinen gemeinsam unter „Spielfelder“</span></label>`:""}
+  ${C&&!isBlank(C)?`<label class="chk" style="margin-top:10px"><input type="checkbox" id="nSame" checked><span>Gleichzeitig mit „${esc(compTitle(C))}“ in derselben Halle – beide teilen sich die Felder, die Spielfeld-Übersicht schlägt für beide gemeinsam vor, was als Nächstes kommt</span></label>`:""}
   <p class="small muted">Zwischen den Wettkämpfen wechselst du oben in der Leiste „Wettkämpfe“.</p>
   <div class="row" style="margin-top:14px"><span class="sp"></span><button class="btn" data-x>Abbrechen</button><button class="btn pri" id="nOk">Anlegen</button></div>`);
   d.querySelector("#nOk").onclick=()=>{ const c=newComp(+d.querySelector("#nn").value); c.meta.wk=d.querySelector("#nw").value;
     if(C){ c.meta.ebene=C.meta.ebene; c.meta.ort=C.meta.ort; c.meta.felder=C.meta.felder; c.meta.leiter=C.meta.leiter;
-      const same=d.querySelector("#nSame"); if(same&&same.checked) c.meta.datum=C.meta.datum; }
+      const same=d.querySelector("#nSame"); if(same&&same.checked){ c.meta.datum=C.meta.datum; setHallGroup([...hallComps(C),c]); } }
     DB.list.push(c); DB.cur=c.id; C=c; view={tab:"start",match:null}; d.remove(); saveNow(); render(); };
 }
 function delComp(){
