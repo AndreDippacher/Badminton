@@ -1226,6 +1226,7 @@ function showSlip(txt,img,loc,out,resume,discard){
     ${[0,1,2].map(k=>`<div style="margin:3px 0"><span class="small" style="display:inline-block;width:52px">${k+1}. Satz</span><input class="slI" data-k="${k}" data-ab="0" inputmode="numeric" maxlength="2" style="width:46px;text-align:center;font-weight:800;font-size:18px" value="${best.sets[k]?best.sets[k][0]:""}"> : <input class="slI" data-k="${k}" data-ab="1" inputmode="numeric" maxlength="2" style="width:46px;text-align:center;font-weight:800;font-size:18px" value="${best.sets[k]?best.sets[k][1]:""}"></div>`).join("")}
     <div id="slMsg" class="small" style="margin-top:4px"></div>
     ${R.cand.length>1?`<div class="small muted" style="margin-top:4px">Andere Lesarten: ${R.cand.slice(1,4).map((x,i)=>`<button class="btn sm ghost" data-alt="${i+1}">${x.sets.map(s=>s.join(":")).join(" ")}</button>`).join(" ")}</div>`:""}</div></div>
+    ${c!==C?`<p class="note info">Gehört zum Wettkampf „${esc(compTitle(c))}“ – wird dort eingetragen.</p>`:""}
     ${old?`<p class="note">Achtung: Dort steht schon ${esc(old)}. Übernehmen überschreibt das.</p>`:""}
     <div class="row" style="margin-top:8px"><button class="btn" id="slNo">Verwerfen</button><button class="btn" id="slAgain">Nochmal lesen</button><span class="sp"></span><button class="btn pri" id="slOk">Übernehmen</button></div></div>`;
   const pc=Zettel.previewCanvas(R.preview); pc.style.width="220px"; pc.style.display="block"; out.querySelector("#slPrev").appendChild(pc);
