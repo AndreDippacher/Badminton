@@ -138,7 +138,7 @@ function showResult(head,vs,E){
 }
 document.addEventListener("input",e=>{
   const t=e.target; if(t.dataset.i==null) return;
-  t.value=t.value.replace(/\D/g,"").slice(0,2); if(t.value!==""&&+t.value>30) t.value="30";
+  t.value=t.value.replace(/\D/g,"").slice(0,2);   // kein stilles Kappen: 31 wird als Fehler angezeigt
   S.s[+t.dataset.i][+t.dataset.k]=t.value;
   // nach Spielende den nicht benötigten 3. Satz leeren
   const E0=evaluate(); if(E0.res[2].state==="off") S.s[2]=["",""];

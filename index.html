@@ -370,15 +370,25 @@ function table(){
     A.B+=r.ba; A.Bm+=r.bb; B.B+=r.bb; B.Bm+=r.ba;
   });
   const key=r=>[r.P, r.G-r.Gm, r.S-r.Sm, r.B-r.Bm];
-  const cmp=(x,y)=>{ const a=key(x), b=key(y); for(let k=0;k<4;k++) if(a[k]!==b[k]) return b[k]-a[k]; return 0; };
-  const s=[...rows].sort((x,y)=>{ const c=cmp(x,y); if(c) return c;
-    // 5. direkter Vergleich (nur bei genau zwei punktgleichen Teams sinnvoll)
-    const m=C.matches.find(m=>(m.a===x.i&&m.b===y.i)||(m.a===y.i&&m.b===x.i));
-    if(m){ const r=matchRes(m); if(r.played && r.pa!==r.pb){ const xw = (m.a===x.i)? r.pa>r.pb : r.pb>r.pa; x._dv=y._dv=true; return xw?-1:1; } }
-    return x.i-y.i; });
-  // Plätze vergeben (gleich bei völliger Gleichheit)
-  s.forEach((r,k)=>{ r.rank = (k>0 && cmp(s[k-1],r)===0 && !r._dv) ? s[k-1].rank : k+1; });
-  return s;
+  const cmpK=(a,b)=>{ for(let k=0;k<4;k++) if(a[k]!==b[k]) return b[k]-a[k]; return 0; };
+  const cmp=(x,y)=>cmpK(key(x),key(y));
+  const s=[...rows].sort((x,y)=>cmp(x,y)||x.i-y.i);
+  /* 5. direkter Vergleich der beteiligten Mannschaften (JtfO): Bei Gleichheit in 1.–4. zählen nur die Begegnungen
+     unter den gleichstehenden Mannschaften (Punkte, Spiele, Sätze, Bälle). Bleibt es gleich (z. B. Ringtausch
+     A>B>C>A), teilen sie sich den Platz – Entscheidung dann durch die Wettkampfleitung (Los). */
+  const out=[]; let k=0;
+  while(k<s.length){ let j=k+1; while(j<s.length && cmp(s[k],s[j])===0) j++;
+    const grp=s.slice(k,j);
+    if(grp.length===1){ grp[0].rank=k+1; out.push(grp[0]); }
+    else { const ids=new Set(grp.map(r=>r.i)), mini=new Map(grp.map(r=>[r.i,[0,0,0,0]]));
+      C.matches.forEach(m=>{ if(!ids.has(m.a)||!ids.has(m.b)) return; const r=matchRes(m); if(!r.played) return;
+        const A=mini.get(m.a), B=mini.get(m.b); A[0]+=r.pa; B[0]+=r.pb; A[1]+=r.ga-r.gb; B[1]+=r.gb-r.ga; A[2]+=r.sa-r.sb; B[2]+=r.sb-r.sa; A[3]+=r.ba-r.bb; B[3]+=r.bb-r.ba; });
+      grp.sort((x,y)=>cmpK(mini.get(x.i),mini.get(y.i))||x.i-y.i);
+      grp.forEach((r,q)=>{ const same=q>0 && cmpK(mini.get(grp[q-1].i),mini.get(r.i))===0;
+        r.rank= same ? grp[q-1].rank : k+1+q; r._dv=true; out.push(r); });
+      grp.forEach(r=>{ r.tie = grp.filter(o=>o.rank===r.rank).length>1; }); }
+    k=j; }
+  return out;
 }
 
 /* ================== Hinweise / Prüfungen ================== */
@@ -409,6 +419,8 @@ function renderCompBar(){
 function switchComp(id){ const c=DB.list.find(x=>x.id===id); if(!c||c===C) return; DB.cur=id; C=c;
   if(view.match!=null && !C.matches[view.match]) view.match=null; if(view.tab==="plan") view.match=null; saveNow(); render(); window.scrollTo(0,0); }
 function render(){
+  if(!C || !DB.list.includes(C)){ C=DB.list.find(c=>c.id===DB.cur)||DB.list[0]; }
+  if(view.match!=null && !(C&&C.matches[view.match])) view.match=null;
   $("#hdrSub").textContent = compTitle(C);
   renderCompBar();
   document.querySelectorAll("#tabs button").forEach(b=>b.classList.toggle("on", b.dataset.t===view.tab));
@@ -716,7 +728,7 @@ function vCourts(){
   let h=`<div class="card"><div class="row"><h2 style="margin:0">Spielfelder</h2><span class="sp"></span><button class="btn pri" id="bScan2">📷 Ergebnisse scannen</button></div>
   <p class="small muted">Freie Felder bekommen automatisch einen Vorschlag. Vorgeschlagen werden nur Spiele, deren Spieler gerade frei sind – Spieler mit vielen noch offenen Spielen kommen zuerst dran, damit das Turnier zügig durchläuft. <b>▶ Spiel starten</b> setzt das Spiel aufs Feld (die Spieler bekommen ihren Laufzettel); <b>📱 QR</b> nur, wenn ein Tablet/Handy am Feld den Code am Bildschirm scannen soll.</p>
   ${!multi&&DB.list.length>1?`<p class="note">Hier läuft nur <b>${esc(C.meta.wk||"dieser Wettkampf")}</b>. Sollen weitere Wettkämpfe gleichzeitig auf denselben Feldern laufen: Reiter <b>1 Rahmendaten</b> → „Gemeinsam auf den Feldern mit“ anhaken.</p>`:""}
-  ${multi?`<p class="note info">Gemeinsame Halle: ${comps.map(c=>`<b>${esc(c.meta.wk||"Wettkampf")}</b>`).join(" + ")} teilen sich ${F} Felder (gleicher Tag und Ort).${hallPace()?" Die Spiele werden so verteilt, dass alle Wettkämpfe ungefähr gleichzeitig fertig werden.":""}</p>`:""}<div class="courts">`;
+  ${multi?`<p class="note info">Gemeinsame Halle: ${comps.map(c=>`<b>${esc(c.meta.wk||"Wettkampf")}</b>`).join(" + ")} teilen sich ${F} Felder.${hallPace()?" Die Spiele werden so verteilt, dass alle Wettkämpfe ungefähr gleichzeitig fertig werden.":""}</p>`:""}<div class="courts">`;
   for(let k=1;k<=F;k++){ const list=onCourt[k]||[];
     h+=`<div class="court ${list.length?"busy":""}"><div class="cn">FELD ${k} · ${list.length?"belegt":"frei"}</div>`;
     if(!list.length){ const c=sug[k];
@@ -754,8 +766,16 @@ function playersOf(m,g){ const def=GAMES[m.games.indexOf(g)]; const n=def.d?2:1;
 function gamePlayers(m,g,side,c=C){ const gi=m.games.indexOf(g); const n=GAMES[gi].d?2:1; const ti=side==="a"?m.a:m.b;
   return (side==="a"?g.pa:g.pb).slice(0,n).filter(Boolean).map(p=>pName(ti,p,c)).join(" / "); }
 
+/* Halbfinale nachträglich geändert, obwohl Finale/Spiel um Platz 3 schon begonnen hat? */
+function koMismatch(c=C){ if(!isKO(c)) return [];
+  const h1=c.matches.find(m=>m.ko==="hf1"), h2=c.matches.find(m=>m.ko==="hf2"); const r1=matchRes(h1), r2=matchRes(h2);
+  if(!(r1.complete&&r1.win&&r2.complete&&r2.win)) return [];
+  const W=(m,r)=>r.win==="a"?m.a:m.b, L=(m,r)=>r.win==="a"?m.b:m.a, out=[];
+  c.matches.forEach(m=>{ if(m.ko!=="final"&&m.ko!=="p3") return; const e=m.ko==="final"?[W(h1,r1),W(h2,r2)]:[L(h1,r1),L(h2,r2)];
+    if(m.a!=null && (m.a!==e[0]||m.b!==e[1])) out.push(`${m.ko==="final"?"Finale":"Spiel um Platz 3"}: läuft als ${tName(m.a,c)} – ${tName(m.b,c)}, nach den Halbfinal-Ergebnissen müsste es ${tName(e[0],c)} – ${tName(e[1],c)} sein. Bitte Halbfinale prüfen oder die Sätze dieses Spiels löschen, dann stellt die App die Paarung neu auf.`); });
+  return out; }
 function koCard(){
-  const R=koRanking(); let h=`<div class="card"><h2>Platzierung (K.-o.-System)</h2>`;
+  const R=koRanking(); let h=`<div class="card"><h2>Platzierung (K.-o.-System)</h2>${koMismatch().map(t=>`<p class="note">⚠ ${esc(t)}</p>`).join("")}`;
   if(!R.length) h+=`<p class="muted">Steht fest, sobald das Finale${C.matches.some(m=>m.ko==="p3")?" und das Spiel um Platz 3":""} gespielt sind.</p>`;
   else h+=`<table class="t"><tbody>${R.map(r=>`<tr class="${r.rank===1?"first":""}"><td style="width:60px"><span class="rank r${r.rank}">${r.rank}</span></td><td class="l">${LET[r.i]}: ${esc(tName(r.i))}</td></tr>`).join("")}</tbody></table>`;
   return h+`<p class="small muted">Die Tabelle darunter zeigt nur zur Information Punkte, Spiele, Sätze und Bälle aller Begegnungen.</p></div>`;
@@ -766,7 +786,7 @@ function vResult(){
   <p class="small muted">${esc(C.meta.ebene)} ${C.meta.datum?"am "+deDate(C.meta.datum):""} ${C.meta.ort?"in "+esc(C.meta.ort):""} · ${esc(C.meta.wk)}</p></div>${isKO()?koCard():""}<div class="card">
   <div class="tscroll"><table class="t"><thead><tr><th>Platz</th><th class="l">Schule</th><th>Begeg.</th><th>Punkte</th><th>Spiele</th><th>Sätze</th><th>Bälle</th><th>Diff.</th></tr></thead><tbody>`;
   T.forEach(r=>{ h+=`<tr class="${r.rank===1&&r.M?"first":""}"><td><span class="rank r${r.M?r.rank:0}">${r.M?r.rank:"–"}</span></td><td class="l">${LET[r.i]}: ${esc(r.name)}</td><td>${r.M}</td><td>${r.P}:${r.Pm}</td><td>${r.G}:${r.Gm}</td><td>${r.S}:${r.Sm}</td><td>${r.B}:${r.Bm}</td><td>${r.B-r.Bm>0?"+":""}${r.B-r.Bm}</td></tr>`; });
-  h+=`</tbody></table></div><p class="small muted">Reihenfolge: 1. Punkte (Sieg 2:0, Unentschieden 1:1) · 2. Spieldifferenz · 3. Satzdifferenz · 4. Balldifferenz · 5. direkter Vergleich</p></div>
+  h+=`</tbody></table></div><p class="small muted">Reihenfolge: 1. Punkte (Sieg 2:0, Unentschieden 1:1) · 2. Spieldifferenz · 3. Satzdifferenz · 4. Balldifferenz · 5. direkter Vergleich der beteiligten Mannschaften${table().some(r=>r.tie)?` · <b>Gleichstand bei Platz ${[...new Set(table().filter(r=>r.tie).map(r=>r.rank))].join(", ")}: nicht entscheidbar – Entscheidung durch die Wettkampfleitung (z. B. Los)</b>`:""}</p></div>
   <div class="card"><h2>Spielpaarungen</h2><div class="tscroll"><table class="t"><thead><tr><th>Runde</th><th class="l">Paarung</th><th>Spiele</th><th>Sätze</th><th>Bälle</th><th>Stand</th></tr></thead><tbody>`;
   C.matches.forEach((m,mi)=>{ const r=matchRes(m);
     h+=`<tr ${m.a!=null?`data-goto="${mi}" style="cursor:pointer"`:""}><td>${esc(roundLabel(m))}</td><td class="l">${mLet(m,"a")}: ${esc(mName(m,"a"))} – ${mLet(m,"b")}: ${esc(mName(m,"b"))}</td><td><b>${r.ga}:${r.gb}</b></td><td>${r.sa}:${r.sb}</td><td>${r.ba}:${r.bb}</td><td>${r.complete?'<span class="pill done">fertig</span>':r.any?`<span class="pill live">${r.doneN}/7</span>`:'<span class="pill open">offen</span>'}</td></tr>`; });
@@ -1051,6 +1071,7 @@ function fromExcel(S){
 
 /* Spiel auf ein Feld setzen (ohne QR-Fenster) */
 function startGame(c,mi,gi,k){
+  if(!hallComps().includes(c)) return withC(c,()=>startGame(c,mi,gi,k));   // Feldbelegung immer in der Halle des Spiels prüfen
   const m=c.matches[mi], g=m.games[gi]; const st=courtState(g);
   if((st.onCourt[k]||[]).length){ toast(`Feld ${k} ist belegt`); render(); return; }
   const clash=pKeys({c,m,mi,g,gi}).filter(p=>st.busy.has(p));
@@ -1142,7 +1163,7 @@ async function openScanner(){
       ${old===neu?`<p class="note info">Dieses Ergebnis ist schon eingetragen.</p>`:""}
       <div class="row" style="margin-top:8px"><button class="btn" id="scNo">Verwerfen</button><span class="sp"></span><button class="btn pri" id="scOk">Übernehmen</button></div></div>`;
     out.querySelector("#scOk").onclick=()=>{ g.s=[0,1,2].map(i=>sets[i]?[String(sets[i][0]),String(sets[i][1])]:["",""]); g.st="done"; saveNow();
-      out.innerHTML=`<p class="note info">✓ Übernommen: ${GAMES[gi].s} ${esc(T(m.a))} – ${esc(T(m.b))} ${esc(neu)}</p>`; toast("Ergebnis übernommen"); if(c===C) render(); paused=false; };
+      out.innerHTML=`<p class="note info">✓ Übernommen: ${GAMES[gi].s} ${esc(T(m.a))} – ${esc(T(m.b))} ${esc(neu)}</p>`; toast("Ergebnis übernommen"); render(); paused=false; };
     out.querySelector("#scNo").onclick=()=>{ out.innerHTML=""; paused=false; lastTxt=""; };
   };
   tick();
@@ -1566,7 +1587,7 @@ function prEnd(){
   if(isKO()){ const R=koRanking(); h+=`</table><h3 style="margin-top:18px">Platzierung</h3><table>${R.length?R.map(r=>`<tr><td class="big" style="width:20mm">${r.rank}.</td><td class="l big">${esc(tName(r.i))}</td></tr>`).join(""):`<tr><td>noch nicht entschieden</td></tr>`}`; }
   h+=`</table><h3 style="margin-top:18px">Tabelle${isKO()?" (nur zur Information)":""}</h3><table><tr><th>Platz</th><th class="l">Schule</th><th>Punkte</th><th>Spiele</th><th>Sätze</th><th>Bälle</th><th>Diff.</th></tr>`;
   T.forEach(r=>h+=`<tr><td class="big">${r.M?r.rank:""}</td><td class="l big">${esc(r.name)}</td><td>${r.P} : ${r.Pm}</td><td>${r.G} : ${r.Gm}</td><td>${r.S} : ${r.Sm}</td><td>${r.B} : ${r.Bm}</td><td>${r.B-r.Bm}</td></tr>`);
-  h+=`</table><p style="font-size:9pt">Wertung: 1. Punkte · 2. Spieldifferenz · 3. Satzdifferenz · 4. Balldifferenz · 5. direkter Vergleich</p>
+  h+=`</table><p style="font-size:9pt">Wertung: 1. Punkte · 2. Spieldifferenz · 3. Satzdifferenz · 4. Balldifferenz · 5. direkter Vergleich der beteiligten Mannschaften${!isKO()&&table().some(r=>r.tie)?` · <b>Gleichstand bei Platz ${[...new Set(table().filter(r=>r.tie).map(r=>r.rank))].join(", ")}: Entscheidung durch die Wettkampfleitung</b>`:""}</p>
   <div class="sig"><div></div><div>Wettkampfleiter${C.meta.leiter?": "+esc(C.meta.leiter):""}</div></div></div>`;
   return h;
 }
