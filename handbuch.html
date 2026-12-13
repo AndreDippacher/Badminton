@@ -63,6 +63,7 @@ footer{color:var(--muted);font-size:13px;text-align:center;padding:10px}
 <li><a href="#betreuer">Betreuer: Aufstellung abgeben</a></li>
 <li><a href="#feld">Am Feld: Ergebnis eintragen</a></li>
 <li><a href="#zentrale">An der Zentrale: Felder &amp; Scannen</a></li>
+<li><a href="#handschrift">Handschriftliche Ergebnisse einlesen</a></li>
 <li><a href="#wertung">Spielmodus und Wertung</a></li>
 <li><a href="#parallel">Zwei Wettkampfklassen parallel</a></li>
 <li><a href="#danach">Nach dem Wettkampf</a></li>
@@ -91,7 +92,7 @@ footer{color:var(--muted);font-size:13px;text-align:center;padding:10px}
 <li><b>Rahmendaten</b> eintragen: Ebene (z. B. Stadtfinale), Wettkampfklasse, Ort, Datum, Anzahl Mannschaften, <b>Spielmodus</b>, Anzahl Spielfelder, Wettkampfleitung.</li>
 <li><b>Meldebogen erstellen und verschicken</b> – siehe Kapitel 3.</li>
 <li><b>Meldungen importieren</b>, sobald die Schulen ihre .json-Dateien geschickt haben.</li>
-<li>Optional: <b>Laufzettel</b> drucken (nur als Notlösung, falls ein Tablet/Handy ausfällt).</li>
+<li>Optional: <b>Laufzettel</b> drucken. Darauf können die Spieler das Ergebnis auch <b>von Hand</b> eintragen, die Zentrale liest es dann mit der Kamera ein (siehe unten).</li>
 </ol>
 <div class="tip">Alles wird automatisch im Browser gespeichert. Für eine Sicherung oder zum Weitergeben an ein anderes Gerät: <span class="btnl">💾 Speichern</span> → Datei. Mit <span class="btnl">📂 Öffnen</span> wieder einlesen.</div>
 </div>
@@ -197,7 +198,7 @@ footer{color:var(--muted);font-size:13px;text-align:center;padding:10px}
 <table><tr><th>Was</th><th>Wo</th></tr>
 <tr><td>Neue fertige Spielbögen (Sammeldruck)</td><td>Reiter 7 Drucken</td></tr>
 <tr><td>Komplettpaket: Endergebnis + alle Spielbögen</td><td>Reiter 7 Drucken</td></tr>
-<tr><td>Laufzettel mit QR (Notlösung)</td><td>Reiter 7 Drucken</td></tr>
+<tr><td>Laufzettel mit QR und Ergebnis-Kästchen (je Spiel ein Streifen, eine Seite pro Begegnung)</td><td>Reiter 7 Drucken oder im Spielbogen „🖨 Laufzettel“</td></tr>
 <tr><td>Betreuer-Zettel</td><td>Ablauf-Liste oder Reiter 7 Drucken</td></tr>
 <tr><td>Aushang Auslosung</td><td>Auslosungs-Fenster</td></tr>
 <tr><td>Aufstellungen je Begegnung (Aushang, zwei pro Seite)</td><td>Reiter 7 Drucken (alle oder einzeln) oder im Spielbogen „🖨 Aufstellung“</td></tr>
@@ -206,6 +207,15 @@ footer{color:var(--muted);font-size:13px;text-align:center;padding:10px}
 <p>Im Druckdialog <b>„Als PDF sichern“</b> wählen – der Dateiname mit Paarung (z. B. „Spielbogen WK II gemischt Schule A - Schule B“) ist schon vorgeschlagen.</p>
 </div>
 
+<div class="card" id="handschrift"><h2><span class="n">8b</span>Handschriftliche Ergebnisse vom Laufzettel einlesen</h2>
+<p>Ohne Tablet oder Handy am Feld geht es auch auf Papier: Jedes Spiel hat auf dem Laufzettel einen Streifen mit QR-Code und 12 Kästchen (drei Sätze, je zwei Kästchen pro Mannschaft).</p>
+<ol>
+<li><b>Ausfüllen:</b> eine Ziffer pro Kästchen, gut lesbar mit dunklem Stift. Einstellige Zahlen ins <b>rechte</b> Kästchen (z. B. leer | 9). Den 3. Satz nur bei 1:1 eintragen.</li>
+<li><b>Einlesen:</b> In der Zentrale auf <span class="btnl">📷 Scannen</span> und den Zettel ruhig und möglichst gerade vor die Kamera halten, so nah, dass der QR-Code gut sichtbar ist. Oder: den Zettel mit dem Handy fotografieren und unter <span class="btnl">📄 Foto eines Laufzettels öffnen</span> laden. Ein Foto ist meist schärfer als die Webcam.</li>
+<li><b>Prüfen und übernehmen:</b> Die App zeigt den entzerrten Ausschnitt der Kästchen und daneben ihre Lesart. Vergleiche beides, korrigiere bei Bedarf und klicke auf <span class="btnl">Übernehmen</span>. Mit „bitte genau prüfen“ markiert die App unsichere Lesarten, darunter stehen andere mögliche Lesarten zum Anklicken.</li>
+</ol>
+<p class="note"><b>Wichtig:</b> Die App übernimmt nie selbst, du bestätigst immer. In Tests mit simulierten Fotos waren etwa 97 % der Zettel auf Anhieb komplett richtig gelesen. Fehler kamen fast nur bei sehr unordentlichen Ziffern vor. Ein Blick auf den Ausschnitt genügt. Die App prüft zusätzlich die Badmintonregeln (z. B. 21:20 ist kein gültiger Satz) und wählt die wahrscheinlichste gültige Lesart. Alles läuft im Browser, es wird nichts verschickt.</p>
+</div>
 <div class="card" id="wertung"><h2><span class="n">9</span>Spielmodus und Wertung</h2>
 <h3>Eine Begegnung</h3>
 <p>7 Spiele: 1. Jungeneinzel, 1. Mädcheneinzel, 2. Jungeneinzel, 2. Mädcheneinzel, Jungendoppel, Mädchendoppel, Mixed. Ein Satz geht bis 21 Punkte mit 2 Punkten Vorsprung, spätestens 30:29. Gewonnen hat, wer 2 Sätze gewinnt.</p>

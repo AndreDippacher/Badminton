@@ -204,6 +204,21 @@ video#scv{width:100%;max-height:50vh;border-radius:12px;background:#000;transfor
 .pg .sig div{border-top:1px solid #000;padding-top:4px;font-size:9.5pt}
 .pg .big{font-size:13pt;font-weight:700}
 .slips{display:grid;grid-template-columns:1fr 1fr;gap:0}
+.slip2{position:relative;height:32mm;border-bottom:1px dashed #555;break-inside:avoid;page-break-inside:avoid;font-size:9pt;overflow:hidden}
+.slip2:first-of-type{border-top:1px dashed #555}
+.slip2 .sl2{position:absolute;left:2mm;top:2.5mm;right:91mm;line-height:1.3}
+.slip2 .st{font-weight:700;font-size:10pt;margin-bottom:1mm}
+.slip2 .tm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.slip2 .hint{font-size:6.8pt;color:#444;margin-top:1.2mm;line-height:1.25}
+.slip2 .ex i{display:inline-block;width:3mm;height:3.4mm;border:0.2mm solid #999;font-style:normal;text-align:center;line-height:3.4mm;vertical-align:middle}
+.slip2 .zblock{position:absolute;top:3mm}
+.slip2 .zb{position:absolute;box-sizing:border-box;border:0.25mm solid #b5b5b5;font-size:15pt;text-align:center;line-height:7.5mm;font-weight:700}
+.slip2 .zc{position:absolute;text-align:center;font-weight:700;font-size:12pt;line-height:7.5mm}
+.slip2 .zl{position:absolute;right:calc(100% + 7mm);white-space:nowrap;font-size:7pt;line-height:7.5mm;color:#333}
+.slip2 .zh{position:absolute;top:-2.9mm;text-align:center;font-size:6.5pt;font-weight:700;line-height:2.6mm}
+.slip2 .zm{position:absolute;width:3mm;height:3mm;background:#000;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.slip2 .zqr{position:absolute;right:3mm;top:3mm}
+.slip2 .zqr svg{width:100%;height:100%;display:block}
 .slip{border:1px dashed #555;padding:7px 9px;height:57mm;break-inside:avoid;page-break-inside:avoid;font-size:9.5pt;break-inside:avoid;display:grid;grid-template-rows:1fr auto;gap:4px;overflow:hidden}
 .slip.hasqr{grid-template-columns:1fr 30mm}
 .slip .sl{min-width:0;line-height:1.25;grid-column:1;grid-row:1}
@@ -256,6 +271,8 @@ video#scv{width:100%;max-height:50vh;border-radius:12px;background:#000;transfor
 
 <script src="lib/qrcode.min.js"></script>
 <script src="lib/jsQR.min.js"></script>
+<script src="lib/ziffern-modell.js"></script>
+<script src="lib/zettel.js"></script>
 <script>
 "use strict";
 /* ================== Grundlagen ================== */
@@ -1086,7 +1103,7 @@ function b64u(str){ const b=new TextEncoder().encode(str); let s=""; b.forEach(x
 function gameURL(mi,gi){ const b=zBase(); if(!b) return ""; const m=C.matches[mi], g=m.games[gi];
   const d={id:compKey(),m:mi,g:gi,w:C.meta.wk||"",t:[tName(m.a),tName(m.b)],p:[gamePlayers(m,g,"a"),gamePlayers(m,g,"b")],c:g.court||""};
   return b+"#d="+b64u(JSON.stringify(d)); }
-function qrSVG(text,ec){ if(typeof qrcode!=="function") return ""; const q=qrcode(0,ec||"M"); q.addData(text); q.make(); return q.createSvgTag({cellSize:6,margin:2,scalable:true}); }
+function qrSVG(text,ec,margin){ if(typeof qrcode!=="function") return ""; const q=qrcode(0,ec||"M"); q.addData(text); q.make(); return q.createSvgTag({cellSize:6,margin:margin==null?2:margin,scalable:true}); }
 function chk(s){ let h=0; for(const c of s) h=(h*31+c.charCodeAt(0))%1679616; return h.toString(36); }
 function qrModal(mi,gi,court,comp){
   const c=comp||C; const m=c.matches[mi], g=m.games[gi];
@@ -1114,9 +1131,11 @@ let scanStream=null;
 function stopScan(){ if(scanStream){ scanStream.getTracks().forEach(t=>t.stop()); scanStream=null; } }
 async function openScanner(){
   const d=modal(`<div class="row"><h2 style="margin:0">Ergebnis scannen</h2><span class="sp"></span><button class="btn sm" data-x>Fertig</button></div>
-  <p class="small muted">Ergebnis-QR (Tablet/Handy am Feld) oder Aufstellungs-QR (Betreuer-Handy) vor die Kamera halten. Der Scanner bleibt offen, du kannst gleich das nächste Ergebnis einlesen.</p>
+  <p class="small muted">Ergebnis-QR (Tablet/Handy am Feld), Aufstellungs-QR (Betreuer-Handy) oder einen <b>ausgefüllten Laufzettel</b> (Handschrift) vor die Kamera halten. Der Scanner bleibt offen, du kannst gleich das nächste Ergebnis einlesen.</p>
   <div class="row" style="margin-bottom:8px"><label class="f" style="flex-direction:row;align-items:center;gap:8px;flex:1">Kamera <select id="camSel" style="flex:1"><option>wird gesucht …</option></select></label></div>
-  <video id="scv" playsinline muted autoplay></video><canvas id="scc" class="hide"></canvas><div id="scr" style="margin-top:10px"></div>
+  <video id="scv" playsinline muted autoplay></video><canvas id="scc" class="hide"></canvas>
+  <div class="row" style="margin-top:6px"><label class="btn sm" style="cursor:pointer">📄 Foto eines Laufzettels öffnen<input type="file" accept="image/*" id="slipFile" class="hide"></label><span class="small muted">Handschriftliche Ergebnisse: Laufzettel vor die Kamera halten oder ein Foto öffnen.</span></div>
+  <div id="scr" style="margin-top:10px"></div>
   <details class="small muted" style="margin-top:8px"><summary>iPhone als Kamera verwenden</summary>
   <p>Am Mac kann das iPhone als Kamera dienen (Integrationskamera / Continuity Camera): iPhone ab iOS 16, Mac ab macOS 13, beide mit derselben Apple-ID angemeldet, WLAN und Bluetooth an. iPhone quer und ruhig in die Nähe des Macs legen (z. B. auf eine Halterung), dann erscheint es oben in der Liste als „iPhone-Kamera“. Die Wahl wird gemerkt.</p></details>`);
   const v=d.querySelector("#scv"), cv=d.querySelector("#scc"), out=d.querySelector("#scr"); const ctx=cv.getContext("2d",{willReadFrequently:true});
@@ -1143,10 +1162,20 @@ async function openScanner(){
   sel.onchange=async()=>{ try{ curId=await startCam(sel.value); try{ localStorage.setItem(CAMKEY,sel.value); }catch(_){} }catch(e){ toast("Diese Kamera lässt sich nicht öffnen"); } };
   navigator.mediaDevices.addEventListener && navigator.mediaDevices.addEventListener("devicechange",()=>{ if(document.body.contains(d)) fillCams(); });
   let paused=false, lastTxt="";
+  d.querySelector("#slipFile").onchange=async e=>{ const f=e.target.files[0]; e.target.value=""; if(!f) return; paused=true;
+    out.innerHTML=`<p class="small muted">Foto wird gelesen …</p>`;
+    try{ const r=await slipFromPhoto(f); if(!r){ out.innerHTML=`<p class="note">Kein Laufzettel-QR auf dem Foto gefunden. Bitte den ganzen Zettel gerade und scharf fotografieren.</p>`; paused=false; return; }
+      showSlip(r.txt,r.img,r.loc,out,()=>{ paused=false; },()=>{ paused=false; lastTxt=""; }); }
+    catch(err){ out.innerHTML=`<p class="note">Foto konnte nicht gelesen werden (${esc(err.message||err)}).</p>`; paused=false; } };
   const tick=()=>{ if(!document.body.contains(d)){ stopScan(); return; }
     if(!paused && v.videoWidth){ const w=Math.min(800,v.videoWidth), h=Math.round(v.videoHeight*w/v.videoWidth); cv.width=w; cv.height=h; ctx.drawImage(v,0,0,w,h);
       const img=ctx.getImageData(0,0,w,h); const code=typeof jsQR==="function" ? jsQR(img.data,w,h,{inversionAttempts:"dontInvert"}) : null;
-      if(code && code.data && code.data!==lastTxt){ lastTxt=code.data; paused=true; showScan(code.data); } }
+      if(code && code.data && code.data!==lastTxt){ lastTxt=code.data; paused=true;
+        if(slipRef(code.data)){ // Laufzettel: volles Kamerabild für die Handschrift nehmen
+          const fw=v.videoWidth, fh=v.videoHeight, k=fw/w; const fc=document.createElement("canvas"); fc.width=fw; fc.height=fh; const fx=fc.getContext("2d"); fx.drawImage(v,0,0,fw,fh);
+          const L={}; ["topLeftCorner","topRightCorner","bottomRightCorner","bottomLeftCorner"].forEach(n=>L[n]={x:code.location[n].x*k,y:code.location[n].y*k});
+          showSlip(code.data,fx.getImageData(0,0,fw,fh),L,out,()=>{ paused=false; },()=>{ paused=false; lastTxt=""; });
+        } else showScan(code.data); } }
     setTimeout(tick,180); };
   const showScan=txt=>{ if(/^BMA[12]\|/.test(String(txt))) return showLineup(txt,out,()=>{ paused=false; },()=>{ paused=false; lastTxt=""; });
     const r=parseResult(txt);
@@ -1167,6 +1196,52 @@ async function openScanner(){
     out.querySelector("#scNo").onclick=()=>{ out.innerHTML=""; paused=false; lastTxt=""; };
   };
   tick();
+}
+/* ===== Laufzettel mit Handschrift lesen ===== */
+function slipRef(txt){ const m=/zaehler\.html#d=([A-Za-z0-9_-]+)/.exec(String(txt)); if(!m) return null;
+  try{ const s=m[1].replace(/-/g,"+").replace(/_/g,"/"); const bin=atob(s+"===".slice((s.length+3)%4)); const u=new Uint8Array(bin.length); for(let i=0;i<bin.length;i++) u[i]=bin.charCodeAt(i);
+    const D=JSON.parse(new TextDecoder().decode(u)); const c=DB.list.find(x=>compKey(x)===D.id); return {D,c,mi:D.m,gi:D.g}; }catch(e){ return null; } }
+async function slipFromPhoto(file){
+  const bmp=await createImageBitmap(file); const big=Math.min(1,2600/Math.max(bmp.width,bmp.height));
+  const W=Math.round(bmp.width*big), Hh=Math.round(bmp.height*big); const c=document.createElement("canvas"); c.width=W; c.height=Hh; const x=c.getContext("2d",{willReadFrequently:true}); x.drawImage(bmp,0,0,W,Hh);
+  const full=x.getImageData(0,0,W,Hh);
+  for(const target of [1000,1500,W]){ const k=Math.min(1,target/W), w=Math.round(W*k), h=Math.round(Hh*k);
+    const s=document.createElement("canvas"); s.width=w; s.height=h; const sx=s.getContext("2d",{willReadFrequently:true}); sx.drawImage(c,0,0,w,h);
+    const code=jsQR(sx.getImageData(0,0,w,h).data,w,h,{inversionAttempts:"attemptBoth"});
+    if(code&&slipRef(code.data)){ const L={}; ["topLeftCorner","topRightCorner","bottomRightCorner","bottomLeftCorner"].forEach(n=>L[n]={x:code.location[n].x/k,y:code.location[n].y/k});
+      return {txt:code.data,img:full,loc:L}; } }
+  return null; }
+function showSlip(txt,img,loc,out,resume,discard){
+  const ref=slipRef(txt);
+  if(!ref||!ref.c){ out.innerHTML=`<p class="note">Dieser Laufzettel gehört zu keinem Wettkampf auf diesem Rechner.</p>`; setTimeout(discard,1800); return; }
+  const {c,mi,gi}=ref; const m=c.matches[mi], g=m&&m.games[gi]; if(!g){ out.innerHTML=`<p class="note">Spiel nicht gefunden.</p>`; setTimeout(discard,1800); return; }
+  let R; try{ R=Zettel.readSlip(img,loc); }catch(e){ out.innerHTML=`<p class="note">Lesen fehlgeschlagen: ${esc(e.message)}</p>`; setTimeout(discard,1800); return; }
+  const T=i=>(c.teams[i].name||"Schule "+LET[i]); const best=R.cand[0]||{sets:[],conf:0};
+  const old=g.s.filter(s=>s[0]!==""||s[1]!=="").map(s=>s.join(":")).join(" ");
+  const sure=best.conf>=0.9;
+  out.innerHTML=`<div class="card" style="margin:0;border-color:${sure?"var(--acc)":"#c77700"}"><b>${esc(c.meta.wk||"")} · ${esc(roundLabel(m,c))} · ${GAMES[gi].l}</b> <span class="small muted">(Laufzettel, Handschrift)</span><br>
+    ${esc(T(m.a))} – ${esc(T(m.b))}
+    <div class="row" style="gap:14px;align-items:flex-start;margin-top:8px"><div id="slPrev" style="border:1px solid var(--line);border-radius:8px;overflow:hidden;background:#fff"></div>
+    <div><div class="small muted" style="margin-bottom:4px">Gelesen ${sure?"(sicher)":"– <b style=\"color:#c77700\">bitte genau prüfen</b>"} · links ${LET[m.a]}, rechts ${LET[m.b]}</div>
+    ${[0,1,2].map(k=>`<div style="margin:3px 0"><span class="small" style="display:inline-block;width:52px">${k+1}. Satz</span><input class="slI" data-k="${k}" data-ab="0" inputmode="numeric" maxlength="2" style="width:46px;text-align:center;font-weight:800;font-size:18px" value="${best.sets[k]?best.sets[k][0]:""}"> : <input class="slI" data-k="${k}" data-ab="1" inputmode="numeric" maxlength="2" style="width:46px;text-align:center;font-weight:800;font-size:18px" value="${best.sets[k]?best.sets[k][1]:""}"></div>`).join("")}
+    <div id="slMsg" class="small" style="margin-top:4px"></div>
+    ${R.cand.length>1?`<div class="small muted" style="margin-top:4px">Andere Lesarten: ${R.cand.slice(1,4).map((x,i)=>`<button class="btn sm ghost" data-alt="${i+1}">${x.sets.map(s=>s.join(":")).join(" ")}</button>`).join(" ")}</div>`:""}</div></div>
+    ${old?`<p class="note">Achtung: Dort steht schon ${esc(old)}. Übernehmen überschreibt das.</p>`:""}
+    <div class="row" style="margin-top:8px"><button class="btn" id="slNo">Verwerfen</button><button class="btn" id="slAgain">Nochmal lesen</button><span class="sp"></span><button class="btn pri" id="slOk">Übernehmen</button></div></div>`;
+  const pc=Zettel.previewCanvas(R.preview); pc.style.width="220px"; pc.style.display="block"; out.querySelector("#slPrev").appendChild(pc);
+  const ins=[...out.querySelectorAll(".slI")];
+  const cur=()=>{ const sets=[0,1,2].map(k=>[ins[2*k].value.trim(),ins[2*k+1].value.trim()]); return sets.filter(s=>s[0]!==""||s[1]!==""); };
+  const check=()=>{ const sets=cur(); let wa=0,wb=0,err=""; sets.forEach((s,i)=>{ const a=+s[0],b=+s[1]; if(s[0]===""||s[1]===""||!setValid(a,b)){ err=err||`${i+1}. Satz ${s[0]}:${s[1]} ist kein gültiges Satzergebnis.`; return; } a>b?wa++:wb++; });
+    if(!err && !(wa===2||wb===2)) err="Es fehlt ein Satz (Sieger braucht 2 Sätze).";
+    if(!err && sets.length===3 && (sets.slice(0,2).filter(s=>+s[0]>+s[1]).length!==1)) err="3. Satz nur bei 1:1.";
+    out.querySelector("#slMsg").innerHTML= err?`<span style="color:#b00">${esc(err)}</span>`:`Sieger: <b>${esc(wa>wb?T(m.a):T(m.b))}</b> (${Math.max(wa,wb)}:${Math.min(wa,wb)} Sätze)`;
+    out.querySelector("#slOk").disabled=!!err; return !err; };
+  ins.forEach(i=>i.oninput=()=>{ i.value=i.value.replace(/\D/g,""); check(); }); check();
+  out.querySelectorAll("[data-alt]").forEach(b=>b.onclick=()=>{ const x=R.cand[+b.dataset.alt]; ins.forEach(i=>{ const s=x.sets[+i.dataset.k]; i.value=s?s[+i.dataset.ab]:""; }); check(); });
+  out.querySelector("#slOk").onclick=()=>{ if(!check()) return; const sets=cur(); g.s=[0,1,2].map(i=>sets[i]?[String(+sets[i][0]),String(+sets[i][1])]:["",""]); g.st="done"; g.src="zettel"; saveNow();
+    out.innerHTML=`<p class="note info">✓ Übernommen: ${GAMES[gi].s} ${esc(T(m.a))} – ${esc(T(m.b))} ${esc(sets.map(s=>(+s[0])+":"+(+s[1])).join(" "))}</p>`; toast("Ergebnis übernommen"); render(); resume(); };
+  out.querySelector("#slNo").onclick=()=>{ out.innerHTML=""; discard(); };
+  out.querySelector("#slAgain").onclick=()=>{ out.innerHTML=""; discard(); };
 }
 function parseResult(txt){
   const p=String(txt).trim().split("|");
@@ -1565,20 +1640,26 @@ function prBogen(mi){
   <div class="sig"><div></div><div>Wettkampfleiter${C.meta.leiter?": "+esc(C.meta.leiter):""}</div></div></div>`;
   return h;
 }
+/* Laufzettel: je Spiel ein Streifen. Ergebnis in Ziffernkästchen – die Zentrale kann den Zettel mit der Kamera lesen.
+   Maße in mm müssen zu lib/zettel.js (Zettel.G) passen. */
 function prSlips(mi, withRes){
-  const m=C.matches[mi];
-  let h=`<div class="pg"><div class="ph"><h1 style="font-size:11.5pt">Laufzettel: ${esc(tName(m.a))} : ${esc(tName(m.b))}</h1><div class="r small">${esc(C.meta.wk)} · ${esc(C.meta.ebene)} ${deDate(C.meta.datum)}</div></div><div class="slips">`;
+  const m=C.matches[mi], Z=window.Zettel&&Zettel.G;
+  let h=`<div class="pg"><div class="ph"><h1 style="font-size:11.5pt">Laufzettel: ${esc(tName(m.a))} : ${esc(tName(m.b))}</h1><div class="r small">${esc(C.meta.wk)} · ${esc(C.meta.ebene)} ${deDate(C.meta.datum)}</div></div>`;
   m.games.forEach((g,gi)=>{ const u=gameURL(mi,gi), gr=gameRes(g);
-    const v=(si,k)=> withRes ? esc(g.s[si][k]) : "";
-    h+=`<div class="slip ${u?"hasqr":""}">${u?`<div class="sqr">${qrSVG(u,"L")}<div>Tablet/Handy am Feld</div></div>`:""}<div class="sl">
-    <div class="st">${GAMES[gi].l}</div>
-    <div class="ln">Feld: <b>${g.court?esc(g.court):"_____"}</b></div>
-    <div class="tm"><b>${esc(tName(m.a))}</b><br>${esc(gamePlayers(m,g,"a")||"______________________")}</div>
-    <div class="gg">gegen</div>
-    <div class="tm"><b>${esc(tName(m.b))}</b><br>${esc(gamePlayers(m,g,"b")||"______________________")}</div>
-    </div><div class="sx">${[0,1,2].map(si=>`<div><span>${si+1}. Satz</span><i>${v(si,0)}</i>:<i>${v(si,1)}</i></div>`).join("")}
-    <div class="sw"><span>Sieger</span><i>${withRes&&gr.done?esc(tName(gr.win==="a"?m.a:m.b)):""}</i></div></div></div>`; });
-  return h+`</div></div>`;
+    const dig=(si,side,pos)=>{ if(!withRes) return ""; const v=String(g.s[si][side]||""); if(!v) return ""; const t=v.padStart(2," "); return esc(t[pos].trim()); };
+    const R=Z?Z.qr:26, B=Z?Z.box:7.5, GY=Z?Z.gapY:1.75, CO=Z?Z.colon:4.5, TQ=Z?Z.toQR:5, BW=4*B+CO;
+    const box=(k,c)=>`<div class="zb" style="left:${c*B+(c>=2?CO:0)}mm;top:${k*(B+GY)}mm;width:${B}mm;height:${B}mm">${dig(k,c<2?0:1,c%2)}</div>`;
+    h+=`<div class="slip2">
+      <div class="sl2"><div class="st">${GAMES[gi].l} <span style="font-weight:400">· Feld: <b>${g.court?esc(g.court):"____"}</b></span></div>
+        <div class="tm"><b>${LET[m.a]}: ${esc(tName(m.a))}</b> – ${esc(gamePlayers(m,g,"a")||"________________")}</div>
+        <div class="tm"><b>${LET[m.b]}: ${esc(tName(m.b))}</b> – ${esc(gamePlayers(m,g,"b")||"________________")}</div>
+        <div class="hint">Ergebnis rechts eintragen: <b>eine Ziffer pro Kästchen</b>, einstellige Zahlen ins rechte Kästchen (z. B. <span class="ex"><i></i><i>9</i></span>). 3. Satz nur bei 1:1. Unterschrift Sieger: ____________</div></div>
+      <div class="zblock" style="right:${3+R+TQ}mm;width:${BW}mm;height:${R}mm">
+        <div class="zh" style="left:0;width:${2*B}mm">${LET[m.a]}</div><div class="zh" style="left:${2*B+CO}mm;width:${2*B}mm">${LET[m.b]}</div>
+        ${[0,1,2].map(k=>`<div class="zl" style="top:${k*(B+GY)}mm;height:${B}mm">${k+1}. Satz</div><div class="zc" style="left:${2*B}mm;top:${k*(B+GY)}mm;width:${CO}mm;height:${B}mm">:</div>${[0,1,2,3].map(c=>box(k,c)).join("")}`).join("")}
+        <div class="zm" style="left:-5mm;top:0.75mm"></div><div class="zm" style="left:-5mm;top:${R-3.75}mm"></div></div>
+      ${u?`<div class="zqr" style="width:${R}mm;height:${R}mm">${qrSVG(u,"L",0)}</div>`:""}</div>`; });
+  return h+`</div>`;
 }
 function prEnd(){
   const T=table();
