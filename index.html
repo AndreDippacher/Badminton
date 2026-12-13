@@ -849,7 +849,7 @@ document.addEventListener("click", e=>{
   if(t.dataset.clear!=null){ if(!confirm("Sätze dieses Spiels löschen?")) return; const g=C.matches[view.match].games[+t.dataset.clear]; g.s=[["",""],["",""],["",""]]; if(g.st==="done") g.st=""; save(); render(); return; }
   if(t.dataset.prt==="plan"){ const hc=hallComps(); return doPrint(`<div class="pg"><div class="ph"><div><div class="small">Badminton · ${esc(C.meta.ebene||"")} ${deDate(C.meta.datum)} ${esc(C.meta.ort||"")}</div><h1 style="font-size:16pt">Zeitplan (Vorschau): ${hc.map(c=>esc(c.meta.wk||"Wettkampf")).join(" + ")}</h1></div><div class="r small">Stand ${new Date().toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit"})} Uhr</div></div>${vZeitTable(true)}</div>`,`Zeitplan ${hc.map(c=>c.meta.wk).join(" ")}`); }
   if(t.dataset.prt){ const mi=view.match; if(t.dataset.prt==="end") return doPrint(prEnd(),`Endergebnis Badminton ${C.meta.wk} ${C.meta.ebene}`);
-    if(t.dataset.prt==="bogen"){ C.matches[mi].printed=Date.now(); save(); return doPrint(prBogen(mi),`Spielbogen ${C.meta.wk} ${pairTitle(mi)}`); }
+    if(t.dataset.prt==="bogen"){ C.matches[mi].printed=Date.now(); save(); return bogenPDF([{c:C,mi}],`Spielbogen ${C.meta.wk} ${pairTitle(mi)}`); }
     if(t.dataset.prt==="slips") return doPrint(prSlips(mi,false),`Laufzettel ${C.meta.wk} ${pairTitle(mi)}`);
     if(t.dataset.prt==="auf") return doPrint(prAufstellungen([{c:C,mi}]),`Aufstellung ${C.meta.wk} ${pairTitle(mi)}`); }
 });
@@ -1286,8 +1286,76 @@ function vPrint(){
   return h;
 }
 function printRows(list,kind){
-  let h=""; list.forEach(x=>{ h+=withC(x.c,()=> kind==="slips"? prSlips(x.mi,false) : prBogen(x.mi)); if(kind!=="slips") x.m.printed=Date.now(); });
-  if(kind!=="slips") save(); return h;
+  if(kind!=="slips"){ // Spielbögen: Originalformular der Landesstelle als PDF
+    if(list.length){ bogenPDF(list.map(x=>({c:x.c,mi:x.mi})), list.length===1?`Spielbogen ${list[0].c.meta.wk} ${pairTitle(list[0].mi,list[0].c)}`:`Spielboegen ${list[0].c.meta.wk} ${deDate(list[0].c.meta.datum)}`);
+      list.forEach(x=>x.m.printed=Date.now()); save(); setTimeout(()=>render(),600); }
+    else toast("Keine Spielbögen für diese Auswahl");
+    return ""; }
+  let h=""; list.forEach(x=>{ h+=withC(x.c,()=>prSlips(x.mi,false)); }); return h;
+}
+/* ===== Original-Spielbogen (lib/spielbogen.pdf, Landesstelle für den Schulsport) ausfüllen =====
+   Das Formular hat keine Felder: Texte werden an ausgemessene Stellen geschrieben (Punkt, y von oben). */
+let _pdfLib=null;
+function loadPdfLib(){ if(window.PDFLib) return Promise.resolve(); if(_pdfLib) return _pdfLib;
+  _pdfLib=new Promise((ok,no)=>{ const sc=document.createElement("script"); sc.src="lib/pdf-lib.min.js"; sc.onload=ok; sc.onerror=()=>no(new Error("pdf-lib fehlt")); document.head.appendChild(sc); }); return _pdfLib; }
+const SB={ H:594.96,
+  ebene:{stadt:[149.4,65.4],region:[288.9,65.4],bezirk:[410.7,65.4],quali:[492.1,65.4],landes:[678.6,65.4]},
+  art:{j:[497.6,82.3],m:[552.3,82.3],g:[613.8,82.3]},
+  am:[66,90.6,70], ort:[158,90.6,150], wk:[416,90.6,56], sA:[92,110.6,284], sB:[450,110.6,300],
+  aufY:[155.5,169.2,182.9,196.7,210.4,224.1,237.9,251.6], aufA:[230,200], aufB:[490,198],
+  rows:[[304,321.2],[321.2,340.4],[340.4,359.7],[359.7,378.9],[381.1,398.1,415.7],[415.7,433.2,450.7],[450.7,468.2,487.4]],
+  nA:[101,157], nB:[321,129], sets:[[452.6,502.4],[503.1,545],[545.7,587.4]],
+  num:[[587.4,616.1],[616.8,644.3],[644.3,672.7],[673.5,701],[701,729.5],[730.2,759.6]], sum:[487.4,507],
+  sieger:[96,527.6,416], mitA:[582.3,527.6], mitB:[682.2,527.6] };
+function sbEbene(e){ e=normS(e||""); if(/stadt|kreis/.test(e)) return "stadt"; if(/region/.test(e)) return "region"; if(/bezirk/.test(e)) return "bezirk";
+  if(/nord|sud|süd|quali/.test(e)) return "quali"; if(/landes/.test(e)) return "landes"; return null; }
+function sbArt(wk){ wk=(wk||"").toLowerCase(); return /jungen/.test(wk)?"j":/mädchen|maedchen/.test(wk)?"m":"g"; }
+function sbWk(wk){ return String(wk||"").replace(/^\s*WK\s*/i,"").replace(/gemischt|jungen|mädchen|maedchen/ig,"").replace(/\s+/g," ").trim(); }
+async function bogenPDF(list,title){
+  let w=null; try{ w=window.open("","_blank"); if(w) w.document.write("<p style='font:16px sans-serif;padding:20px'>Spielbogen wird erstellt …</p>"); }catch(e){ w=null; }
+  try{
+    await loadPdfLib(); const {PDFDocument,StandardFonts,rgb}=PDFLib;
+    const tpl=await PDFDocument.load(await (await fetch("lib/spielbogen.pdf")).arrayBuffer());
+    const doc=await PDFDocument.create(); const F=await doc.embedFont(StandardFonts.Helvetica), FB=await doc.embedFont(StandardFonts.HelveticaBold);
+    const ink=rgb(0.05,0.1,0.45);
+    for(const x of list){ const [pg]=await doc.copyPages(tpl,[0]); doc.addPage(pg); withC(x.c,()=>sbFill(pg,x.c,x.mi,F,FB,ink)); }
+    doc.setTitle(title||"Spielbogen Badminton");
+    const url=URL.createObjectURL(new Blob([await doc.save()],{type:"application/pdf"}));
+    if(w&&!w.closed) w.location.href=url;
+    else { const a=document.createElement("a"); a.href=url; a.download=fileSafe(title||"Spielbogen")+".pdf"; document.body.appendChild(a); a.click(); a.remove(); toast("Spielbogen als PDF heruntergeladen"); }
+  }catch(err){ if(w&&!w.closed) w.close(); alert("Spielbogen konnte nicht erstellt werden: "+(err.message||err)); }
+}
+function sbFill(pg,c,mi,F,FB,ink){
+  const H=SB.H, m=c.matches[mi], r=matchRes(m);
+  const fit=(t,f,size,maxW)=>{ t=String(t||""); let s=size; while(s>5.5&&f.widthOfTextAtSize(t,s)>maxW) s-=0.25;
+    while(t.length>1&&f.widthOfTextAtSize(t,s)>maxW) t=t.slice(0,-2)+"…"; return {t,s}; };
+  const T=(t,x,yTop,size,maxW,opt={})=>{ const f=opt.bold?FB:F; const r=fit(t,f,size,maxW||400); if(!r.t) return;
+    let xx=x; if(opt.center) xx=x-f.widthOfTextAtSize(r.t,r.s)/2; pg.drawText(r.t,{x:xx,y:H-yTop,size:r.s,font:f,color:ink}); };
+  const C2=(t,[x0,x1],yTop,size,bold)=>T(t,(x0+x1)/2,yTop,size,x1-x0-3,{center:true,bold});
+  const X=([x,y])=>{ const a=x+1.3,b=x+7.6, t=H-(y+1.6), u=H-(y+8.8); pg.drawLine({start:{x:a,y:t},end:{x:b,y:u},thickness:1.2,color:ink}); pg.drawLine({start:{x:a,y:u},end:{x:b,y:t},thickness:1.2,color:ink}); };
+  const e=sbEbene(c.meta.ebene); if(e) X(SB.ebene[e]); X(SB.art[sbArt(c.meta.wk)]);
+  if(c.meta.datum) T(deDate(c.meta.datum),SB.am[0],SB.am[1],9.5,SB.am[2]);
+  T(c.meta.ort,SB.ort[0],SB.ort[1],9.5,SB.ort[2]); T(sbWk(c.meta.wk),SB.wk[0],SB.wk[1],9.5,SB.wk[2]);
+  const A=c.teams[m.a], B=c.teams[m.b];
+  T(A?A.name:"",SB.sA[0],SB.sA[1],9.5,SB.sA[2],{bold:true}); T(B?B.name:"",SB.sB[0],SB.sB[1],9.5,SB.sB[2],{bold:true});
+  PIDS.forEach((p,k)=>{ if(A&&A.p[p]) T(A.p[p],SB.aufA[0],SB.aufY[k]-2.2,9,SB.aufA[1]); if(B&&B.p[p]) T(B.p[p],SB.aufB[0],SB.aufY[k]-2.2,9,SB.aufB[1]); });
+  let GA=0,GB=0,SA=0,SBs=0,BA=0,BB=0;
+  m.games.forEach((g,gi)=>{ const R=SB.rows[gi], dbl=R.length===3, n=GAMES[gi].d?2:1;
+    const top=R[0], mid=dbl?(R[0]+R[1])/2:(R[0]+R[1])/2, mid2=dbl?(R[1]+R[2])/2:0, base=y=>y+3.2;
+    const names=(team,arr)=>arr.slice(0,n).map(p=>p&&team?team.p[p]||"":"");
+    const na=names(A,g.pa), nb=names(B,g.pb);
+    T(na[0],SB.nA[0],base(mid),9,SB.nA[1]); T(nb[0],SB.nB[0],base(mid),9,SB.nB[1]);
+    if(dbl){ T(na[1],SB.nA[0],base(mid2),9,SB.nA[1]); T(nb[1],SB.nB[0],base(mid2),9,SB.nB[1]); }
+    const gr=gameRes(g); if(!gr.any) return;
+    let sa=0,sb=0,ba=0,bb=0;
+    g.s.forEach((s,si)=>{ if(s[0]===""&&s[1]==="") return; C2(`${s[0]} : ${s[1]}`,SB.sets[si],base(mid),9.5); const a=num(s[0])||0,b=num(s[1])||0; ba+=a; bb+=b; if(a>b) sa++; else if(b>a) sb++; });
+    if(!gr.done) return;
+    const wa=sa>sb?1:0, wb=1-wa; GA+=wa; GB+=wb; SA+=sa; SBs+=sb; BA+=ba; BB+=bb;
+    [wa,wb,sa,sb,ba,bb].forEach((v,k)=>C2(String(v),SB.num[k],base(mid),9.5,k<2)); });
+  const sy=(SB.sum[0]+SB.sum[1])/2+3.4;
+  if(m.games.some(g=>gameRes(g).done)) [GA,GB,SA,SBs,BA,BB].forEach((v,k)=>C2(String(v),SB.num[k],sy,10,true));
+  if(r.complete && r.win){ const W=c.teams[r.win==="a"?m.a:m.b]; T(W?W.name:"",SB.sieger[0],SB.sieger[1],10,SB.sieger[2],{bold:true});
+    T(String(Math.max(GA,GB)),SB.mitA[0],SB.mitA[1],10.5,40,{center:true,bold:true}); T(String(Math.min(GA,GB)),SB.mitB[0],SB.mitB[1],10.5,40,{center:true,bold:true}); }
 }
 document.addEventListener("click",e=>{
   const b=e.target.closest("[data-pp],[data-p1],#pSel"); if(!b) return;
