@@ -309,9 +309,23 @@ const SCHED = {
   5: [[[0,1],[2,3]],[[4,0],[1,2]],[[3,4],[0,2]],[[1,3],[4,2]],[[0,3],[1,4]]]
 };
 const EBENEN = ["Stadtfinale","Kreisfinale","Regionalfinale","Bezirksfinale","Nordbayernfinale","Südbayernfinale","Landesfinale"];
-const WKS = ["WK II gemischt","WK III/1 gemischt","WK III/2 gemischt","WK IV gemischt","WK III/S Jungen","WK III/S Mädchen"];
+/* Wettkampfklassen Badminton laut JtfO-Ausschreibung (Jahrgänge für das Schuljahr 2026/27, verschieben sich jedes Jahr um 1) */
+const KLASSEN = [
+  {wk:"WK II",            t:"WK II – Mixed, Jg. 2010 und jünger",            jg:2010, las:"II MIX",  fmt:"mix"},
+  {wk:"WK III",           t:"WK III (U16) – Mixed, Jg. 2012 und jünger",     jg:2012, las:"III MIX", fmt:"mix"},
+  {wk:"WK IV",            t:"WK IV (U14) – Mixed, Jg. 2014 und jünger",      jg:2014, las:"IV MIX",  fmt:"mix"},
+  {wk:"WK III/S Jungen",  t:"WK III/S Jungen, Jg. 2011 und jünger",          jg:2011, las:"III/S",   fmt:"SJ"},
+  {wk:"WK III/S Mädchen", t:"WK III/S Mädchen, Jg. 2011 und jünger",         jg:2011, las:"III/S",   fmt:"SM"}];
+const WKS = KLASSEN.map(k=>k.wk);
+/* Klasse eines Wettkampfs (auch bei älteren Namen wie „WK III/1 gemischt“) */
+function klasseOf(c){ const w=String(c&&c.meta?c.meta.wk:c||"");
+  const k=KLASSEN.find(k=>normS(k.wk)===normS(w)); if(k) return k;
+  if(/\/\s*S\b/i.test(w)||(c&&isS(c))) return KLASSEN[(c&&c.sex==="M")||/mädchen|maedchen/i.test(w)?4:3];
+  if(/\bIV\b/i.test(w)) return KLASSEN[2]; if(/\bIII\b/i.test(w)) return KLASSEN[1]; if(/\bII\b/i.test(w)) return KLASSEN[0]; return null; }
+/* ältester erlaubter Jahrgang zum Wettkampfdatum (Schuljahr beginnt im August) */
+function jgFor(k,datum){ if(!k) return null; const d=datum?new Date(datum+"T12:00"):new Date(); const sj=d.getMonth()>=7?d.getFullYear():d.getFullYear()-1; return k.jg+(sj-2026); }
 /* Spielart aus dem WK-Namen erraten: „III/S“ oder reine Jungen/Mädchen-Klasse -> getrennt */
-function guessFmt(wk){ const w=String(wk||""); if(/\/\s*S\b/i.test(w)||(/jungen|mädchen|maedchen/i.test(w)&&!/gem|mix/i.test(w))) return /mädchen|maedchen/i.test(w)?"SM":"SJ"; return "mix"; }
+function guessFmt(wk){ const w=String(wk||""); const kk=KLASSEN.find(k=>normS(k.wk)===normS(w)); if(kk) return kk.fmt; if(/\/\s*S\b/i.test(w)||(/jungen|mädchen|maedchen/i.test(w)&&!/gem|mix/i.test(w))) return /mädchen|maedchen/i.test(w)?"SM":"SJ"; return "mix"; }
 function setFmt(c,v){ c.fmt= v==="mix" ? undefined : "S"; c.sex= v==="SM" ? "M" : v==="SJ" ? "J" : undefined; if(!c.fmt){ delete c.fmt; delete c.sex; } }
 const fmtVal = c => isS(c) ? "S"+(c.sex==="M"?"M":"J") : "mix";
 const FMT_OPTS = v => [["mix","gemischt (II, III, IV): 2 JE, 2 ME, JD, MD, Mixed"],["SJ","III/S Jungen: 4 Einzel, 2 Doppel, bis 5 Spieler"],["SM","III/S Mädchen: 4 Einzel, 2 Doppel, bis 5 Spielerinnen"]].map(([k,t])=>`<option value="${k}" ${k===v?"selected":""}>${t}</option>`).join("");
@@ -499,14 +513,14 @@ function vStart(){
   return vSteps()+`<div class="card"><h2>Rahmendaten</h2>
   <div class="grid g2">
     <label class="f">Ebene<input type="text" list="dlE" data-meta="ebene" value="${esc(m.ebene)}" placeholder="z. B. Stadtfinale, Bezirksfinale"></label>
-    <label class="f">Wettkampfklasse<input type="text" list="dlW" data-meta="wk" value="${esc(m.wk)}" placeholder="z. B. WK II gemischt"></label>
+    <label class="f">Wettkampfklasse<select id="wkSel"><option value="">– bitte wählen –</option>${KLASSEN.map(k=>`<option value="${esc(k.wk)}" ${k.wk===m.wk?"selected":""}>${esc(k.t.replace(/, Jg\. \d{4} und jünger/,""))}</option>`).join("")}${m.wk&&!WKS.includes(m.wk)?`<option selected value="${esc(m.wk)}">${esc(m.wk)} (alter Name)</option>`:""}</select>
+      <span class="small muted">${(()=>{ const k=klasseOf(C); return k?`Jg. ${jgFor(k,m.datum)} und jünger · ${isS(C)?"4 Einzel, 2 Doppel, bis 5 "+(C.sex==="M"?"Mädchen":"Jungen"):"Mixed: 7 Spiele, 4 Jungen + 4 Mädchen"}`:""; })()}</span></label>
     <label class="f">Ort<input type="text" data-meta="ort" value="${esc(m.ort)}"></label>
     <label class="f">Datum<input type="date" data-meta="datum" value="${esc(m.datum)}"></label>
     <label class="f">Anzahl Mannschaften
       <select id="nSel">${[2,3,4,5].map(n=>`<option value="${n}" ${n===C.n?"selected":""}>${n} Mannschaften (${SCHED[n].flat().length} Begegnung${SCHED[n].flat().length>1?"en":""})</option>`).join("")}</select></label>
     <label class="f">Spielmodus
       <select id="modeSel"><option value="rr" ${!isKO()?"selected":""}>Jeder gegen jeden</option><option value="ko" ${isKO()?"selected":""} ${C.n!==4?"disabled":""}>K.-o.-System (Halbfinale, Finale)${C.n!==4?" – nur bei 4 Mannschaften":""}</option></select></label>
-    <label class="f">Spielart<select id="fmtSel">${FMT_OPTS(fmtVal(C))}</select></label>
     <label class="f">Anzahl Spielfelder<input type="number" min="1" max="12" data-meta="felder" value="${esc(m.felder)}"></label>
     <label class="f">Wettkampfleitung<input type="text" data-meta="leiter" value="${esc(m.leiter)}" placeholder="Name"></label>
   </div>
@@ -906,15 +920,17 @@ document.addEventListener("change", e=>{
 
   if(t.id==="nSel"){ const n=+t.value; const hasRes=C.matches.some(x=>matchRes(x).any);
     if(hasRes && !confirm("Spielplan neu anlegen? Alle eingetragenen Ergebnisse gehen verloren.")){ t.value=C.n; return; }
-    C.n=n; while(C.teams.length<n) C.teams.push(newTeam(C.teams.length)); C.teams.length=n; if(n!==4) C.mode="rr"; C.matches=buildMatches(n,C.mode,C.p3!==false); save(); render(); return; }
-  if(t.id==="fmtSel"){ const hasRes=C.matches.some(x=>matchRes(x).any);
-    if(hasRes && !confirm("Spielart ändern? Der Spielplan wird neu angelegt, alle eingetragenen Ergebnisse gehen verloren.")){ render(); return; }
-    setFmt(C,t.value); C.teams.forEach(tm=>{ delete tm.std; delete tm.lineups; }); C.matches=buildMatches(C.n,C.mode,C.p3!==false,C); save(); render();
-    toast(isS(C)?"Spielart III/S: 4 Einzel, 2 Doppel, bis 5 Spieler":"Spielart gemischt: 7 Spiele"); return; }
+    C.n=n; while(C.teams.length<n) C.teams.push(newTeam(C.teams.length)); C.teams.length=n; if(n!==4) C.mode="rr"; C.matches=buildMatches(n,C.mode,C.p3!==false,C); save(); render(); return; }
+  if(t.id==="wkSel"){ const k=KLASSEN.find(x=>x.wk===t.value); if(!k){ C.meta.wk=t.value; save(); render(); return; }
+    if(k.fmt===fmtVal(C)){ C.meta.wk=k.wk; save(); render(); return; }
+    const hasRes=C.matches.some(x=>matchRes(x).any);
+    if(hasRes && !confirm("Andere Spielart (gemischt ↔ III/S): Der Spielplan wird neu angelegt, alle eingetragenen Ergebnisse gehen verloren. Fortfahren?")){ render(); return; }
+    C.meta.wk=k.wk; setFmt(C,k.fmt); C.teams.forEach(tm=>{ delete tm.std; delete tm.lineups; }); C.matches=buildMatches(C.n,C.mode,C.p3!==false,C); save(); render();
+    toast(isS(C)?"III/S: 4 Einzel, 2 Doppel, bis 5 Spieler":"Mixed: 7 Spiele"); return; }
   if(t.dataset.meta==="wk" && isBlankPlan(C) && guessFmt(t.value)!==fmtVal(C)){ C.meta.wk=t.value; setFmt(C,guessFmt(t.value)); C.matches=buildMatches(C.n,C.mode,C.p3!==false,C); save(); render(); toast("Spielart: "+fmtLabel(C)); return; }
   if(t.id==="modeSel"||t.id==="p3"){ const hasRes=C.matches.some(x=>matchRes(x).any);
     if(hasRes && !confirm("Spielplan neu anlegen? Alle eingetragenen Ergebnisse gehen verloren.")){ render(); return; }
-    if(t.id==="modeSel") C.mode=t.value; else C.p3=t.checked; C.matches=buildMatches(C.n,C.mode,C.p3!==false); save(); render(); return; }
+    if(t.id==="modeSel") C.mode=t.value; else C.p3=t.checked; C.matches=buildMatches(C.n,C.mode,C.p3!==false,C); save(); render(); return; }
   if(t.dataset.meta==="felder"){ render(); return; }
   if(t.dataset && t.dataset.hall){ const o=DB.list.find(c=>c.id===t.dataset.hall); if(!o) return;
     const g=hallComps();
@@ -993,14 +1009,12 @@ function modal(html){ const d=document.createElement("div"); d.className="modal"
   d.addEventListener("click",e=>{ if(e.target===d || e.target.closest("[data-x]")) d.remove(); }); return d; }
 function newDialog(){
   const d=modal(`<h2>Neuer Wettkampf</h2><label class="f">Anzahl Mannschaften<select id="nn">${[2,3,4,5].map(n=>`<option ${n===3?"selected":""}>${n}</option>`).join("")}</select></label>
-  <label class="f" style="margin-top:8px">Wettkampfklasse<input type="text" id="nw" list="dlW2" placeholder="z. B. WK II gemischt oder WK III/S Jungen"></label><datalist id="dlW2">${WKS.map(e=>`<option value="${e}">`).join("")}</datalist>
-  <label class="f" style="margin-top:8px">Spielart<select id="nf">${FMT_OPTS("mix")}</select></label>
+  <label class="f" style="margin-top:8px">Wettkampfklasse<select id="nw">${KLASSEN.map(k=>`<option value="${esc(k.wk)}">${esc(k.t)}</option>`).join("")}</select></label>
   ${C&&!isBlank(C)?`<label class="chk" style="margin-top:10px"><input type="checkbox" id="nSame" checked><span>Gleichzeitig mit „${esc(compTitle(C))}“ in derselben Halle – beide teilen sich die Felder, die Spielfeld-Übersicht schlägt für beide gemeinsam vor, was als Nächstes kommt</span></label>`:""}
   <p class="small muted">Zwischen den Wettkämpfen wechselst du oben in der Leiste „Wettkämpfe“.</p>
   <div class="row" style="margin-top:14px"><span class="sp"></span><button class="btn" data-x>Abbrechen</button><button class="btn pri" id="nOk">Anlegen</button></div>`);
-  d.querySelector("#nw").addEventListener("input",e=>{ d.querySelector("#nf").value=guessFmt(e.target.value); });
   d.querySelector("#nOk").onclick=()=>{ const c=newComp(+d.querySelector("#nn").value); c.meta.wk=d.querySelector("#nw").value;
-    setFmt(c,d.querySelector("#nf").value); c.matches=buildMatches(c.n,c.mode,true,c);
+    setFmt(c,guessFmt(c.meta.wk)); c.matches=buildMatches(c.n,c.mode,true,c);
     if(C){ c.meta.ebene=C.meta.ebene; c.meta.ort=C.meta.ort; c.meta.felder=C.meta.felder; c.meta.leiter=C.meta.leiter;
       const same=d.querySelector("#nSame"); if(same&&same.checked){ c.meta.datum=C.meta.datum; setHallGroup([...hallComps(C),c]); } }
     DB.list.push(c); DB.cur=c.id; C=c; view={tab:"start",match:null}; d.remove(); saveNow(); render(); };
@@ -1462,10 +1476,10 @@ function meldebogenDialog(){
   <p style="margin:12px 0 4px"><b>Offizielle Schülerliste</b> <span class="small muted">(der Meldebogen füllt das Formular der Landesstelle automatisch aus)</span></p>
   <label class="f">Veranstaltung laut Formular<select id="mgV">${LAS_V.map(o=>`<option ${o===lasVeranst(m.ebene)?"selected":""}>${esc(o)}</option>`).join("")}</select></label>
   <p style="margin:12px 0 4px"><b>Wettkampfklassen im Meldebogen</b></p>
-  ${comps.map(c=>{ const g=lasWK(c.meta.wk); return `<div class="chk" style="flex-wrap:wrap;border-bottom:1px solid var(--line);padding-bottom:8px"><label style="display:flex;gap:8px;align-items:center;flex:1;min-width:200px"><input type="checkbox" class="mgK" value="${c.id}" ${c===C?"checked":""}><span>${esc(c.meta.wk||"(ohne Wettkampfklasse)")}</span></label>
-    <span class="small muted">Jahrgänge <input type="text" class="mgJ" data-id="${c.id}" style="width:110px;min-height:30px" placeholder="z. B. 2010–2013"></span>
+  ${comps.map(c=>{ const g=lasWK(c.meta.wk), K=klasseOf(c), jg=jgFor(K,c.meta.datum||C.meta.datum); if(K){ g.wk=K.las; g.j=!isS(c)||c.sex!=="M"; g.m=!isS(c)||c.sex==="M"; } return `<div class="chk" style="flex-wrap:wrap;border-bottom:1px solid var(--line);padding-bottom:8px"><label style="display:flex;gap:8px;align-items:center;flex:1;min-width:200px"><input type="checkbox" class="mgK" value="${c.id}" ${c===C?"checked":""}><span>${esc(c.meta.wk||"(ohne Wettkampfklasse)")}</span></label>
+    <span class="small muted">Jahrgänge <input type="text" class="mgJ" data-id="${c.id}" style="width:130px;min-height:30px" value="${jg?jg+" und jünger":""}" placeholder="z. B. 2012 und jünger"></span>
     <span class="small muted">Formular-WK <select class="mgL" data-id="${c.id}" style="min-height:30px">${LAS_WK.map(o=>`<option ${o===g.wk?"selected":""}>${esc(o)}</option>`).join("")}</select></span>
-    <label class="small"><input type="checkbox" class="mgJu" data-id="${c.id}" ${g.j?"checked":""}> Jungen</label><label class="small"><input type="checkbox" class="mgMa" data-id="${c.id}" ${g.m?"checked":""}> Mädchen</label></div>`; }).join("")}
+    <input type="checkbox" class="mgJu hide" data-id="${c.id}" ${g.j?"checked":""}><input type="checkbox" class="mgMa hide" data-id="${c.id}" ${g.m?"checked":""}><span class="small"><b>${g.j&&g.m?"Jungen und Mädchen (Mixed)":g.j?"nur Jungen":"nur Mädchen"}</b></span></div>`; }).join("")}
   ${comps.length<2?`<p class="small muted">Tipp: Legst du weitere Wettkämpfe am selben Tag und Ort an (z. B. WK III), kannst du sie hier in einen gemeinsamen Meldebogen aufnehmen.</p>`:""}
   <div class="row" style="margin-top:12px"><span class="sp"></span><button class="btn" data-x>Abbrechen</button><button class="btn pri" id="mgOk">Meldebogen herunterladen</button></div>`);
   d.querySelector("#mgOk").onclick=async()=>{
