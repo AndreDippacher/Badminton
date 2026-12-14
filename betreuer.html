@@ -58,9 +58,10 @@ table.sum td{border-top:1px solid var(--line);padding:4px 6px}
 <script>
 "use strict";
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const PIDS=["J1","J2","J3","J4","M1","M2","M3","M4"];
-const PLAB={J1:"1.J",J2:"2.J",J3:"3.J",J4:"4.J",M1:"1.M",M2:"2.M",M3:"3.M",M4:"4.M"};
-const GAMES=[{s:"1. JE",l:"1. Jungeneinzel",d:0,g:"J",def:["J1"]},{s:"1. ME",l:"1. Mädcheneinzel",d:0,g:"M",def:["M1"]},{s:"2. JE",l:"2. Jungeneinzel",d:0,g:"J",def:["J2"]},{s:"2. ME",l:"2. Mädcheneinzel",d:0,g:"M",def:["M2"]},
+let PIDS=["J1","J2","J3","J4","M1","M2","M3","M4"];
+const PLAB={J1:"1.J",J2:"2.J",J3:"3.J",J4:"4.J",J5:"5.J",M1:"1.M",M2:"2.M",M3:"3.M",M4:"4.M",M5:"5.M"};
+let FMT_S=false;
+let GAMES=[{s:"1. JE",l:"1. Jungeneinzel",d:0,g:"J",def:["J1"]},{s:"1. ME",l:"1. Mädcheneinzel",d:0,g:"M",def:["M1"]},{s:"2. JE",l:"2. Jungeneinzel",d:0,g:"J",def:["J2"]},{s:"2. ME",l:"2. Mädcheneinzel",d:0,g:"M",def:["M2"]},
   {s:"JD",l:"Jungendoppel",d:1,g:"J",def:["J1","J2"]},{s:"MD",l:"Mädchendoppel",d:1,g:"M",def:["M1","M2"]},{s:"Mixed",l:"Mixed",d:1,g:"X",def:["J3","M3"]}];
 function unb64u(s){ s=s.replace(/-/g,"+").replace(/_/g,"/"); while(s.length%4) s+="="; const bin=atob(s); const u=new Uint8Array(bin.length); for(let i=0;i<bin.length;i++) u[i]=bin.charCodeAt(i); return new TextDecoder().decode(u); }
 function b64u(str){ const b=new TextEncoder().encode(str); let s=""; b.forEach(x=>s+=String.fromCharCode(x)); return btoa(s).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,""); }
@@ -73,7 +74,7 @@ const TTL=3*864e5;
 function cleanup(){ try{ Object.keys(localStorage).forEach(k=>{ if(!k.startsWith("bmb:")) return; let v=null; try{ v=JSON.parse(localStorage.getItem(k)); }catch(_){}
   if(!v||!v.ts||Date.now()-v.ts>TTL) localStorage.removeItem(k); }); }catch(e){} }
 function wipe(){ try{ Object.keys(localStorage).filter(k=>k.startsWith("bmb:")).forEach(k=>localStorage.removeItem(k)); }catch(e){} }
-const str2l=s=>{ const g=String(s||"").split(","); return GAMES.map((_,i)=>{ const ids=(g[i]||"").match(/[JM][1-4]/g)||[]; return [ids[0]||"",ids[1]||""]; }); };
+const str2l=s=>{ const g=String(s||"").split(","); return GAMES.map((_,i)=>{ const ids=(g[i]||"").match(/[JM][1-5]/g)||[]; return [ids[0]||"",ids[1]||""]; }); };
 const l2str=L=>L.map((ps,gi)=>ps.slice(0,GAMES[gi].d?2:1).join("")).join(",");
 function msg(title,text){ document.getElementById("app").innerHTML=`<div class="bar"><div class="k">Badminton · Betreuer</div><h1>${title}</h1></div><main><div class="card">${text}</div></main>`; }
 function init(){
@@ -85,6 +86,10 @@ function init(){
   if(m){ try{ D=JSON.parse(unb64u(m[1])); }catch(e){} }
   if(!D) return msg("Aufstellung abgeben","Bitte den <b>Betreuer-QR-Code</b> der Turnierleitung mit der Kamera-App scannen. Dann öffnet sich diese Seite mit eurer Mannschaft.");
   if(D.v!==2) return msg("Neuer Zettel nötig","Dieser Betreuer-QR stammt aus einer älteren Version. Bitte bei der Turnierleitung einen neuen Betreuer-Zettel holen.");
+  if(D.f==="S"){ // WK III/S: 4 Einzel, 2 Doppel, bis 5 Spieler eines Geschlechts
+    FMT_S=true; PIDS=Object.keys(D.p); const x=(PIDS[0]||"J1")[0];
+    GAMES=(D.g||[]).map(([s,d],i)=>({s,l:s.replace(/(\d)\. ([JM])E/,(_,n,g)=>`${n}. ${g==="J"?"Jungen":"Mädchen"}einzel`).replace(/(\d)\. ([JM])D/,(_,n,g)=>`${n}. ${g==="J"?"Jungen":"Mädchen"}doppel`),d:d?1:0,g:x,
+      def: d ? (i===4?[x+"1",x+"2"]:[x+"3",x+"4"]) : [x+(i+1)]})); }
   KEY=`bmb:${D.id}:${D.tid}`;
   S=LS.get(KEY) || {b:D.b||"", p:{...D.p}, l:{}};
   PIDS.forEach(k=>{ if(S.p[k]==null) S.p[k]=D.p[k]||""; });
@@ -105,6 +110,11 @@ function warnings(L){
     sel.filter(Boolean).forEach(p=>{ cnt[p]=(cnt[p]||0)+1; if(!g.d) sing[p]=(sing[p]||0)+1; if(!nm(p)) w.push(`${g.s}: ${PLAB[p]} hat keinen Namen.`); }); });
   Object.keys(cnt).forEach(p=>{ if(cnt[p]>2) w.push(`${nm(p)||PLAB[p]} ist in ${cnt[p]} Spielen aufgestellt (höchstens 2).`); });
   Object.keys(sing).forEach(p=>{ if(sing[p]>1) w.push(`${nm(p)||PLAB[p]} spielt ${sing[p]} Einzel.`); });
+  if(FMT_S){ const Dp=L.filter((_,gi)=>GAMES[gi].d).map(ps=>ps.slice(0,2).filter(Boolean)), sum=a=>a.reduce((s,p)=>s+(+p.slice(1)),0);
+    if(Dp.length===2&&Dp[0].length===2&&Dp[1].length===2){ const s1=sum(Dp[0]), s2=sum(Dp[1]);
+      if(s1>s2) w.push(`Doppel-Reihenfolge: Platzziffern 1. Doppel (${s1}) dürfen nicht größer sein als im 2. Doppel (${s2}).`);
+      else if(s1===s2&&Dp[1].some(p=>p.slice(1)==="1")) w.push("Doppel-Reihenfolge: Bei gleicher Summe darf Platz 1 nicht im 2. Doppel spielen."); }
+    const E=L.filter((_,gi)=>!GAMES[gi].d).map(ps=>ps[0]).filter(Boolean).map(p=>+p.slice(1)); if(E.some((v,i)=>i>0&&v<E[i-1])) w.push(`Einzel bitte in Ranglisten-Reihenfolge aufstellen (jetzt: ${E.join(", ")}).`); }
   return [...new Set(w)];
 }
 function sel(gi,slot,val){ const g=GAMES[gi];

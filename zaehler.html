@@ -58,6 +58,10 @@ const GL=["1. Einzel / 1. Jungeneinzel","2. Einzel / 1. Mädcheneinzel","3. Einz
 const GS=["1. JE","1. ME","2. JE","2. ME","JD","MD","Mixed"];
 function unb64u(s){ s=s.replace(/-/g,"+").replace(/_/g,"/"); while(s.length%4) s+="="; const bin=atob(s); const u=new Uint8Array(bin.length); for(let i=0;i<bin.length;i++) u[i]=bin.charCodeAt(i); return new TextDecoder().decode(u); }
 function chk(s){ let h=0; for(const c of s) h=(h*31+c.charCodeAt(0))%1679616; return h.toString(36); }
+/* Spielbezeichnung: gemischt (7 Spiele) oder WK III/S (f="SJ"/"SM": 4 Einzel, 2 Doppel) */
+function gLabel(d){ if(d&&d.f&&/^S[JM]$/.test(d.f)){ const x=d.f[1], w=x==="J"?"Jungen":"Mädchen", g=d.g;
+    return g<4 ? {s:`${g+1}. ${x}E`,l:`${g+1}. ${w}einzel`} : {s:`${g-3}. ${x}D`,l:`${g-3}. ${w}doppel`}; }
+  return {s:GS[d.g],l:GL[d.g]}; }
 const LS={ get(k){ try{ return JSON.parse(localStorage.getItem(k)); }catch(e){ return null; } }, set(k,v){ try{ localStorage.setItem(k,JSON.stringify(v)); }catch(e){} } };
 
 let D=null, S=null, KEY="", HASH="";
@@ -106,7 +110,7 @@ const setsText=E=>S.s.slice(0,E.wa+E.wb).map(s=>(+s[0])+":"+(+s[1]));
 
 function draw(){
   const E=evaluate();
-  const head=`<div class="bar"><button id="home" style="background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.4);color:#fff;border-radius:9px;padding:4px 10px;cursor:pointer" aria-label="Zur Übersicht">☰</button><b>${esc(GS[D.g]||"")}</b><span>${esc(GL[D.g]||"")}</span>${D.c?`<span class="pill">Feld ${esc(D.c)}</span>`:""}<span class="sp"></span><span class="small">${esc(D.w||"")}</span></div>`;
+  const head=`<div class="bar"><button id="home" style="background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.4);color:#fff;border-radius:9px;padding:4px 10px;cursor:pointer" aria-label="Zur Übersicht">☰</button><b>${esc(GS[D.g]||"")}</b><span>${esc(gLabel(D).l||"")}</span>${D.c?`<span class="pill">Feld ${esc(D.c)}</span>`:""}<span class="sp"></span><span class="small">${esc(D.w||"")}</span></div>`;
   const vs=`<div class="card"><div class="vs"><div class="t a"><div class="sch">${esc(D.t[0])}</div><div class="pl">${esc(plA())}</div></div><div class="g">gegen</div><div class="t b"><div class="sch">${esc(D.t[1])}</div><div class="pl">${esc(plB())}</div></div></div></div>`;
   if(S.confirmed && E.complete) return showResult(head,vs,E);
   const rows=[0,1,2].map(i=>{ const r=E.res[i]; const off=r.state==="off";
@@ -125,7 +129,9 @@ function draw(){
   <p class="small muted" style="text-align:center">Nach dem Bestätigen erscheint der Ergebnis-QR für die Zentrale.</p></main>`;
 }
 function qrSVG(text){ const q=qrcode(0,"M"); q.addData(text); q.make(); return q.createSvgTag({cellSize:8,margin:2,scalable:true}); }
-function resultString(){ const E=evaluate(); const body=`BMR1|${D.id}|${D.m}|${D.g}|${setsText(E).join(",")}`; return body+"|"+chk(body); }
+function resultString(){ const E=evaluate();
+  // BMR2: mit Kennung beider Schulen – die Zentrale findet die Begegnung so auch nach einer Auslosung
+  const body= D.ti ? `BMR2|${D.id}|${D.m}|${D.g}|${setsText(E).join(",")}|${D.ti[0]}|${D.ti[1]}` : `BMR1|${D.id}|${D.m}|${D.g}|${setsText(E).join(",")}`; return body+"|"+chk(body); }
 function showResult(head,vs,E){
   const win=E.wa>E.wb?D.t[0]:D.t[1];
   document.getElementById("app").innerHTML=`${head}<main>${vs}<div class="card done">
@@ -163,7 +169,7 @@ function startScreen(){
   document.getElementById("app").innerHTML=`<div class="bar"><b>🏸 Badminton – Ergebnis eintragen</b></div><main>
   <div class="card"><p style="margin-top:0">Zum Starten den <b>Laufzettel-QR</b> an der Zentrale (oder auf dem Papier-Laufzettel) mit der <b>Kamera-App</b> dieses Tablets oder Handys scannen.</p>
   <p class="small muted">Tipp: Diese Seite einmal mit Internet öffnen, dann funktioniert sie in der Halle auch ohne Netz.</p></div>
-  ${l.length?`<div class="card list"><b>Zuletzt auf diesem Gerät</b>${l.map(x=>`<button data-h="${esc(x.h)}">${esc(GS[x.d.g])} · ${esc(x.d.t[0])} – ${esc(x.d.t[1])}<br><span class="small muted">${x.st&&x.st.confirmed?"bestätigt: "+x.st.s.filter(s=>s[0]!=="").map(s=>s.join(":")).join(" "):"offen"}</span></button>`).join("")}</div>`:""}
+  ${l.length?`<div class="card list"><b>Zuletzt auf diesem Gerät</b>${l.map(x=>`<button data-h="${esc(x.h)}">${esc(gLabel(x.d).s)} · ${esc(x.d.t[0])} – ${esc(x.d.t[1])}<br><span class="small muted">${x.st&&x.st.confirmed?"bestätigt: "+x.st.s.filter(s=>s[0]!=="").map(s=>s.join(":")).join(" "):"offen"}</span></button>`).join("")}</div>`:""}
   <div class="card small muted"><b>Datenschutz:</b> Spiele und Namen bleiben nur auf diesem Gerät und werden nach 3 Tagen automatisch gelöscht. <a href="rechtliches.html#datenschutz">Datenschutzhinweis</a> · <a href="rechtliches.html#impressum">Impressum</a> <button class="btn" id="wipe" style="min-height:40px;padding:6px 12px;margin-top:8px">Jetzt alles löschen</button></div></main>`;
 }
 if("serviceWorker" in navigator && location.protocol==="https:") navigator.serviceWorker.register("sw.js").catch(()=>{});
