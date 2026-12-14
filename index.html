@@ -23,6 +23,8 @@ table.fct td{font-size:13px;padding:5px 6px;min-width:84px;line-height:1.25}
 .pg table.fct{width:100%;table-layout:fixed}
 .pg table.fct td,.pg table.fct th{font-size:8pt;padding:3px 2px;min-width:0;-webkit-print-color-adjust:exact;print-color-adjust:exact;overflow:hidden}
 .pg table.fct td div{font-size:7pt!important}
+#rahmen{scroll-margin-top:150px;transition:box-shadow .3s}
+#rahmen.flash{box-shadow:0 0 0 3px var(--acc)}
 .compbar{display:flex;gap:6px;align-items:center;overflow-x:auto;margin-top:8px;padding-bottom:2px}
 .compbar .lbl{font-size:12px;opacity:.85;white-space:nowrap}
 .cchip{display:flex;flex-direction:column;align-items:flex-start;gap:1px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.35);color:#fff;border-radius:10px;padding:5px 11px;cursor:pointer;white-space:nowrap;font:inherit;text-align:left;line-height:1.2}
@@ -467,7 +469,7 @@ function compProgress(c){ let t=0,d=0; c.matches.forEach(m=>m.games.forEach(g=>{
 function isBlank(c){ return !c.meta.wk && !c.meta.datum && !c.teams.some(t=>t.name.trim()||ALLP.some(p=>t.p[p])) && compProgress(c).d===0; }
 function renderCompBar(){
   const hall=new Set(hallComps());
-  const list=[...DB.list].sort((a,b)=>(b.meta.datum||"").localeCompare(a.meta.datum||"")||(a.created||0)-(b.created||0));
+  const list=[...DB.list].filter(c=>!(DB.list.length===1&&isBlank(c))).sort((a,b)=>(b.meta.datum||"").localeCompare(a.meta.datum||"")||(a.created||0)-(b.created||0));
   $("#compBar").innerHTML=`<span class="lbl">Wettkämpfe:</span>`+list.map(c=>{ const p=compProgress(c);
     const st=p.d===0?"noch nicht begonnen":p.d===p.t?"fertig ✓":`${p.d}/${p.t} Spiele`;
     return `<button class="cchip ${c===C?"on":""}" data-comp="${c.id}" title="${esc(compTitle(c))}${hall.has(c)&&hall.size>1?" – teilt sich die Felder mit den anderen 🔗-Wettkämpfen":""}"><b>${hall.has(c)&&hall.size>1?"🔗 ":""}${esc(c.meta.wk||"Neuer Wettkampf")}</b><span>${c.n} Mannsch. · ${c.meta.datum?deDate(c.meta.datum)+" · ":""}${st}</span></button>`; }).join("")
@@ -478,7 +480,7 @@ function switchComp(id){ const c=DB.list.find(x=>x.id===id); if(!c||c===C) retur
 function render(){
   if(!C || !DB.list.includes(C)){ C=DB.list.find(c=>c.id===DB.cur)||DB.list[0]; }
   if(view.match!=null && !(C&&C.matches[view.match])) view.match=null;
-  $("#hdrSub").textContent = compTitle(C);
+  $("#hdrSub").textContent = DB.list.length===1&&isBlank(C) ? "" : compTitle(C);
   renderCompBar();
   document.querySelectorAll("#tabs button").forEach(b=>b.classList.toggle("on", b.dataset.t===view.tab));
   const M=$("#main");
@@ -496,7 +498,7 @@ function vSteps(){
   const m=C.meta; const filled=C.teams.filter(t=>t.name.trim()&&PIDS.some(p=>t.p[p])).length;
   let tot=0,done=0; C.matches.forEach(x=>x.games.forEach(g=>{ if(x.a==null) return; tot++; if(gameRes(g).done) done++; }));
   const st=[
-    {ok:!!(m.wk&&m.datum&&m.ort&&m.ebene), t:"Rahmendaten eintragen", d:"Ebene, Wettkampfklasse, Ort, Datum, Anzahl Mannschaften und Felder – direkt hier darunter."},
+    {ok:!!(m.wk&&m.datum&&m.ort&&m.ebene), t:"Rahmendaten eintragen", d:"Ebene, Wettkampfklasse, Ort, Datum, Anzahl Mannschaften und Felder.", b:`<button class="btn sm${m.wk&&m.datum&&m.ort&&m.ebene?"":" pri"}" id="bRahmen">✏️ Rahmendaten</button>`},
     {ok:!!m.meldebogen, t:"Meldebogen für die Schulen erstellen (Wettkampfleitung)", d:"Du erzeugst eine Datei und schickst sie per E-Mail an die Schulen. Die Schulen füllen sie aus und schicken eine .json-Datei zurück.", b:`<button class="btn sm pri" id="bMeldGen">📨 Meldebogen erstellen</button>`},
     {ok:filled===C.n, t:`Rückmeldungen der Schulen importieren (${filled}/${C.n})`, d:"Die .json-Dateien der Schulen einlesen – mehrere auf einmal möglich. Alternativ Namen von Hand unter „Mannschaften“ eintragen.", b:`<button class="btn sm" id="bMeld">📥 Meldungen importieren</button>`},
     {ok:!!m.auslosung, t:"Am Wettkampftag: Auslosung", d:"Wer ist Schule A, B, C …? Am besten am Beamer vor den Betreuern.", b:`<button class="btn sm" id="bDraw">🎲 Auslosen</button>`},
@@ -510,7 +512,7 @@ function vSteps(){
 function vStart(){
   const m=C.meta;
   const hasRes=C.matches.some(x=>matchRes(x).any);
-  return vSteps()+`<div class="card"><h2>Rahmendaten</h2>
+  return vSteps()+`<div class="card" id="rahmen"><h2>Rahmendaten</h2>
   <div class="grid g2">
     <label class="f">Ebene<input type="text" list="dlE" data-meta="ebene" value="${esc(m.ebene)}" placeholder="z. B. Stadtfinale, Bezirksfinale"></label>
     <label class="f">Wettkampfklasse<select id="wkSel"><option value="">– bitte wählen –</option>${KLASSEN.map(k=>`<option value="${esc(k.wk)}" ${k.wk===m.wk?"selected":""}>${esc(k.t.replace(/, Jg\. \d{4} und jünger/,""))}</option>`).join("")}${m.wk&&!WKS.includes(m.wk)?`<option selected value="${esc(m.wk)}">${esc(m.wk)} (alter Name)</option>`:""}</select>
@@ -862,6 +864,7 @@ document.addEventListener("click", e=>{
   const t=e.target.closest("button,[data-open],[data-goto]"); if(!t) return;
   if(t.closest("#tabs") && t.dataset.t){ view.tab=t.dataset.t; view.match=null; render(); scrollTo(0,0); return; }
   if(t.id==="bNew") return newDialog();
+  if(t.id==="bRahmen"){ const r=$("#rahmen"); if(r){ r.scrollIntoView({behavior:"smooth",block:"start"}); r.classList.add("flash"); setTimeout(()=>r.classList.remove("flash"),1400); const f=r.querySelector("input,select"); if(f) setTimeout(()=>f.focus({preventScroll:true}),450); } return; }
   { const cc=t.closest&&t.closest("[data-comp]"); if(cc) return switchComp(cc.dataset.comp); }
   if(t.id==="bSave") return exportFile();
   if(t.id==="bLoad") return $("#fileIn").click();
@@ -903,7 +906,7 @@ document.addEventListener("click", e=>{
 
 document.addEventListener("input", e=>{
   const t=e.target;
-  if(t.dataset.meta){ C.meta[t.dataset.meta]=t.value; $("#hdrSub").textContent=compTitle(C); save(); return; }
+  if(t.dataset.meta){ C.meta[t.dataset.meta]=t.value; $("#hdrSub").textContent=compTitle(C); save(); renderCompBar(); return; }
   if(t.dataset.team!=null){ const tm=C.teams[+t.dataset.team]; if(t.dataset.p) tm.p[t.dataset.p]=t.value; else if(t.dataset.ers!=null){ tm.ersatz=tm.ersatz||["",""]; tm.ersatz[+t.dataset.ers]=t.value; } else tm[t.dataset.k]=t.value; save(); return; }
   if(t.dataset.set!=null){
     t.value=t.value.replace(/\D/g,"").slice(0,2);
@@ -1017,6 +1020,7 @@ function newDialog(){
     setFmt(c,guessFmt(c.meta.wk)); c.matches=buildMatches(c.n,c.mode,true,c);
     if(C){ c.meta.ebene=C.meta.ebene; c.meta.ort=C.meta.ort; c.meta.felder=C.meta.felder; c.meta.leiter=C.meta.leiter;
       const same=d.querySelector("#nSame"); if(same&&same.checked){ c.meta.datum=C.meta.datum; setHallGroup([...hallComps(C),c]); } }
+    if(DB.list.length===1&&isBlank(DB.list[0])) DB.list=[];   // leeren Start-Wettkampf ersetzen
     DB.list.push(c); DB.cur=c.id; C=c; view={tab:"start",match:null}; d.remove(); saveNow(); render(); };
 }
 function delComp(){
