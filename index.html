@@ -1388,7 +1388,7 @@ function meldebogenDialog(){
   const comps=hallComps(); const m=C.meta;
   const d=modal(`<h2>Meldebogen für die Schulen erstellen</h2>
   <p class="note info" style="margin-top:0">Das machst <b>du als Wettkampfleitung</b> – einmal vor dem Wettkampf. Die Schulen bekommen nur die fertige Datei.</p>
-  <p class="small muted">Es entsteht eine HTML-Datei, die du per E-Mail an die Schulen schickst. Die Schulen füllen sie im Browser aus, speichern ihre Meldung als <b>.json-Datei</b> und schicken diese zurück. Du liest sie hier mit „Meldungen importieren“ ein.</p>
+  <p class="small muted">Es entsteht eine <b>ZIP-Datei</b> (Meldebogen + Anleitung als Text), die du per E-Mail an die Schulen schickst. Die Schulen füllen sie im Browser aus, speichern ihre Meldung als <b>.json-Datei</b> und schicken diese zurück. Du liest sie hier mit „Meldungen importieren“ ein.</p>
   <div class="grid g2">
     <label class="f">Titel der Veranstaltung<input type="text" id="mgN" value="${esc([m.ebene,"Badminton",(m.datum||"").slice(0,4)].filter(Boolean).join(" "))}"></label>
     <label class="f">Meldeschluss<input type="date" id="mgS"></label>
@@ -1420,13 +1420,36 @@ function meldebogenDialog(){
     catch(e){ if(!confirm("Das Formular für die offizielle Schülerliste konnte nicht geladen werden. Meldebogen trotzdem ohne Schülerliste erstellen?")) return; }
     const json=JSON.stringify(cfg).replace(/</g,"\\u003c");
     const html=tpl.replace("/*CFG*/null",()=>json).replace("/*PDFLIB*/",()=>lib).replace("/*SLPDF*/null",()=>pdf?JSON.stringify(pdf):"null").replace("/*RLPDF*/null",()=>rlpdf?JSON.stringify(rlpdf):"null").replace("<title>Meldebogen Badminton</title>",`<title>Meldebogen ${esc(cfg.veranstaltung.name)}</title>`);
-    const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([html],{type:"text/html"}));
-    a.download=fileSafe(`Meldebogen ${cfg.veranstaltung.name}`).replace(/ /g,"_")+".html"; document.body.appendChild(a); a.click(); setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); },1500);
+    /* als ZIP verschicken: reine .html-Anhänge werden von vielen Mailprogrammen und Schulfiltern blockiert */
+    const base=fileSafe(`Meldebogen ${cfg.veranstaltung.name}`).replace(/ /g,"_");
+    const zip=zipStore([[base+".html",html],["Anleitung_Meldebogen.txt",meldeAnleitung(cfg,base+".html")]],"application/zip");
+    const a=document.createElement("a"); a.href=URL.createObjectURL(zip);
+    a.download=base+".zip"; document.body.appendChild(a); a.click(); setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); },1500);
     ids.forEach(id=>{ const c=compById(id); if(c) c.meta.meldebogen=Date.now(); }); save();
     d.remove(); render(); modal(`<h2>✓ Meldebogen gespeichert</h2><p>Die Datei <b>${esc(a.download)}</b> liegt in deinem Download-Ordner.</p>
-    <ol><li>Datei per E-Mail an alle Schulen schicken (als Anhang).</li><li>Die Schulen öffnen sie im Browser, füllen sie aus und schicken die gespeicherte <b>.json-Datei</b> an dich zurück.</li><li>Die .json-Dateien unter „Mannschaften → Meldungen importieren“ einlesen.</li></ol>
+    <p class="small muted">Darin: der Meldebogen (.html) und eine Anleitung (.txt) für die Schulen.</p>
+    <ol><li>Die ZIP-Datei per E-Mail an alle Schulen schicken (als Anhang).</li><li>Die Schulen entpacken sie, öffnen den Meldebogen im Browser, füllen sie aus und schicken die gespeicherte <b>.json-Datei</b> an dich zurück.</li><li>Die .json-Dateien unter „Mannschaften → Meldungen importieren“ einlesen.</li></ol>
     <div class="row"><span class="sp"></span><button class="btn pri" data-x>OK</button></div>`); };
 }
+/* Anleitung für die Schulen (Textdatei in der ZIP, Windows-Zeilenenden, UTF-8 mit BOM für Umlaute) */
+function meldeAnleitung(cfg,htmlName){ const v=cfg.veranstaltung, L=[];
+  L.push("MELDEBOGEN BADMINTON – ANLEITUNG FÜR DIE SCHULEN","");
+  L.push("Veranstaltung: "+v.name); if(v.datum) L.push("Datum:         "+deDate(v.datum)); if(v.ort) L.push("Ort:           "+v.ort);
+  L.push("Wettkampfklassen: "+cfg.klassen.map(k=>k.wk+(k.text?" ("+k.text+")":"")).join(", "));
+  if(cfg.meldeschluss) L.push("Meldeschluss:  "+deDate(cfg.meldeschluss)); if(cfg.email) L.push("Meldung an:    "+cfg.email); if(cfg.hinweis) L.push("Hinweis:       "+cfg.hinweis);
+  L.push("","In dieser ZIP-Datei:","  - "+htmlName+"   (der Meldebogen)","  - Anleitung_Meldebogen.txt   (diese Anleitung)","",
+  "1. ENTPACKEN","   Windows: Rechtsklick auf die ZIP-Datei > „Alle extrahieren …“ > „Extrahieren“.","   Mac: Doppelklick auf die ZIP-Datei.",
+  "   Wichtig: Den Meldebogen erst nach dem Entpacken öffnen, nicht direkt aus der ZIP heraus.","",
+  "2. ÖFFNEN","   Doppelklick auf „"+htmlName+"“. Er öffnet sich im Browser (Edge, Chrome, Firefox oder Safari).","   Es wird kein Internet und keine Anmeldung gebraucht.",
+  "   Falls Windows warnt („Datei stammt von einem anderen Computer“): Rechtsklick auf die Datei > Eigenschaften > „Zulassen“ anhaken > OK.","",
+  "3. AUSFÜLLEN","   - Schule, Ansprechpartner und E-Mail eintragen.","   - Wettkampfklasse anklicken, Mannschaft anlegen.","   - Betreuer, 4 Jungen und 4 Mädchen nach Spielstärke eintragen (1. = stärkste/r), dazu bis zu 2 Ersatzspieler.","   - Für jede Mannschaft eine Standard-Aufstellung wählen („Vorschlag nach Spielstärke“ hilft).","",
+  "4. SPEICHERN UND ZURÜCKSCHICKEN","   - „💾 Meldung als Datei speichern“ klicken. Es entsteht eine .json-Datei im Download-Ordner.","   - Diese .json-Datei per E-Mail"+(cfg.email?" an "+cfg.email:" an die Wettkampfleitung")+" schicken"+(cfg.meldeschluss?" – bis "+deDate(cfg.meldeschluss):"")+".","",
+  "5. OFFIZIELLE SCHÜLERLISTE","   „📄 Offizielle Schülerliste (PDF)“ erzeugt das Formular der Landesstelle fertig ausgefüllt.","   Ausdrucken, von der Schulleitung unterschreiben lassen und zum Wettkampf mitbringen.","",
+  "DATENSCHUTZ","   Alle Eingaben bleiben auf diesem Computer im Browser, es wird nichts ins Internet übertragen.","   Die Eingaben werden 3 Tage nach der letzten Änderung automatisch gelöscht, sofort mit „🗑 Alle Eingaben löschen“.",
+  "   Übermittelt wird nur die .json-Datei, die Sie selbst per E-Mail schicken.","");
+  if(cfg.datenschutzUrl) L.push("Datenschutzhinweise: "+cfg.datenschutzUrl,"");
+  L.push("Bei Fragen: "+(cfg.email||"bitte an die Wettkampfleitung wenden"));
+  return "\ufeff"+L.join("\r\n")+"\r\n"; }
 /* Auswahllisten des offiziellen Formulars „Schülerliste“ der Landesstelle für den Schulsport */
 const LAS_V=["bitte wählen","Vorrunde","Stadt-bzw. Landkreisfinale","Regionalausscheidung","Bezirksfinale","Qualifikationswettkampf NORD","Qualifikationswettkampf SÜD","Qualifikationswettkampf","Landesfinale","Landesschulsportfest","Rhein-Main-Donau Schulcup","Internationaler Bodenseeschulcup"];
 const LAS_WK=["bitte wählen","II","III","IV","II MIX","III MIX","IV MIX","III/1","III/2","III/S","IV/1","IV/2"];
@@ -1632,16 +1655,17 @@ function vExcelCard(){
 /* --- kleine .xlsx-Erzeugung ohne Bibliothek (ZIP ohne Kompression) --- */
 const CRC=(()=>{ const t=new Uint32Array(256); for(let n=0;n<256;n++){ let c=n; for(let k=0;k<8;k++) c=c&1?0xEDB88320^(c>>>1):c>>>1; t[n]=c>>>0; } return t; })();
 function crc32(u8){ let c=0xFFFFFFFF; for(let i=0;i<u8.length;i++) c=CRC[(c^u8[i])&255]^(c>>>8); return (c^0xFFFFFFFF)>>>0; }
-function zipStore(files){ const enc=new TextEncoder(); const parts=[], central=[]; let off=0;
+function zipStore(files,type){ const enc=new TextEncoder(); const parts=[], central=[]; let off=0;
   const u16=n=>[n&255,(n>>8)&255], u32=n=>[n&255,(n>>8)&255,(n>>16)&255,(n>>>24)&255];
+  const now=new Date(), dT=(now.getHours()<<11)|(now.getMinutes()<<5)|(now.getSeconds()>>1), dD=((now.getFullYear()-1980)<<9)|((now.getMonth()+1)<<5)|now.getDate();
   files.forEach(([name,txt])=>{ const nm=enc.encode(name), data=enc.encode(txt), crc=crc32(data);
-    const lh=new Uint8Array([0x50,0x4b,3,4, ...u16(20),...u16(0x0800),...u16(0),...u16(0),...u16(0x21), ...u32(crc),...u32(data.length),...u32(data.length),...u16(nm.length),...u16(0)]);
+    const lh=new Uint8Array([0x50,0x4b,3,4, ...u16(20),...u16(0x0800),...u16(0),...u16(dT),...u16(dD), ...u32(crc),...u32(data.length),...u32(data.length),...u16(nm.length),...u16(0)]);
     parts.push(lh,nm,data);
-    central.push(new Uint8Array([0x50,0x4b,1,2, ...u16(20),...u16(20),...u16(0x0800),...u16(0),...u16(0),...u16(0x21), ...u32(crc),...u32(data.length),...u32(data.length),...u16(nm.length),...u16(0),...u16(0),...u16(0),...u16(0),...u32(0),...u32(off)]),nm);
+    central.push(new Uint8Array([0x50,0x4b,1,2, ...u16(20),...u16(20),...u16(0x0800),...u16(0),...u16(dT),...u16(dD), ...u32(crc),...u32(data.length),...u32(data.length),...u16(nm.length),...u16(0),...u16(0),...u16(0),...u16(0),...u32(0),...u32(off)]),nm);
     off+=lh.length+nm.length+data.length; });
   const cs=central.reduce((s,a)=>s+a.length,0);
   const end=new Uint8Array([0x50,0x4b,5,6,0,0,0,0,...u16(files.length),...u16(files.length),...u32(cs),...u32(off),0,0]);
-  return new Blob([...parts,...central,end],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}); }
+  return new Blob([...parts,...central,end],{type:type||"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}); }
 const xEsc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g,"");
 function sheetXML(cells,cols){ // cells: {"C14":{v:"…",b:true}}
   const rows={}; Object.entries(cells).forEach(([ref,c])=>{ const r=+ref.match(/\d+/)[0]; (rows[r]=rows[r]||[]).push([ref,c]); });
