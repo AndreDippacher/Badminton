@@ -185,6 +185,9 @@ footer.cr{text-align:center;color:var(--muted);font-size:12px;padding:10px}
 video#scv{width:100%;max-height:50vh;border-radius:12px;background:#000;transform:scaleX(-1)}
 .aufh{height:128mm;overflow:hidden;break-inside:avoid;page-break-inside:avoid;margin-bottom:8mm}
 .pg table.auft td,.pg table.auft th{font-size:13pt;padding:7px 8px}
+.protb{break-inside:avoid;page-break-inside:avoid;margin-bottom:7mm}
+.pg table.prot td,.pg table.prot th{font-size:10pt;padding:4px 6px;vertical-align:top}
+.prot .ab{display:block;font-size:8.5pt;color:#a33}.prot .mu{color:#777}
 .feldpg{height:235mm;display:flex;flex-direction:column;overflow:hidden}
 .feld{flex:1 1 0;min-height:0;overflow:hidden;display:flex;align-items:center;justify-content:center;font-family:Arial,Helvetica,sans-serif;line-height:1}
 .feld+.feld{border-top:0.3pt solid #9cc3d5}
@@ -375,6 +378,19 @@ function stampTimes(c){ const now=Date.now(); c.matches.forEach(m=>m.games.forEa
   if(g.st==="live"&&!done&&!g.t0) g.t0=now;
   if(!done&&g.st!=="live"){ delete g.t0; delete g.t1; }
   if(done&&!g.t1) g.t1=now; if(!done) delete g.t1; })); }
+/* ===== Aufstellungsprotokoll: abgegebene Aufstellung beim Beginn der Begegnung festhalten,
+   gespielte Besetzung (mit Namen) je Spiel beim Ergebnis – spätere Ersatz-Änderungen verfälschen das Protokoll nicht ===== */
+function setLsrc(m,side,txt,force){ m.lsrc=m.lsrc||{}; if(force||!m.lsrc[side]) m.lsrc[side]={s:txt,ts:Date.now()}; }
+function snapLineups(c){ const now=Date.now(); c.matches.forEach(m=>{ if(m.a==null||m.b==null) return;
+  const started=m.games.some(g=>g.st==="live"||g.wo||gameRes(g).any);
+  if(!started){ delete m.abg; } else { m.abg=m.abg||{};
+    [["a","pa",m.a],["b","pb",m.b]].forEach(([sd,key,ti])=>{ if(m.abg[sd]||sideEmpty(m,key)) return; const t=c.teams[ti]||{p:{}};
+      const L=m.games.map(g=>g[key].slice()); const n={}; L.flat().filter(Boolean).forEach(p=>n[p]=t.p[p]||"");
+      m.abg[sd]={l:L,n,ts:now,src:(m.lsrc&&m.lsrc[sd])||null}; }); }
+  m.games.forEach((g,gi)=>{ if(!gameRes(g).done){ delete g.nm; return; }
+    const k=g.pa.join("")+"|"+g.pb.join(""); if(g.nm&&g.nm.k===k) return;
+    g.nm={k,a:gamePlayers(m,g,"a",c),b:gamePlayers(m,g,"b",c)}; }); }); }
+function setLsrcHand(m,side){ const o=m.lsrc&&m.lsrc[side]; setLsrc(m,side, o&&!/Turnierleitung/.test(o.s) ? o.s+", von der Turnierleitung geändert" : "von der Turnierleitung eingetragen", true); }
 /* ===== Ausfall: kampflose Spiele (21:0, 21:0) und Rückzug einer Mannschaft ===== */
 function setWO(g,loser,auto){ g.s = loser==="a" ? [["0","21"],["0","21"],["",""]] : [["21","0"],["21","0"],["",""]]; g.wo=loser; if(auto) g.woAuto=auto; else delete g.woAuto; g.st="done"; }
 function clearWO(g){ g.s=[["",""],["",""],["",""]]; delete g.wo; delete g.woAuto; g.st=""; }
@@ -382,8 +398,8 @@ const woValid = g => !!g.wo && g.s.map(x=>x.join(":")).join(",")===(g.wo==="a"?"
 function applyWithdrawals(c){ c.matches.forEach(m=>{ if(m.a==null||m.b==null) return; const A=c.teams[m.a], B=c.teams[m.b];
     const oa=!!(A&&A.out), ob=!!(B&&B.out); if(oa===ob) return;
     m.games.forEach(g=>{ if(!gameRes(g).done) setWO(g, oa?"a":"b", (oa?A:B).id); }); }); }
-function save(){ DB.list.forEach(c=>{ resolveKO(c); applyStoredLineups(c); applyWithdrawals(c); stampTimes(c); }); clearTimeout(saveT); saveT=setTimeout(saveNow,250); }
-function saveNow(){ DB.list.forEach(c=>{ resolveKO(c); applyStoredLineups(c); applyWithdrawals(c); stampTimes(c); }); try{ localStorage.setItem(STORE, JSON.stringify(DB)); }catch(e){ toast("Automatisches Speichern im Browser nicht möglich – bitte „Speichern“ nutzen."); } }
+function save(){ DB.list.forEach(c=>{ resolveKO(c); applyStoredLineups(c); applyWithdrawals(c); stampTimes(c); snapLineups(c); }); clearTimeout(saveT); saveT=setTimeout(saveNow,250); }
+function saveNow(){ DB.list.forEach(c=>{ resolveKO(c); applyStoredLineups(c); applyWithdrawals(c); stampTimes(c); snapLineups(c); }); try{ localStorage.setItem(STORE, JSON.stringify(DB)); }catch(e){ toast("Automatisches Speichern im Browser nicht möglich – bitte „Speichern“ nutzen."); } }
 
 const tName = (i,c=C) => i==null ? "offen" : ((c.teams[i] && c.teams[i].name.trim()) || ("Schule "+LET[i]));
 const pName = (ti,pid,c=C) => pid ? ((c.teams[ti].p[pid]||"").trim() || ("("+PLAB[pid]+" "+LET[ti]+")")) : "";
@@ -617,7 +633,7 @@ function courtOpts(val){ let h=`<option value="">Feld –</option>`; for(let k=1
 function vMatch(mi){
   const m=C.matches[mi], r=matchRes(m), w=usageWarnings(m);
   let h=`<div class="card"><div class="row" style="margin-bottom:8px"><button class="btn sm" id="bBack">← Alle Begegnungen</button><span class="sp"></span>
-    <button class="btn sm" data-prt="bogen">🖨 Spielbogen</button><button class="btn sm" data-prt="auf">🖨 Aufstellung</button><button class="btn sm" data-prt="slips">🖨 Laufzettel</button></div>
+    <button class="btn sm" data-prt="bogen">🖨 Spielbogen</button><button class="btn sm" data-prt="auf">🖨 Aufstellung</button><button class="btn sm" data-prt="prot" title="abgegebene und gespielte Aufstellung">🖨 Protokoll</button><button class="btn sm" data-prt="slips">🖨 Laufzettel</button></div>
   <div class="mhead"><div class="tn a">${LET[m.a]}: ${esc(tName(m.a))}</div><div class="big" id="mScore">${r.ga}:${r.gb}</div><div class="tn b">${LET[m.b]}: ${esc(tName(m.b))}</div></div>
   <div class="row small" style="margin-top:6px"><button class="btn sm" data-fill="a">Aufstellung ${LET[m.a]} vorschlagen</button><button class="btn sm" data-fill="b">Aufstellung ${LET[m.b]} vorschlagen</button>
   <span class="muted">(nach Platzziffer bzw. aus der letzten Begegnung übernommen)</span></div>
@@ -927,7 +943,8 @@ document.addEventListener("click", e=>{
   if(t.dataset.prt){ const mi=view.match; if(t.dataset.prt==="end") return doPrint(prEnd(),`Endergebnis Badminton ${C.meta.wk} ${C.meta.ebene}`);
     if(t.dataset.prt==="bogen"){ C.matches[mi].printed=Date.now(); save(); if(isS(C)) return doPrint(prBogen(mi),`Spielbogen ${C.meta.wk} ${pairTitle(mi)}`); return bogenPDF([{c:C,mi}],`Spielbogen ${C.meta.wk} ${pairTitle(mi)}`); }
     if(t.dataset.prt==="slips") return doPrint(prSlips(mi,false),`Laufzettel ${C.meta.wk} ${pairTitle(mi)}`);
-    if(t.dataset.prt==="auf") return doPrint(prAufstellungen([{c:C,mi}]),`Aufstellung ${C.meta.wk} ${pairTitle(mi)}`); }
+    if(t.dataset.prt==="auf") return doPrint(prAufstellungen([{c:C,mi}]),`Aufstellung ${C.meta.wk} ${pairTitle(mi)}`);
+    if(t.dataset.prt==="prot") return doPrint(prProtokoll([{c:C,mi}]),`Aufstellungsprotokoll ${C.meta.wk} ${pairTitle(mi)}`); }
 });
 
 document.addEventListener("input", e=>{
@@ -968,7 +985,7 @@ document.addEventListener("change", e=>{
     saveNow(); render(); toast(t.checked?"Läuft jetzt gemeinsam auf den Feldern":"Läuft jetzt getrennt"); return; }
   if(t.id==="gleichFertig"){ hallComps().forEach(c=>c.meta.gleichFertig=t.checked); save(); return; }
   if(t.id==="zbase"){ DB.zbase=t.value.trim(); saveNow(); return; }
-  if(t.dataset.ps){ const m=C.matches[view.match], g=m.games[+t.dataset.gi]; (t.dataset.ps==="a"?g.pa:g.pb)[+t.dataset.slot]=t.value; save();
+  if(t.dataset.ps){ const m=C.matches[view.match], g=m.games[+t.dataset.gi]; (t.dataset.ps==="a"?g.pa:g.pb)[+t.dataset.slot]=t.value; if(!m.abg||!m.abg[t.dataset.ps]) setLsrcHand(m,t.dataset.ps); save();
     const y=scrollY; render(); scrollTo(0,y); return; }
   if(t.dataset.court!=null){ const g=C.matches[view.match].games[+t.dataset.court]; g.court=t.value; if(!t.value && g.st==="live") g.st=""; save(); const y=scrollY; render(); scrollTo(0,y); return; }
   if(t.dataset.startsel){ if(!t.value) return; const r=parseRef(t.dataset.startsel); if(r.c) startGame(r.c,r.mi,r.gi,+t.value); return; }
@@ -982,6 +999,7 @@ function fillLineup(mi, side){
   for(let k=mi-1;k>=0;k--){ const o=C.matches[k]; if(o.a!==ti && o.b!==ti) continue; const ok= o.a===ti?"pa":"pb";
     if(o.games.some(g=>g[ok][0])){ src=o.games.map(g=>g[ok].slice()); break; } }
   m.games.forEach((g,gi)=>{ g[key] = src ? src[gi].slice() : GAMES[gi].def[0].concat([""]).slice(0,2).map(x=>x||""); });
+  if(!m.abg||!m.abg[side]) setLsrc(m,side,"von der Turnierleitung eingetragen (Vorschlag)",true);
   save(); render(); toast(src?"Aufstellung aus der letzten Begegnung übernommen":"Aufstellung nach Platzziffer vorgeschlagen – bitte prüfen");
 }
 
@@ -1389,6 +1407,8 @@ function vPrint(){
     <button class="btn" data-pp="slips">🖨 Alle Laufzettel (mit QR)</button>
     <button class="btn" data-pp="bz">🖨 Betreuer-Zettel (QR je Schule)</button>
     <button class="btn" data-pp="auf">🖨 Aufstellungen aller Begegnungen (Aushang)</button>
+    <div class="row" style="gap:6px;flex-wrap:nowrap"><button class="btn" data-pp="prot" style="flex:1" title="Abgegebene und tatsächlich gespielte Aufstellungen aller Begegnungen – im Druckdialog „Als PDF sichern“">🖨 Aufstellungsprotokoll (abgegeben / gespielt)</button>
+      <select id="protSel" title="nur die Begegnungen einer Schule">${(()=>{ const o=[`<option value="">alle Schulen</option>`]; comps.forEach(c=>c.teams.forEach((t,ti)=>{ if(t.name.trim()) o.push(`<option value="${c.id||compKey(c)}|${ti}" ${view.protSel===(c.id||compKey(c))+"|"+ti?"selected":""}>${esc(comps.length>1?c.meta.wk+" · ":"")}${esc(t.name)}</option>`); })); return o.join(""); })()}</select></div>
     <button class="btn" data-pp="felder" title="Je Feld eine A4-Seite, obere Nummer auf dem Kopf: in der Mitte falten und übers Netz hängen">🖨 Feldschilder 1–${hallCourts()} (zum Falten übers Netz)</button>
     <button class="btn" data-pp="meld">🖨 Leere Mannschaftsmeldebögen</button>
   </div></div>
@@ -1492,6 +1512,9 @@ document.addEventListener("click",e=>{
     if(k==="slips") h=printRows(rows.filter(x=>!x.r.complete),"slips");
     if(k==="meld") h=prMeld();
     if(k==="auf") h=prAufstellungen(rows.filter(x=>x.m.games.some(g=>g.pa[0]||g.pb[0])));
+    if(k==="prot"){ const f=view.protSel||""; const [ck,fti]=f.split("|");
+      h=prProtokoll(rows.filter(x=>x.m.a!=null&&x.m.b!=null && x.m.games.some(g=>g.pa[0]||g.pb[0]) && (!f || ((x.c.id||compKey(x.c))===ck && (x.m.a===+fti||x.m.b===+fti)))));
+      if(!h){ toast("Noch keine Aufstellungen eingetragen"); return; } }
     if(k==="felder") h=prFelder(hallCourts());
     if(k==="bz") comps.forEach(c=>{ h+=prBetreuer(c); c.meta.bzGedruckt=Date.now(); }); }
   if(b.dataset.pp==="auf" && !h){ toast("Noch keine Aufstellungen eingetragen"); return; }
@@ -1499,10 +1522,11 @@ document.addEventListener("click",e=>{
     const single=b.dataset.p1 ? rows[+b.dataset.p1.split("|")[0]] : null;
     if(single) title=`${b.dataset.p1.endsWith("slips")?"Laufzettel":b.dataset.p1.endsWith("auf")?"Aufstellung":"Spielbogen"} ${single.c.meta.wk} ${pairTitle(single.mi,single.c)}`;
     else if(b.dataset.pp==="felder") title="Feldschilder Badminton"; else if(b.dataset.pp==="auf") title="Aufstellungen "+title;
+    else if(b.dataset.pp==="prot"){ const f=view.protSel; let sn=""; if(f){ const [ck,ti]=f.split("|"); const c=comps.find(c=>(c.id||compKey(c))===ck); if(c) sn=" "+tName(+ti,c); } title="Aufstellungsprotokoll"+sn+" "+title; }
     else if(b.dataset.pp==="end") title="Endergebnis "+title; else if(b.dataset.pp==="slips") title="Laufzettel "+title; else if(b.dataset.pp==="bz") title="Betreuer-Zettel "+title; else if(b.dataset.pp==="meld") title="Meldebogen leer "+title; else title="Spielboegen "+title;
     doPrint(h,title); setTimeout(()=>render(),800); }
 });
-document.addEventListener("change",e=>{ if(e.target.id==="pAll"){ view.printAll=e.target.checked; render(); } if(e.target.id==="pFalt"){ view.falt=e.target.checked; } });
+document.addEventListener("change",e=>{ if(e.target.id==="pAll"){ view.printAll=e.target.checked; render(); } if(e.target.id==="protSel"){ view.protSel=e.target.value; } if(e.target.id==="pFalt"){ view.falt=e.target.checked; } });
 
 /* ================== Meldebogen erstellen (Datei per E-Mail an die Schulen) ================== */
 function meldebogenDialog(){
@@ -1599,7 +1623,7 @@ function importMeldung(md,report){
     PP.forEach(p=>{ const z=(mt.spieler||{})[p]; t.p[p]= z ? nameOf(z) : ""; });
     t.ersatz=[0,1].map(i=>mt.ersatz&&mt.ersatz[i]?nameOf(mt.ersatz[i]):"");
     t.kontakt={ansprechpartner:sch.ansprechpartner||"",email:sch.email||"",telefon:sch.telefon||"",handy:mt.handy||""};
-    if(mt.aufstellung && /[JM][1-5]/.test(mt.aufstellung)){ t.std=l2str(str2l(mt.aufstellung,c),c); c.matches.forEach(m=>{ ["pa","pb"].forEach(k=>{ if((k==="pa"?m.a:m.b)===ti && !sideHasRes(m)) m.games.forEach(g=>g[k]=["",""]); }); }); }
+    if(mt.aufstellung && /[JM][1-5]/.test(mt.aufstellung)){ t.std=l2str(str2l(mt.aufstellung,c),c); t.stdSrc="Meldebogen"; c.matches.forEach(m=>{ ["pa","pb"].forEach(k=>{ if((k==="pa"?m.a:m.b)===ti && !sideHasRes(m)) m.games.forEach(g=>g[k]=["",""]); }); }); }
     report.push({ok:1,t:`${label} → ${c.meta.wk}, Platz ${LET[ti]}${neu?"":" (aktualisiert)"}: ${PP.filter(p=>t.p[p]).length} Spieler, ${t.ersatz.filter(Boolean).length} Ersatz${t.std?", Standard-Aufstellung":""}`});
   });
 }
@@ -1622,7 +1646,8 @@ function applyStoredLineups(c){
     [["pa",m.a,m.b],["pb",m.b,m.a]].forEach(([key,ti,oi])=>{ const t=c.teams[ti], o=c.teams[oi]; if(!t) return;
       if(!sideEmpty(m,key)) return;
       const s=(t.lineups&&o&&t.lineups[o.id]) || t.std; if(!s) return;
-      const L=str2l(s,c); m.games.forEach((g,gi)=>g[key]=(L[gi]||["",""]).slice()); }); });
+      const L=str2l(s,c); m.games.forEach((g,gi)=>g[key]=(L[gi]||["",""]).slice());
+      setLsrc(m,key==="pa"?"a":"b", (t.lineups&&o&&t.lineups[o.id]) ? "Betreuer-QR (Aufstellung gegen diese Schule)" : "Standard-Aufstellung"+(t.stdSrc?" ("+t.stdSrc+")":""), true); }); });
 }
 function teamIdx(c,tid){ return c.teams.findIndex(t=>t.id===tid); }
 function bBase(){ const z=zBase(); return z ? z.replace(/zaehler\.html.*$/,"betreuer.html") : ""; }
@@ -1670,8 +1695,8 @@ function showLineup(txt,out,resume,discard){
     <div class="row" style="margin-top:8px"><button class="btn" id="laNo">Verwerfen</button><span class="sp"></span><button class="btn pri" id="laOk">Übernehmen</button></div></div>`;
   out.querySelector("#laOk").onclick=()=>{
     changed.forEach(k=>t.p[k]=d.p[k]); if(d.b) t.betreuer=d.b;
-    if(target==="std") t.std=d.l; else { t.lineups=t.lineups||{}; t.lineups[target]=d.l; }
-    free.forEach(x=>{ const key=x.m.a===ti?"pa":"pb"; x.m.games.forEach((g,gi)=>g[key]=L[gi].slice()); });
+    if(target==="std"){ t.std=d.l; t.stdSrc="Betreuer-QR"; } else { t.lineups=t.lineups||{}; t.lineups[target]=d.l; }
+    free.forEach(x=>{ const key=x.m.a===ti?"pa":"pb"; x.m.games.forEach((g,gi)=>g[key]=L[gi].slice()); setLsrc(x.m,key==="pa"?"a":"b",target==="std"?"Betreuer-QR (Standard-Aufstellung)":"Betreuer-QR (Aufstellung gegen diese Schule)",true); });
     saveNow();
     const w=[]; free.forEach(x=>withC(c,()=>usageWarnings(x.m)).filter(s=>s.startsWith(tName(ti,c))).forEach(s=>w.push(s)));
     out.innerHTML=`<p class="note info">✓ ${esc(what)} für ${esc(tName(ti,c))} übernommen${free.length?` (${free.length} Begegnung${free.length>1?"en":""})`:""}.</p>${[...new Set(w)].map(x=>`<p class="note">⚠ ${esc(x)}</p>`).join("")}`;
@@ -1900,6 +1925,33 @@ function prAufstellung(mi,c=C){
     ${m.games.map((g,gi)=>`<tr><td><b>${GAMES[gi].s}</b></td><td class="l">${esc(gamePlayers(m,g,"a"))||"&nbsp;"}</td><td class="l">${esc(gamePlayers(m,g,"b"))||"&nbsp;"}</td><td>${g.court?esc(g.court):""}</td></tr>`).join("")}</table></div>`);
 }
 function prAufstellungen(list){ let h=""; list.forEach((x,k)=>{ if(k%2===0) h+=`<div class="pg">`; h+=prAufstellung(x.mi,x.c); if(k%2===1||k===list.length-1) h+=`</div>`; }); return h; }
+/* Aufstellungsprotokoll: je Begegnung die abgegebene Aufstellung (Stand bei Spielbeginn) und die tatsächlich gespielte Besetzung */
+const uhr=ts=>ts?new Date(ts).toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit"})+" Uhr":"";
+function protBlock(mi,c=C){ const m=c.matches[mi]; if(m.a==null||m.b==null) return "";
+  return withC(c,()=>{ const r=matchRes(m), ab=m.abg||{};
+    const nmAb=(sd,gi)=>{ const A=ab[sd]; if(!A) return null; const n=GAMES[gi].d?2:1; return A.l[gi].slice(0,n).filter(Boolean).map(p=>A.n[p]||PLAB[p]).join(" / "); };
+    const idsAb=(sd,gi)=>{ const A=ab[sd]; return A?A.l[gi].slice(0,GAMES[gi].d?2:1).join(","):null; };
+    const cell=(g,gi,sd)=>{ const key=sd==="a"?"pa":"pb", n=GAMES[gi].d?2:1, gr=gameRes(g);
+      const cur=g[key].slice(0,n).join(","), a=nmAb(sd,gi);
+      const now = gr.done ? (g.nm?g.nm[sd]:gamePlayers(m,g,sd)) : gamePlayers(m,g,sd);
+      let h = now ? esc(now) : `<span class="mu">–</span>`;
+      if(g.wo===sd) h+=` <span class="mu">(kampflos abgegeben)</span>`;
+      else if(!gr.done && (g.st==="live")) h+=` <span class="mu">(läuft)</span>`;
+      else if(!gr.done && m.abg) h+=` <span class="mu">(nicht gespielt)</span>`;
+      if(a!=null && idsAb(sd,gi)!==cur) h+=`<span class="ab">⚠ abgegeben war: ${esc(a)||"–"}</span>`;
+      return h; };
+    const src=sd=>{ const A=ab[sd], L=m.lsrc&&m.lsrc[sd];
+      if(A) return `abgegeben${A.src?" über "+esc(A.src.s)+(A.src.ts&&uhr(A.src.ts)!==uhr(A.ts)?" ("+uhr(A.src.ts)+")":""):""}, festgehalten bei Spielbeginn ${uhr(A.ts)}`;
+      if(L) return `noch nicht begonnen · Stand: ${esc(L.s)} (${uhr(L.ts)})`;
+      return sideEmpty(m,sd==="a"?"pa":"pb")?"noch keine Aufstellung":"noch nicht begonnen"; };
+    const chg=["a","b"].map(sd=>m.games.filter((g,gi)=>ab[sd]&&idsAb(sd,gi)!==g[sd==="a"?"pa":"pb"].slice(0,GAMES[gi].d?2:1).join(",")).length);
+    return `<div class="protb"><div class="ph"><div><div class="small">Badminton · ${esc(c.meta.wk)} · ${esc(roundLabel(m))}</div><h1 style="font-size:14pt">${esc(tName(m.a))} – ${esc(tName(m.b))}${r.any?` &nbsp;${r.ga}:${r.gb}`:""}</h1></div>
+      <div class="r small">${esc(c.meta.ebene)}<br>${deDate(c.meta.datum)} ${esc(c.meta.ort||"")}</div></div>
+      <table class="prot auft"><tr><th style="width:10%">Spiel</th><th class="l">${LET[m.a]}: ${esc(tName(m.a))}</th><th class="l">${LET[m.b]}: ${esc(tName(m.b))}</th><th style="width:22%">Ergebnis</th></tr>
+      ${m.games.map((g,gi)=>{ const gr=gameRes(g); return `<tr><td><b>${GAMES[gi].s}</b></td><td class="l">${cell(g,gi,"a")}</td><td class="l">${cell(g,gi,"b")}</td><td>${gr.any?g.s.filter(x=>x[0]!==""||x[1]!=="").map(x=>x.join(":")).join(", "):""}</td></tr>`; }).join("")}</table>
+      <div class="small" style="margin-top:3px">${LET[m.a]}: ${src("a")}${chg[0]?` · <b>${chg[0]} Spiel${chg[0]>1?"e":""} anders besetzt als abgegeben</b>`:""}<br>${LET[m.b]}: ${src("b")}${chg[1]?` · <b>${chg[1]} Spiel${chg[1]>1?"e":""} anders besetzt als abgegeben</b>`:""}</div></div>`; }); }
+function prProtokoll(list){ const b=list.map(x=>protBlock(x.mi,x.c)).filter(Boolean); if(!b.length) return "";
+  let h=""; b.forEach((x,k)=>{ if(k%2===0) h+=`<div class="pg">${k===0?`<p class="small" style="margin:0 0 4mm"><b>Aufstellungsprotokoll</b> – abgegebene Aufstellung (Stand bei Beginn der Begegnung) und tatsächlich gespielte Besetzung. Abweichungen sind rot markiert.</p>`:""}`; h+=x; if(k%2===1||k===b.length-1) h+=`</div>`; }); return h; }
 /* Feldschilder: je Feld eine A4-Seite mit zwei großen Nummern (wie die Word-Vorlage) */
 function prFelder(n,falten=true){ let h="";
   for(let k=1;k<=n;k++){ const fs=k<10?300:230;
