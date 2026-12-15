@@ -25,6 +25,10 @@ table.fct td{font-size:13px;padding:5px 6px;min-width:84px;line-height:1.25}
 .pg table.fct td div{font-size:7pt!important}
 #rahmen{scroll-margin-top:150px;transition:box-shadow .3s}
 #rahmen.flash{box-shadow:0 0 0 3px var(--acc)}
+.dropzone{margin-top:8px;border:2px dashed var(--acc);border-radius:12px;padding:14px;text-align:center;background:#fff}
+#dropOv{position:fixed;inset:0;background:rgba(20,90,60,.82);color:#fff;display:none;align-items:center;justify-content:center;z-index:9999;font-size:26px;font-weight:800;text-align:center;pointer-events:none}
+#dropOv small{font-size:15px;font-weight:500}
+#dropOv.on{display:flex}
 .compbar{display:flex;gap:6px;align-items:center;overflow-x:auto;margin-top:8px;padding-bottom:2px}
 .compbar .lbl{font-size:12px;opacity:.85;white-space:nowrap}
 .cchip{display:flex;flex-direction:column;align-items:flex-start;gap:1px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.35);color:#fff;border-radius:10px;padding:5px 11px;cursor:pointer;white-space:nowrap;font:inherit;text-align:left;line-height:1.2}
@@ -556,7 +560,7 @@ function vTeams(){
   return `<div class="card"><h2>Meldungen der Schulen</h2>
   <div class="grid g2">
     <div class="note info" style="margin:0"><b>Schritt 1 – du als Wettkampfleitung:</b> Meldebogen erstellen und die Datei per E-Mail an alle Schulen schicken.${C.meta.meldebogen?` <br><span class="small">Zuletzt erstellt: ${esc(new Date(C.meta.meldebogen).toLocaleString("de-DE",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"}))} Uhr</span>`:""}<div style="margin-top:8px"><button class="btn pri" id="bMeldGen">📨 Meldebogen für die Schulen erstellen</button></div></div>
-    <div class="note info" style="margin:0"><b>Schritt 2 – Rücklauf:</b> Die Schulen schicken ihre ausgefüllte Meldung als <b>.json-Datei</b> zurück. Alle Dateien hier einlesen (mehrere auf einmal möglich).<div style="margin-top:8px"><button class="btn pri" id="bMeld">📥 Meldungen importieren</button></div></div>
+    <div class="note info" style="margin:0"><b>Schritt 2 – Rücklauf:</b> Die Schulen schicken ihre ausgefüllte Meldung als <b>.json-Datei</b> zurück. Alle Dateien hier einlesen (mehrere auf einmal möglich).<div class="dropzone" id="meldDrop">📥 <b>Meldungen hierher ziehen</b> (aus dem Mail-Programm oder Download-Ordner)<br><span class="small">oder <button class="btn pri sm" id="bMeld">Dateien auswählen</button></span></div></div>
   </div>
   ${(()=>{ const ok=C.teams.map((t,i)=>({t,i})).filter(x=>x.t.name.trim()&&PIDS.some(p=>x.t.p[p]));
     return ok.length?`<div class="note info" style="margin:12px 0 0"><b>Schritt 3 – Betreuer:</b> Jede Schule bekommt einen Betreuer-Zettel mit QR-Code. Damit geben die Betreuer am Handy Ersatzspieler und Aufstellung ab – das geht <b>schon vor der Auslosung</b> (Standard-Aufstellung), auf Wunsch auch gegen einzelne Gegner. Du scannst den Aufstellungs-QR nur noch ein.
@@ -1064,8 +1068,20 @@ function applyTextList(ti, txt){
   save();
 }
 /* Meldungen importieren (Schnittstelle für Schritt 2) */
-$("#meldIn").addEventListener("change", async e=>{
-  const files=[...e.target.files]; e.target.value=""; let n=0;
+$("#meldIn").addEventListener("change", e=>{ const files=[...e.target.files]; e.target.value=""; importFiles(files); });
+/* Dateien hineinziehen: Meldungen (.json/.txt/.csv) überall im Fenster ablegen; Wettkampf-Sicherungen werden geöffnet */
+(function(){ let dz=0; const ov=document.createElement("div"); ov.id="dropOv"; ov.innerHTML="<div>📥 Dateien hier ablegen<br><small>Meldungen der Schulen (.json) – mehrere auf einmal</small></div>"; document.body.appendChild(ov);
+  const isF=e=>e.dataTransfer&&[...e.dataTransfer.types].includes("Files");
+  window.addEventListener("dragenter",e=>{ if(!isF(e)) return; e.preventDefault(); dz++; ov.classList.add("on"); });
+  window.addEventListener("dragover",e=>{ if(!isF(e)) return; e.preventDefault(); e.dataTransfer.dropEffect="copy"; });
+  window.addEventListener("dragleave",e=>{ if(!isF(e)) return; dz=Math.max(0,dz-1); if(!dz) ov.classList.remove("on"); });
+  window.addEventListener("drop",async e=>{ if(!isF(e)) return; e.preventDefault(); dz=0; ov.classList.remove("on");
+    const files=[...e.dataTransfer.files]; if(!files.length) return;
+    // Wettkampf-Sicherung (💾 Speichern) -> wie „Öffnen“
+    const rest=[]; for(const f of files){ let d=null; try{ d=JSON.parse(await f.text()); }catch(_){}
+      if(d&&d.format==="badminton-wettkampf"){ const dt=new DataTransfer(); dt.items.add(f); const fi=$("#fileIn"); fi.files=dt.files; fi.dispatchEvent(new Event("change")); } else rest.push(f); }
+    if(rest.length) importFiles(rest); }); })();
+async function importFiles(files){ let n=0;
   const report=[];
   for(const f of files){ const txt=await f.text(); let data=null; try{ data=JSON.parse(txt); }catch(_){}
     if(data && data.format==="badminton-meldung"){ importMeldung(data,report); n+=(data.mannschaften||[]).length; continue; }
@@ -1075,7 +1091,7 @@ $("#meldIn").addEventListener("change", async e=>{
   save(); render();
   if(report.length) modal(`<h2>Meldungen importiert</h2>${report.map(r=>`<p class="${r.ok?"note info":"note"}">${r.ok?"✓":"⚠"} ${esc(r.t)}</p>`).join("")}<div class="row"><span class="sp"></span><button class="btn pri" data-x>OK</button></div>`);
   else toast(n?`${n} Meldung(en) übernommen`:"Keine passende Meldung gefunden");
-});
+}
 function freeTeamSlot(name){ const nm=(name||"").trim().toLowerCase();
   let i = nm ? C.teams.findIndex(t=>t.name.trim().toLowerCase()===nm) : -1; if(i>=0) return i;
   i=C.teams.findIndex(t=>!t.name.trim() && !PIDS.some(p=>t.p[p])); if(i>=0) return i;
@@ -1569,7 +1585,10 @@ function importMeldung(md,report){
   const sch=md.schule||{}; const schule=[sch.name,sch.ort].filter(Boolean).join(" ").trim()||"Schule";
   const nameOf=z=>[z.nachname,z.vorname].filter(Boolean).join(" ").trim();
   (md.mannschaften||[]).forEach(mt=>{
-    const cands=DB.list.filter(c=>normS(c.meta.wk)===normS(mt.wk));
+    // genaue Übereinstimmung, sonst gleiche Klasse (z. B. ältere Meldebögen: „WK IV gemischt“ = „WK IV“)
+    let cands=DB.list.filter(c=>normS(c.meta.wk)===normS(mt.wk));
+    if(!cands.length){ const K=klasseOf(mt.wk); if(K) cands=DB.list.filter(c=>klasseOf(c)===K); }
+    if(!cands.length && DB.list.length===1 && !klasseOf(DB.list[0])) cands=[DB.list[0]];   // einziger Wettkampf ohne Klasse
     const c=cands.find(x=>hallComps().includes(x)) || cands.find(x=>x===C) || cands[0];
     if(!c){ report.push({ok:0,t:`${schule}: Wettkampfklasse „${mt.wk}“ gibt es hier nicht – bitte den Wettkampf anlegen und die Datei noch einmal importieren.`}); return; }
     const label=schule+((md.mannschaften||[]).filter(x=>x.wk===mt.wk).length>1?` ${mt.nr}`:"");
