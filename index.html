@@ -158,8 +158,15 @@ table.t tr.first td{background:#f2faf5;font-weight:700}
 .queue .qi .tx{flex:1;min-width:200px}
 .queue .qi.blocked .tx{opacity:.55}
 .pill.gp{font-size:13px;white-space:nowrap}
-.queue .qi .gp{min-width:220px}
-.queue .qs{font-size:12px;font-weight:600;white-space:nowrap;display:inline-block;min-width:150px}
+.queue .qi .gp{min-width:0}
+.queue .qi{display:grid!important;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"h a" "t a";gap:6px 14px;align-items:center}
+.queue .qh{grid-area:h;display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.queue .tx{grid-area:t;min-width:0}
+.queue .qa{grid-area:a;display:flex;gap:6px;align-items:center;justify-self:end}
+.queue .qr2{display:grid;grid-template-columns:170px minmax(0,1fr);align-items:baseline;column-gap:10px}
+.queue .qs{font-size:12px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.queue .qn{overflow-wrap:anywhere}
+@media(max-width:700px){ .queue .qi{grid-template-columns:1fr;grid-template-areas:"h" "t" "a"} .queue .qa{justify-self:start} .queue .qr2{grid-template-columns:120px minmax(0,1fr)} }
 .queue .qn{font-size:16px;font-weight:800}
 .queue .qi.vorz{background:#fff6dc;border-left:4px solid #e0a100;border-radius:6px}
 .queue .pill.vorz{background:#ffe8a3;color:#6b4a00}
@@ -262,7 +269,7 @@ video#scv{width:100%;max-height:50vh;border-radius:12px;background:#000;transfor
 <div class="app">
 <header class="top">
   <div class="top-row">
-    <div class="brand">🏸 Badminton-Wettkampf <small id="hdrSub"></small> <span title="Programmstand – nach einem Update muss hier die neue Nummer stehen" style="font-size:10px;opacity:.55;font-weight:400">Stand 56</span></div>
+    <div class="brand">🏸 Badminton-Wettkampf <small id="hdrSub"></small> <span title="Programmstand – nach einem Update muss hier die neue Nummer stehen" style="font-size:10px;opacity:.55;font-weight:400">Stand 57</span></div>
     <a class="tbtn" href="handbuch.html" target="_blank" rel="noopener" style="text-decoration:none">📖 Handbuch</a>
     <button class="tbtn" id="bSave" title="Als Datei speichern">💾 Speichern</button>
     <button class="tbtn" id="bLoad" title="Datei öffnen">📂 Öffnen</button>
@@ -881,10 +888,10 @@ function vCourts(){
     // Spieler, die in einer früheren Begegnung noch ein offenes Spiel haben (laufend oder wartend)
     const pend=x.wait.length ? pKeys(x).map(k=>({k,g:(openBy[k]||[]).find(y=>y.c===x.c&&y.m!==x.m&&y.m.round<x.m.round)})).filter(o=>o.g) : [];
     const vorz=x.wait.length&&!blocked&&!pend.length;
-    h+=`<div class="qi ${vorz?"vorz":blocked||x.hold||pend.length?"blocked":""}">${x.wait.length?`<span class="pill ${vorz?"vorz":""}" title="Die Begegnung beginnt laut Plan erst, wenn ${x.wait.map(ti=>esc(tName(ti,x.c))).join(" und ")} die vorige Begegnung fertig gespielt ${x.wait.length>1?"haben":"hat"}${vorz?". Die Spieler sind aber frei – das Spiel kann vorgezogen werden.":""}">⏸ wartet auf ${x.wait.map(ti=>esc(kurzName(ti,x.c))).join(" + ")}${vorz?" · <b>Spiel wäre schon möglich</b>":""}</span>`:x.hold?`<span class="pill" title="Wartet, damit die Wettkämpfe gleichzeitig fertig werden">⏸ später</span>`:""}${sl?`<span class="pill" style="background:#fff;border:1px solid var(--line);color:var(--ink)" title="voraussichtlicher Beginn laut Zeitplan">ca. ${hhmm(base+sl.t)} · F${sl.k}</span>`:""}${wk(x)}${gPill(x)}
-      <div class="tx"><div><span class="qs" style="color:var(--a)">${LET[x.m.a]} · ${esc(kurzName(x.m.a,x.c))}</span> <b class="qn" style="color:var(--a)">${esc(gamePlayers(x.m,x.g,"a",x.c)||"Aufstellung fehlt")}</b></div><div><span class="qs" style="color:var(--b)">${LET[x.m.b]} · ${esc(kurzName(x.m.b,x.c))}</span> <b class="qn" style="color:var(--b)">${esc(gamePlayers(x.m,x.g,"b",x.c)||"Aufstellung fehlt")}</b></div>${!blocked&&pend.length?`<span class="small" style="display:block;color:#9a5a10">⏳ noch offen in der vorigen Begegnung: ${pend.map(o=>{ const [,ti,pid]=o.k.split(":"); return esc(pName(+ti,pid,x.c))+` (${esc(String(gamesOf(x.c)[o.g.gi].l).split("/").pop().trim())})`; }).join(", ")}</span>`:""}${blocked?`<span class="small" style="display:block;color:#9a5a10">⏳ spielt gerade: ${playersOf(x.m,x.g,x.c).filter(p=>busy.has(x.c.id+":"+p)).map(p=>{ const [ti,pid]=p.split(":"); const b=BA[x.c.id+":"+p]||{}; return esc(pName(+ti,pid,x.c))+(b.court?` (${esc(b.g)}, Feld ${esc(b.court)})`:""); }).join(", ")}</span>`:""}</div>
-      <select data-startsel="${qid(x)}" title="Spiel starten: Feld wählen"><option value="">▶ Starten auf Feld …</option>${Array.from({length:F},(_,i)=>i+1).map(k=>`<option value="${k}" ${free.includes(k)?"":"disabled"}>Feld ${k}${free.includes(k)?"":" (belegt)"}</option>`).join("")}</select>
-      <button class="btn sm" data-qr="${qid(x)}">📱 QR</button></div>`; });
+    h+=`<div class="qi ${vorz?"vorz":blocked||x.hold||pend.length?"blocked":""}"><div class="qh">${wk(x)}${gPill(x)}${x.wait.length?`<span class="pill ${vorz?"vorz":""}" title="Die Begegnung beginnt laut Plan erst, wenn ${x.wait.map(ti=>esc(tName(ti,x.c))).join(" und ")} die vorige Begegnung fertig gespielt ${x.wait.length>1?"haben":"hat"}${vorz?". Die Spieler sind aber frei – das Spiel kann vorgezogen werden.":""}">⏸ wartet auf ${x.wait.map(ti=>esc(kurzName(ti,x.c))).join(" + ")}${vorz?" · <b>Spiel wäre schon möglich</b>":""}</span>`:x.hold?`<span class="pill" title="Wartet, damit die Wettkämpfe gleichzeitig fertig werden">⏸ später</span>`:""}${sl?`<span class="pill" style="background:#fff;border:1px solid var(--line);color:var(--ink)" title="voraussichtlicher Beginn laut Zeitplan">ca. ${hhmm(base+sl.t)} · F${sl.k}</span>`:""}</div>
+      <div class="tx"><div class="qr2"><span class="qs" style="color:var(--a)">${LET[x.m.a]} · ${esc(kurzName(x.m.a,x.c))}</span> <b class="qn" style="color:var(--a)">${esc(gamePlayers(x.m,x.g,"a",x.c)||"Aufstellung fehlt")}</b></div><div class="qr2"><span class="qs" style="color:var(--b)">${LET[x.m.b]} · ${esc(kurzName(x.m.b,x.c))}</span> <b class="qn" style="color:var(--b)">${esc(gamePlayers(x.m,x.g,"b",x.c)||"Aufstellung fehlt")}</b></div>${!blocked&&pend.length?`<span class="small" style="display:block;color:#9a5a10">⏳ noch offen in der vorigen Begegnung: ${pend.map(o=>{ const [,ti,pid]=o.k.split(":"); return esc(pName(+ti,pid,x.c))+` (${esc(String(gamesOf(x.c)[o.g.gi].l).split("/").pop().trim())})`; }).join(", ")}</span>`:""}${blocked?`<span class="small" style="display:block;color:#9a5a10">⏳ spielt gerade: ${playersOf(x.m,x.g,x.c).filter(p=>busy.has(x.c.id+":"+p)).map(p=>{ const [ti,pid]=p.split(":"); const b=BA[x.c.id+":"+p]||{}; return esc(pName(+ti,pid,x.c))+(b.court?` (${esc(b.g)}, Feld ${esc(b.court)})`:""); }).join(", ")}</span>`:""}</div>
+      <div class="qa"><select data-startsel="${qid(x)}" title="Spiel starten: Feld wählen"><option value="">▶ Starten auf Feld …</option>${Array.from({length:F},(_,i)=>i+1).map(k=>`<option value="${k}" ${free.includes(k)?"":"disabled"}>Feld ${k}${free.includes(k)?"":" (belegt)"}</option>`).join("")}</select>
+      <button class="btn sm" data-qr="${qid(x)}">📱 QR</button></div></div>`; });
   if(!cand.length) h+=`<p class="muted">Keine offenen Spiele.</p>`;
   return h+`</div>`;
 }
@@ -1984,7 +1991,7 @@ function prBogen(mi){
    Maße in mm müssen zu lib/zettel.js (Zettel.G) passen. */
 function prSlips(mi, withRes){
   const m=C.matches[mi], Z=window.Zettel&&Zettel.G;
-  let h=`<div class="pg"><div class="ph"><h1 style="font-size:11.5pt">Laufzettel ${esc(roundLabel(m))}: ${LET[m.a]} ${esc(kurzName(m.a))} – ${LET[m.b]} ${esc(kurzName(m.b))}</h1><div class="r small">${esc(C.meta.wk)} · ${esc(C.meta.ebene)} ${deDate(C.meta.datum)} <span style="font-size:7pt;color:#888">(Stand 56)</span></div></div>`;
+  let h=`<div class="pg"><div class="ph"><h1 style="font-size:11.5pt">Laufzettel ${esc(roundLabel(m))}: ${LET[m.a]} ${esc(kurzName(m.a))} – ${LET[m.b]} ${esc(kurzName(m.b))}</h1><div class="r small">${esc(C.meta.wk)} · ${esc(C.meta.ebene)} ${deDate(C.meta.datum)} <span style="font-size:7pt;color:#888">(Stand 57)</span></div></div>`;
   m.games.forEach((g,gi)=>{ const u=slipURL(mi,gi), gr=gameRes(g);
     const dig=(si,side,pos)=>{ if(!withRes) return ""; const v=String(g.s[si][side]||""); if(!v) return ""; const t=v.padStart(2," "); return esc(t[pos].trim()); };
     const R=Z?Z.qr:26, B=Z?Z.box:7.5, GY=Z?Z.gapY:1.75, CO=Z?Z.colon:4.5, TQ=Z?Z.toQR:5, BW=4*B+CO;
