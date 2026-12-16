@@ -269,7 +269,7 @@ video#scv{width:100%;max-height:50vh;border-radius:12px;background:#000;transfor
 <div class="app">
 <header class="top">
   <div class="top-row">
-    <div class="brand">🏸 Badminton-Wettkampf <small id="hdrSub"></small> <span title="Programmstand – nach einem Update muss hier die neue Nummer stehen" style="font-size:10px;opacity:.55;font-weight:400">Stand 57</span></div>
+    <div class="brand">🏸 Badminton-Wettkampf <small id="hdrSub"></small> <span title="Programmstand – nach einem Update muss hier die neue Nummer stehen" style="font-size:10px;opacity:.55;font-weight:400">Stand 58</span></div>
     <a class="tbtn" href="handbuch.html" target="_blank" rel="noopener" style="text-decoration:none">📖 Handbuch</a>
     <button class="tbtn" id="bSave" title="Als Datei speichern">💾 Speichern</button>
     <button class="tbtn" id="bLoad" title="Datei öffnen">📂 Öffnen</button>
@@ -666,7 +666,7 @@ function vMatch(mi){
         <input class="a ${gr.bad.includes(si)?"bad":""}" inputmode="numeric" pattern="[0-9]*" maxlength="2" data-set="${gi}" data-si="${si}" data-ab="0" value="${esc(st[0])}" ${si===2&&!need3(g)?"disabled title=\"Der 3. Satz wird erst bei 1:1 Sätzen freigegeben\"":""}>:<input class="b ${gr.bad.includes(si)?"bad":""}" inputmode="numeric" pattern="[0-9]*" maxlength="2" data-set="${gi}" data-si="${si}" data-ab="1" value="${esc(st[1])}" ${si===2&&!need3(g)?"disabled title=\"Der 3. Satz wird erst bei 1:1 Sätzen freigegeben\"":""}></div></div>`).join("")}</div></div>
       <div class="gres" id="gr${gi}">${gresHTML(gr)}</div>
       <div class="gtools"><select data-court="${gi}">${courtOpts(g.court)}</select>
-        ${g.wo?`<span class="pill done" title="kampflos">kampflos – ${esc(tName(g.wo==="a"?m.a:m.b))} gibt ab</span>`:g.st==="live"?`<span class="pill live">läuft</span>`:gr.done?`<span class="pill done">beendet</span>`:`<span class="pill open">offen</span>`}
+        <span id="gst${gi}">${stPill(m,g)}</span>
         <button class="btn sm pri" data-qr="${mi}:${gi}">📱 QR fürs Feld</button>
         ${g.st!=="live"&&!gr.done?`<button class="btn sm ghost" data-live="${mi}:${gi}">▶ Spiel starten</button>`:""}
         ${gr.any?`<button class="btn sm ghost danger" data-clear="${gi}">Sätze löschen</button>`:""}
@@ -694,12 +694,15 @@ function winHTML(m,r){ if(!r.played) return ""; const w=r.win? tName(r.win==="a"
 /* 3. Satz nur, wenn die ersten beiden Sätze gültig sind und 1:1 stehen */
 function need3(g){ const a0=num(g.s[0][0]),b0=num(g.s[0][1]),a1=num(g.s[1][0]),b1=num(g.s[1][1]);
   if([a0,b0,a1,b1].some(x=>x===null)) return false; if(!setValid(a0,b0)||!setValid(a1,b1)) return false; return (a0>b0)!==(a1>b1); }
+function stPill(m,g){ const gr=gameRes(g);
+  return g.wo?`<span class="pill done" title="kampflos">kampflos – ${esc(tName(g.wo==="a"?m.a:m.b))} gibt ab</span>`:gr.done?`<span class="pill done">beendet</span>`:g.st==="live"?`<span class="pill live">läuft</span>`:`<span class="pill open">offen</span>`; }
 function refreshMatchLive(mi){
   const m=C.matches[mi], r=matchRes(m);
   m.games.forEach((g,gi)=>{ const gr=gameRes(g); const n3=need3(g);
     document.querySelectorAll(`input[data-set="${gi}"][data-si="2"]`).forEach(inp=>{ inp.disabled=!n3; if(!n3) inp.value=""; inp.title=n3?"":"Der 3. Satz wird erst bei 1:1 Sätzen freigegeben"; }); const el=$("#gr"+gi); if(el) el.innerHTML=gresHTML(gr);
     const row=$("#g"+gi); if(row){ row.classList.toggle("won-a",gr.done&&gr.win==="a"); row.classList.toggle("won-b",gr.done&&gr.win==="b");
       row.querySelectorAll("input[data-set]").forEach(inp=>inp.classList.toggle("bad", gr.bad.includes(+inp.dataset.si))); }
+    const sp=$("#gst"+gi); if(sp) sp.innerHTML=stPill(m,g);
     const w=$("#gw"+gi); if(w) w.textContent = gr.bad.length?"Satzergebnis prüfen (21 Punkte, 2 Vorsprung, max. 30)":""; });
   $("#mScore").textContent=`${r.ga}:${r.gb}`; $("#mSum").innerHTML=sumHTML(r);
   const mw=$("#mWin"); mw.innerHTML=winHTML(m,r); mw.style.display=r.played?"":"none";
@@ -997,7 +1000,7 @@ document.addEventListener("input", e=>{
     t.value=t.value.replace(/\D/g,"").slice(0,2);
     const g=C.matches[view.match].games[+t.dataset.set]; g.s[+t.dataset.si][+t.dataset.ab]=t.value;
     if(!need3(g) && (g.s[2][0]!==""||g.s[2][1]!=="")) g.s[2]=["",""];
-    const gr=gameRes(g); if(gr.done && g.st==="live") g.st="done";
+    const gr=gameRes(g); if(gr.done && g.st!=="done") g.st="done"; else if(!gr.done && g.st==="done") g.st=g.court?"live":"";
     save(); refreshMatchLive(view.match);
     if(t.value.length===2){ const all=[...document.querySelectorAll("input[data-set]")].filter(x=>!x.disabled||x===t); const nx=all[all.indexOf(t)+1]; if(nx) nx.focus(); }
   }
@@ -1991,7 +1994,7 @@ function prBogen(mi){
    Maße in mm müssen zu lib/zettel.js (Zettel.G) passen. */
 function prSlips(mi, withRes){
   const m=C.matches[mi], Z=window.Zettel&&Zettel.G;
-  let h=`<div class="pg"><div class="ph"><h1 style="font-size:11.5pt">Laufzettel ${esc(roundLabel(m))}: ${LET[m.a]} ${esc(kurzName(m.a))} – ${LET[m.b]} ${esc(kurzName(m.b))}</h1><div class="r small">${esc(C.meta.wk)} · ${esc(C.meta.ebene)} ${deDate(C.meta.datum)} <span style="font-size:7pt;color:#888">(Stand 57)</span></div></div>`;
+  let h=`<div class="pg"><div class="ph"><h1 style="font-size:11.5pt">Laufzettel ${esc(roundLabel(m))}: ${LET[m.a]} ${esc(kurzName(m.a))} – ${LET[m.b]} ${esc(kurzName(m.b))}</h1><div class="r small">${esc(C.meta.wk)} · ${esc(C.meta.ebene)} ${deDate(C.meta.datum)} <span style="font-size:7pt;color:#888">(Stand 58)</span></div></div>`;
   m.games.forEach((g,gi)=>{ const u=slipURL(mi,gi), gr=gameRes(g);
     const dig=(si,side,pos)=>{ if(!withRes) return ""; const v=String(g.s[si][side]||""); if(!v) return ""; const t=v.padStart(2," "); return esc(t[pos].trim()); };
     const R=Z?Z.qr:26, B=Z?Z.box:7.5, GY=Z?Z.gapY:1.75, CO=Z?Z.colon:4.5, TQ=Z?Z.toQR:5, BW=4*B+CO;
