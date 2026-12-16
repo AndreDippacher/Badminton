@@ -253,7 +253,7 @@ video#scv{width:100%;max-height:50vh;border-radius:12px;background:#000;transfor
 <div class="app">
 <header class="top">
   <div class="top-row">
-    <div class="brand">🏸 Badminton-Wettkampf <small id="hdrSub"></small> <span title="Programmstand – nach einem Update muss hier die neue Nummer stehen" style="font-size:10px;opacity:.55;font-weight:400">Stand 45</span></div>
+    <div class="brand">🏸 Badminton-Wettkampf <small id="hdrSub"></small> <span title="Programmstand – nach einem Update muss hier die neue Nummer stehen" style="font-size:10px;opacity:.55;font-weight:400">Stand 46</span></div>
     <a class="tbtn" href="handbuch.html" target="_blank" rel="noopener" style="text-decoration:none">📖 Handbuch</a>
     <button class="tbtn" id="bSave" title="Als Datei speichern">💾 Speichern</button>
     <button class="tbtn" id="bLoad" title="Datei öffnen">📂 Öffnen</button>
@@ -1475,13 +1475,40 @@ function bogenPDF(list,title){
   const miss=[...new Set(list.map(x=>x.c))].flatMap(c=>[!sbEbene(c.meta.ebene)&&"Ebene",!c.meta.datum&&"Datum",!(c.meta.ort||"").trim()&&"Ort",!(c.meta.leiter||"").trim()&&"Wettkampfleitung"].filter(Boolean));
   if(miss.length) toast(`Hinweis: ${[...new Set(miss)].join(", ")} fehlt in den Rahmendaten – bleibt auf dem Spielbogen leer.`);
   return bogenPDF0(list,title); }
-async function bogenPDF0(list,title){
+/* Endergebnis als PDF-Seite (A4 hoch) – für das Komplettpaket in einer einzigen Datei */
+function endPage(doc,c,F,FB,rgb){ return withC(c,()=>{
+  const pg=doc.addPage([595.28,841.89]), H=841.89, ink=rgb(0,0,0), grey=rgb(0.45,0.45,0.45), line=rgb(0.6,0.6,0.6);
+  const fit=(t,f,s,w)=>{ t=String(t??""); while(s>6&&f.widthOfTextAtSize(t,s)>w) s-=0.25; while(t.length>1&&f.widthOfTextAtSize(t,s)>w) t=t.slice(0,-2)+"…"; return [t,s]; };
+  const T=(t,x,y,s=10,o={})=>{ const f=o.b?FB:F; const [tt,ss]=fit(t,f,s,o.w||500); let xx=x; if(o.c) xx=x-f.widthOfTextAtSize(tt,ss)/2; if(o.r) xx=x-f.widthOfTextAtSize(tt,ss); pg.drawText(tt,{x:xx,y:H-y,size:ss,font:f,color:o.col||ink}); };
+  const L=(x0,x1,y,th=0.6)=>pg.drawLine({start:{x:x0,y:H-y},end:{x:x1,y:H-y},thickness:th,color:line});
+  const m=c.meta; let y=60;
+  T("Schulsport-Wettbewerbe in Bayern",50,y,9,{col:grey}); T(m.ebene||"",545,y,10,{b:true,r:true}); y+=24;
+  T("Endergebnis Badminton",50,y,20,{b:true}); T("Wettkampfklasse: "+(m.wk||""),545,y-8,10,{r:true}); T([m.datum?"am "+deDate(m.datum):"",m.ort?"in "+m.ort:""].filter(Boolean).join(" "),545,y+6,10,{r:true}); y+=14; L(50,545,y,1.2); y+=28;
+  T("Spielpaarungen",50,y,13,{b:true}); y+=18;
+  const cx=[50,130,400,450,495,545];
+  T("Runde",cx[0],y,9,{b:true}); T("Paarung",cx[1],y,9,{b:true}); T("Spiele",425,y,9,{b:true,c:true}); T("Sätze",472,y,9,{b:true,c:true}); T("Bälle",520,y,9,{b:true,c:true}); y+=5; L(50,545,y); y+=14;
+  c.matches.forEach(mm=>{ const r=matchRes(mm); T(roundLabel(mm),cx[0],y,9.5,{w:76}); T(`${mLet(mm,"a")}: ${mName(mm,"a")}`,cx[1],y,9.5,{w:262}); T(`${mLet(mm,"b")}: ${mName(mm,"b")}`,cx[1],y+12,9.5,{w:262});
+    T(`${r.ga} : ${r.gb}`,425,y,9.5,{c:true}); T(`${r.sa} : ${r.sb}`,472,y,9.5,{c:true}); T(`${r.ba} : ${r.bb}`,520,y,9.5,{c:true}); y+=17; L(50,545,y,0.3); y+=14; });
+  if(isKO()){ y+=12; T("Platzierung",50,y,13,{b:true}); y+=20; const R=koRanking(); if(!R.length){ T("noch nicht entschieden",50,y,10); y+=16; }
+    R.forEach(r=>{ T(r.rank+".",50,y,13,{b:true}); T(tName(r.i),80,y,13,{b:true,w:460}); y+=20; }); }
+  y+=12; T("Tabelle"+(isKO()?" (nur zur Information)":""),50,y,13,{b:true}); y+=18;
+  const tx=[50,85,330,380,430,480,525];
+  ["Platz","Schule","Punkte","Spiele","Sätze","Bälle","Diff."].forEach((h,k)=>k<2?T(h,tx[k],y,9,{b:true}):T(h,tx[k],y,9,{b:true,c:true})); y+=5; L(50,545,y); y+=17;
+  const TB=table(); TB.forEach(r=>{ T(r.M?String(r.rank)+".":"",tx[0],y,12,{b:true}); T(r.name,tx[1],y,12,{b:true,w:220});
+    [`${r.P} : ${r.Pm}`,`${r.G} : ${r.Gm}`,`${r.S} : ${r.Sm}`,`${r.B} : ${r.Bm}`,String(r.B-r.Bm)].forEach((v,k)=>T(v,tx[k+2],y,10,{c:true})); y+=6; L(50,545,y,0.3); y+=17; });
+  y+=4; T("Wertung: 1. Punkte · 2. Spieldifferenz · 3. Satzdifferenz · 4. Balldifferenz · 5. direkter Vergleich der beteiligten Mannschaften",50,y,8,{col:grey,w:495});
+  if(!isKO()&&TB.some(r=>r.tie)){ y+=13; T(`Gleichstand bei Platz ${[...new Set(TB.filter(r=>r.tie).map(r=>r.rank))].join(", ")}: Entscheidung durch die Wettkampfleitung`,50,y,9,{b:true,w:495}); }
+  const open=c.matches.some(mm=>mm.a!=null&&mm.b!=null&&!matchRes(mm).complete); if(open){ y+=16; T("Stand: Wettkampf noch nicht abgeschlossen – vorläufiges Ergebnis.",50,y,9.5,{b:true,col:rgb(0.7,0.2,0)}); }
+  L(330,545,770,0.8); T(m.leiter||"",332,766,10,{w:210}); T("Wettkampfleitung",437,783,9,{c:true,col:grey});
+}); }
+async function bogenPDF0(list,title,opt={}){
   let w=null; try{ w=window.open("","_blank"); if(w) w.document.write("<p style='font:16px sans-serif;padding:20px'>Spielbogen wird erstellt …</p>"); }catch(e){ w=null; }
   try{
     await loadPdfLib(); const {PDFDocument,StandardFonts,rgb}=PDFLib;
     const tpl=await PDFDocument.load(await (await fetch("lib/spielbogen.pdf")).arrayBuffer());
     const doc=await PDFDocument.create(); const F=await doc.embedFont(StandardFonts.Helvetica), FB=await doc.embedFont(StandardFonts.HelveticaBold);
     const ink=rgb(0.05,0.1,0.45);
+    (opt.end||[]).forEach(c=>endPage(doc,c,F,FB,rgb));
     for(const x of list){ const [pg]=await doc.copyPages(tpl,[0]); doc.addPage(pg); withC(x.c,()=>sbFill(pg,x.c,x.mi,F,FB,ink)); }
     doc.setTitle(title||"Spielbogen Badminton");
     const url=URL.createObjectURL(new Blob([await doc.save()],{type:"application/pdf"}));
@@ -1533,7 +1560,11 @@ document.addEventListener("click",e=>{
   else { const k=b.dataset.pp;
     if(k==="new") h=printRows(rows.filter(x=>x.r.complete&&!x.m.printed),"bogen");
     if(k==="fin") h=printRows(rows.filter(x=>x.r.complete),"bogen");
-    if(k==="pack"){ comps.forEach(c=>h+=withC(c,prEnd)); h+=printRows(rows,"bogen"); }
+    if(k==="pack"){ const fin=rows.filter(x=>x.r.complete);
+      if(comps.every(c=>!isS(c))){   // eine einzige PDF-Datei: Endergebnis + alle fertigen Spielbögen
+        bogenPDF0(fin.map(x=>({c:x.c,mi:x.mi})),`Komplettpaket Badminton ${comps.map(c=>c.meta.wk).join(" + ")} ${deDate(C.meta.datum)}`,{end:comps});
+        fin.forEach(x=>x.m.printed=Date.now()); save(); setTimeout(()=>render(),800); if(fin.length<rows.length) toast(`${rows.length-fin.length} Begegnung(en) noch nicht fertig – deren Spielbögen fehlen im Paket.`); return; }
+      comps.forEach(c=>h+=withC(c,prEnd)); h+=fin.filter(x=>isS(x.c)).map(x=>withC(x.c,()=>prBogen(x.mi))).join(""); const mx=fin.filter(x=>!isS(x.c)); if(mx.length) bogenPDF(mx.map(x=>({c:x.c,mi:x.mi})),"Spielboegen"); fin.forEach(x=>x.m.printed=Date.now()); save(); }
     if(k==="end") comps.forEach(c=>h+=withC(c,prEnd));
     if(k==="slips") h=printRows(rows.filter(x=>!x.r.complete),"slips");
     if(k==="meld") h=prMeld();
@@ -1914,7 +1945,7 @@ function prBogen(mi){
    Maße in mm müssen zu lib/zettel.js (Zettel.G) passen. */
 function prSlips(mi, withRes){
   const m=C.matches[mi], Z=window.Zettel&&Zettel.G;
-  let h=`<div class="pg"><div class="ph"><h1 style="font-size:11.5pt">Laufzettel: ${esc(tName(m.a))} : ${esc(tName(m.b))}</h1><div class="r small">${esc(C.meta.wk)} · ${esc(C.meta.ebene)} ${deDate(C.meta.datum)} <span style="font-size:7pt;color:#888">(Stand 45)</span></div></div>`;
+  let h=`<div class="pg"><div class="ph"><h1 style="font-size:11.5pt">Laufzettel: ${esc(tName(m.a))} : ${esc(tName(m.b))}</h1><div class="r small">${esc(C.meta.wk)} · ${esc(C.meta.ebene)} ${deDate(C.meta.datum)} <span style="font-size:7pt;color:#888">(Stand 46)</span></div></div>`;
   m.games.forEach((g,gi)=>{ const u=slipURL(mi,gi), gr=gameRes(g);
     const dig=(si,side,pos)=>{ if(!withRes) return ""; const v=String(g.s[si][side]||""); if(!v) return ""; const t=v.padStart(2," "); return esc(t[pos].trim()); };
     const R=Z?Z.qr:26, B=Z?Z.box:7.5, GY=Z?Z.gapY:1.75, CO=Z?Z.colon:4.5, TQ=Z?Z.toQR:5, BW=4*B+CO;
