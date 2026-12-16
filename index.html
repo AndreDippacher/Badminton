@@ -269,7 +269,7 @@ video#scv{width:100%;max-height:50vh;border-radius:12px;background:#000;transfor
 <div class="app">
 <header class="top">
   <div class="top-row">
-    <div class="brand">🏸 Badminton-Wettkampf <small id="hdrSub"></small> <span title="Programmstand – nach einem Update muss hier die neue Nummer stehen" style="font-size:10px;opacity:.55;font-weight:400">Stand 58</span></div>
+    <div class="brand">🏸 Badminton-Wettkampf <small id="hdrSub"></small> <span title="Programmstand – nach einem Update muss hier die neue Nummer stehen" style="font-size:10px;opacity:.55;font-weight:400">Stand 59</span></div>
     <a class="tbtn" href="handbuch.html" target="_blank" rel="noopener" style="text-decoration:none">📖 Handbuch</a>
     <button class="tbtn" id="bSave" title="Als Datei speichern">💾 Speichern</button>
     <button class="tbtn" id="bLoad" title="Datei öffnen">📂 Öffnen</button>
@@ -646,7 +646,10 @@ function playerSelect(ti, side, gi, slot, val){
   const grp = g=>`<optgroup label="${g==="J"?"Jungen":"Mädchen"}">${PIDS.filter(p=>p[0]===g).map(p=>`<option value="${p}" ${val===p?"selected":""}>${PLAB[p]} ${esc(C.teams[ti].p[p]||"")}</option>`).join("")}</optgroup>`;
   return `<select data-ps="${side}" data-gi="${gi}" data-slot="${slot}"><option value="">– Spieler –</option>${order.map(grp).join("")}</select>`;
 }
-function courtOpts(val){ let h=`<option value="">Feld –</option>`; for(let k=1;k<=(+C.meta.felder||1);k++) h+=`<option value="${k}" ${String(val)===String(k)?"selected":""}>Feld ${k}</option>`; return h; }
+/* Feld k belegt durch ein anderes laufendes Spiel (alle Wettkämpfe der Halle)? */
+function courtTaken(k,g){ const st=courtState(g); const L=st.onCourt[String(k)]||st.onCourt[k]||[]; return L.length?L[0]:null; }
+function courtOpts(val,g){ let h=`<option value="">Feld –</option>`; const st=courtState(g);
+  for(let k=1;k<=hallCourts();k++){ const busy=(st.onCourt[k]||[]).length&&String(val)!==String(k); h+=`<option value="${k}" ${String(val)===String(k)?"selected":""} ${busy?"disabled":""}>Feld ${k}${busy?" (belegt)":""}</option>`; } return h; }
 
 function vMatch(mi){
   const m=C.matches[mi], r=matchRes(m), w=usageWarnings(m);
@@ -665,7 +668,7 @@ function vMatch(mi){
       <div class="setsWrap"><div class="sets">${g.s.map((st,si)=>`<div><span class="lab">${si+1}. Satz</span><div class="set">
         <input class="a ${gr.bad.includes(si)?"bad":""}" inputmode="numeric" pattern="[0-9]*" maxlength="2" data-set="${gi}" data-si="${si}" data-ab="0" value="${esc(st[0])}" ${si===2&&!need3(g)?"disabled title=\"Der 3. Satz wird erst bei 1:1 Sätzen freigegeben\"":""}>:<input class="b ${gr.bad.includes(si)?"bad":""}" inputmode="numeric" pattern="[0-9]*" maxlength="2" data-set="${gi}" data-si="${si}" data-ab="1" value="${esc(st[1])}" ${si===2&&!need3(g)?"disabled title=\"Der 3. Satz wird erst bei 1:1 Sätzen freigegeben\"":""}></div></div>`).join("")}</div></div>
       <div class="gres" id="gr${gi}">${gresHTML(gr)}</div>
-      <div class="gtools"><select data-court="${gi}">${courtOpts(g.court)}</select>
+      <div class="gtools"><select data-court="${gi}">${courtOpts(g.court,g)}</select>
         <span id="gst${gi}">${stPill(m,g)}</span>
         <button class="btn sm pri" data-qr="${mi}:${gi}">📱 QR fürs Feld</button>
         ${g.st!=="live"&&!gr.done?`<button class="btn sm ghost" data-live="${mi}:${gi}">▶ Spiel starten</button>`:""}
@@ -975,7 +978,8 @@ document.addEventListener("click", e=>{
   if(t.dataset.fill) return fillLineup(view.match, t.dataset.fill);
   if(t.dataset.count) { const [mi,gi]=t.dataset.count.split(":").map(Number); return openCounter(mi,gi); }
   if(t.dataset.live) { const [mi,gi]=t.dataset.live.split(":").map(Number); const g=C.matches[mi].games[gi];
-    if(!g.court){ toast("Bitte zuerst ein Feld wählen."); return; } g.st="live"; save(); render(); toast(`${GAMES[gi].s} läuft auf Feld ${g.court}`); return; }
+    if(!g.court){ toast("Bitte zuerst ein Feld wählen."); return; }
+    { const o=courtTaken(g.court,g); if(o){ toast(`Feld ${g.court} ist belegt (${gamesOf(o.c)[o.gi].s} ${tName(o.m.a,o.c)} – ${tName(o.m.b,o.c)}). Bitte ein freies Feld wählen.`); return; } } g.st="live"; save(); render(); toast(`${GAMES[gi].s} läuft auf Feld ${g.court}`); return; }
   if(t.dataset.start){ const r=parseRef(t.dataset.start); if(r.c) startGame(r.c,r.mi,r.gi,r.k); return; }
   if(t.dataset.unlive){ const r=parseRef(t.dataset.unlive); if(r.c){ r.c.matches[r.mi].games[r.gi].st=""; save(); render(); } return; }
   if(t.dataset.clear!=null){ if(!confirm("Sätze dieses Spiels löschen?")) return; const g=C.matches[view.match].games[+t.dataset.clear]; g.s=[["",""],["",""],["",""]]; if(g.st==="done") g.st=""; save(); render(); return; }
@@ -1032,9 +1036,11 @@ document.addEventListener("change", e=>{
   if(t.id==="zbase"){ DB.zbase=t.value.trim(); saveNow(); return; }
   if(t.dataset.ps){ const m=C.matches[view.match], g=m.games[+t.dataset.gi]; (t.dataset.ps==="a"?g.pa:g.pb)[+t.dataset.slot]=t.value; if(!m.abg||!m.abg[t.dataset.ps]) setLsrcHand(m,t.dataset.ps); save();
     const y=scrollY; render(); scrollTo(0,y); return; }
-  if(t.dataset.court!=null){ const g=C.matches[view.match].games[+t.dataset.court]; g.court=t.value; if(!t.value && g.st==="live") g.st=""; save(); const y=scrollY; render(); scrollTo(0,y); return; }
+  if(t.dataset.court!=null){ const g=C.matches[view.match].games[+t.dataset.court];
+    if(t.value && g.st==="live" && courtTaken(t.value,g)){ toast(`Feld ${t.value} ist belegt.`); t.value=g.court||""; return; }
+    g.court=t.value; if(!t.value && g.st==="live") g.st=""; save(); const y=scrollY; render(); scrollTo(0,y); return; }
   if(t.dataset.startsel){ if(!t.value) return; const r=parseRef(t.dataset.startsel); if(r.c) startGame(r.c,r.mi,r.gi,+t.value); return; }
-  if(t.dataset.sendc){ const [mi,gi]=t.dataset.sendc.split(":").map(Number); const g=C.matches[mi].games[gi]; g.court=t.value; g.st="live"; save(); render(); toast(`${GAMES[gi].s} → Feld ${t.value}`); return; }
+  if(t.dataset.sendc){ const [mi,gi]=t.dataset.sendc.split(":").map(Number); const g=C.matches[mi].games[gi]; if(courtTaken(t.value,g)){ toast(`Feld ${t.value} ist belegt.`); render(); return; } g.court=t.value; g.st="live"; save(); render(); toast(`${GAMES[gi].s} → Feld ${t.value}`); return; }
 });
 
 function fillLineup(mi, side){
@@ -1303,7 +1309,7 @@ function qrModal(mi,gi,court,comp){
   const qb=d.querySelector(".qrbig"); if(qb) qb.onclick=()=>qb.classList.toggle("big");
   d.addEventListener("click",e=>{ if((e.target===d||e.target.closest("[data-x]")) && g.st!=="live" && !gameRes(g).done){ g.court=keepCourt||""; save(); render(); } });
   d.querySelector("#qc").onchange=e=>{ g.court=e.target.value; const nu=withC(c,()=>gameURL(mi,gi)); if(qb&&nu) qb.innerHTML=qrSVG(nu,"M"); };
-  d.querySelector("#qGo").onclick=()=>{ g.court=d.querySelector("#qc").value; if(!g.court){ toast("Bitte ein Feld wählen"); return; } if(!gameRes(g).done) g.st="live"; save(); d.remove(); render(); toast(`${gamesOf(c)[gi].s} läuft auf Feld ${g.court}`); };
+  d.querySelector("#qGo").onclick=()=>{ const v=d.querySelector("#qc").value; if(!v){ toast("Bitte ein Feld wählen"); return; } if(courtTaken(v,g)){ toast(`Feld ${v} ist belegt.`); return; } g.court=v; if(!gameRes(g).done) g.st="live"; save(); d.remove(); render(); toast(`${gamesOf(c)[gi].s} läuft auf Feld ${g.court}`); };
 }
 let scanStream=null;
 function stopScan(){ if(scanStream){ scanStream.getTracks().forEach(t=>t.stop()); scanStream=null; } }
@@ -1994,7 +2000,7 @@ function prBogen(mi){
    Maße in mm müssen zu lib/zettel.js (Zettel.G) passen. */
 function prSlips(mi, withRes){
   const m=C.matches[mi], Z=window.Zettel&&Zettel.G;
-  let h=`<div class="pg"><div class="ph"><h1 style="font-size:11.5pt">Laufzettel ${esc(roundLabel(m))}: ${LET[m.a]} ${esc(kurzName(m.a))} – ${LET[m.b]} ${esc(kurzName(m.b))}</h1><div class="r small">${esc(C.meta.wk)} · ${esc(C.meta.ebene)} ${deDate(C.meta.datum)} <span style="font-size:7pt;color:#888">(Stand 58)</span></div></div>`;
+  let h=`<div class="pg"><div class="ph"><h1 style="font-size:11.5pt">Laufzettel ${esc(roundLabel(m))}: ${LET[m.a]} ${esc(kurzName(m.a))} – ${LET[m.b]} ${esc(kurzName(m.b))}</h1><div class="r small">${esc(C.meta.wk)} · ${esc(C.meta.ebene)} ${deDate(C.meta.datum)} <span style="font-size:7pt;color:#888">(Stand 59)</span></div></div>`;
   m.games.forEach((g,gi)=>{ const u=slipURL(mi,gi), gr=gameRes(g);
     const dig=(si,side,pos)=>{ if(!withRes) return ""; const v=String(g.s[si][side]||""); if(!v) return ""; const t=v.padStart(2," "); return esc(t[pos].trim()); };
     const R=Z?Z.qr:26, B=Z?Z.box:7.5, GY=Z?Z.gapY:1.75, CO=Z?Z.colon:4.5, TQ=Z?Z.toQR:5, BW=4*B+CO;
