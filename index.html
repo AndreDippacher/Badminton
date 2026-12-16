@@ -715,11 +715,15 @@ function candidates(){
   const loads=new Map(), prog=new Map();
   hallComps().forEach(c=>{ loads.set(c,openLoad(c)); let t=0,d=0; c.matches.forEach(m=>m.games.forEach(g=>{ t++; if(gameRes(g).done) d++; })); prog.set(c,t?d/t:1); });
   const cand=[];
+  /* Eine Begegnung kommt erst dran, wenn beide Schulen ihre früheren Begegnungen ganz fertig gespielt haben */
+  const openTeams=new Map(); hallComps().forEach(c=>{ c.matches.forEach(m=>{ if(m.a==null||m.b==null) return; if(m.games.every(g=>gameRes(g).done)) return;
+      [m.a,m.b].forEach(ti=>{ const k=c.id+"|"+ti; openTeams.set(k,Math.min(openTeams.has(k)?openTeams.get(k):1e9, m.round)); }); }); });
+  const waitOf=x=>[x.m.a,x.m.b].filter(ti=>{ const r=openTeams.get(x.c.id+"|"+ti); return r!=null && r<x.m.round; });
   allGames().forEach(x=>{ if(x.g.st==="live"||gameRes(x.g).done) return;
     const full=(gamePlayers(x.m,x.g,"a",x.c)&&gamePlayers(x.m,x.g,"b",x.c))?1:0;
     const L=loads.get(x.c); const load=playersOf(x.m,x.g,x.c).reduce((s,p)=>Math.max(s,L[p]||0),0);
     const left=x.m.games.filter(g=>!gameRes(g).done&&g.st!=="live").length;
-    cand.push({...x,full,load,left,prog:prog.get(x.c)}); });
+    cand.push({...x,full,load,left,prog:prog.get(x.c),wait:waitOf(x)}); });
   /* Gleichzeitig fertig: Ein Wettkampf, dessen Spieler deutlich weniger offene Spiele haben als im
      „längsten“ Wettkampf der Halle, wartet noch – er würde sonst viel früher fertig. */
   const comps=hallComps(), maxL=new Map();
@@ -727,7 +731,7 @@ function candidates(){
     // ohne Aufstellung: je Begegnung spielt ein Spieler höchstens 2 der 7 Spiele
     maxL.set(c,Math.max(0,...Object.values(loads.get(c)),...Object.values(tg).map(v=>Math.ceil(v*2/gamesOf(c).length)))); });
   const top=Math.max(0,...maxL.values()), pace=comps.length>1 && hallPace();
-  cand.forEach(x=>{ x.hold = pace && maxL.get(x.c) < top-1; });
+  cand.forEach(x=>{ x.hold = (pace && maxL.get(x.c) < top-1) || x.wait.length>0; });
   cand.sort((a,b)=>(a.hold-b.hold)||(b.full-a.full)||(b.load-a.load)||(a.m.round-b.m.round)||(b.left-a.left)||(a.prog-b.prog)||(a.gi-b.gi)||(a.mi-b.mi));
   return cand;
 }
@@ -836,8 +840,9 @@ function vCourts(){
         <div class="who" style="color:var(--a)">${esc(gamePlayers(c.m,c.g,"a",c.c)||tName(c.m.a,c.c))}</div><div class="small muted">gegen</div><div class="who" style="color:var(--b)">${esc(gamePlayers(c.m,c.g,"b",c.c)||tName(c.m.b,c.c))}</div>
         ${c.full?"":`<div class="note">Aufstellung fehlt noch</div>`}
         <div class="row"><button class="btn sm pri" data-start="${qid(c)}|${k}">▶ Spiel starten</button><button class="btn sm" data-qr="${qid(c)}|${k}">📱 QR</button></div>`; }
-      else h+= cand0.some(x=>x.hold) && !cand0.some(x=>!x.hold && !pKeys(x).some(p=>busy.has(p)))
-        ? `<div class="muted small">Bleibt bewusst frei: ${[...new Set(cand0.filter(x=>x.hold).map(x=>esc(x.c.meta.wk||"Wettkampf")))].join(", ")} wartet, damit beide Wettkämpfe ungefähr gleichzeitig fertig werden. Bei Bedarf unten unter „Wartende Spiele“ trotzdem starten.</div>`
+      else h+= cand0.some(x=>x.hold&&!x.wait.length) && !cand0.some(x=>!x.hold && !pKeys(x).some(p=>busy.has(p)))
+        ? `<div class="muted small">Bleibt bewusst frei: ${[...new Set(cand0.filter(x=>x.hold&&!x.wait.length).map(x=>esc(x.c.meta.wk||"Wettkampf")))].join(", ")} wartet, damit beide Wettkämpfe ungefähr gleichzeitig fertig werden. Bei Bedarf unten unter „Wartende Spiele“ trotzdem starten.</div>`
+        : cand0.some(x=>x.wait.length) && !cand0.some(x=>!x.hold && !pKeys(x).some(p=>busy.has(p))) ? `<div class="muted small">Kein Spiel frei – die nächste Begegnung beginnt erst, wenn die laufende Begegnung fertig ist.</div>`
         : `<div class="muted small">Kein Spiel frei – alle wartenden Spieler stehen gerade auf einem Feld.</div>`;
     }
     list.forEach(x=>{ const cur=x.g.s.map(s=>s.join(":")).filter(v=>v!==":").join("  ");
@@ -851,7 +856,7 @@ function vCourts(){
   const cand=candidates(); const tOf=x=>{ const s=at.get(qid(x)); return s?s.t:1e9; };
   cand.sort((a,b)=>tOf(a)-tOf(b));
   cand.forEach(x=>{ const blocked=pKeys(x).some(p=>busy.has(p)); const sl=at.get(qid(x));
-    h+=`<div class="qi ${blocked||x.hold?"blocked":""}">${x.hold?`<span class="pill" title="Wartet, damit die Wettkämpfe gleichzeitig fertig werden">⏸ später</span>`:""}${sl?`<span class="pill" style="background:#fff;border:1px solid var(--line);color:var(--ink)" title="voraussichtlicher Beginn laut Zeitplan">ca. ${hhmm(base+sl.t)} · F${sl.k}</span>`:""}${wk(x)}<span class="pill">${shortRound(x.m)}</span><span class="pill">${gamesOf(x.c)[x.gi].s}</span>
+    h+=`<div class="qi ${blocked||x.hold?"blocked":""}">${x.wait.length?`<span class="pill" title="Die Begegnung beginnt erst, wenn ${x.wait.map(ti=>esc(tName(ti,x.c))).join(" und ")} die vorige Begegnung fertig gespielt ${x.wait.length>1?"haben":"hat"}">⏸ wartet auf ${x.wait.map(ti=>esc(tName(ti,x.c))).join(" + ")}</span>`:x.hold?`<span class="pill" title="Wartet, damit die Wettkämpfe gleichzeitig fertig werden">⏸ später</span>`:""}${sl?`<span class="pill" style="background:#fff;border:1px solid var(--line);color:var(--ink)" title="voraussichtlicher Beginn laut Zeitplan">ca. ${hhmm(base+sl.t)} · F${sl.k}</span>`:""}${wk(x)}<span class="pill">${shortRound(x.m)}</span><span class="pill">${gamesOf(x.c)[x.gi].s}</span>
       <div class="tx"><b>${esc(tName(x.m.a,x.c))}</b> – <b>${esc(tName(x.m.b,x.c))}</b><br><span class="small">${esc(gamePlayers(x.m,x.g,"a",x.c)||"Aufstellung fehlt")} · gegen · ${esc(gamePlayers(x.m,x.g,"b",x.c)||"Aufstellung fehlt")}</span></div>
       ${free.length?`<select data-startsel="${qid(x)}" title="Spiel auf einem freien Feld starten"><option value="">▶ Starten auf …</option>${free.map(k=>`<option value="${k}">Feld ${k}</option>`).join("")}</select>`:""}
       <button class="btn sm" data-qr="${qid(x)}">📱 QR</button></div>`; });
