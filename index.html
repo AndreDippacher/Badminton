@@ -269,7 +269,7 @@ video#scv{width:100%;max-height:50vh;border-radius:12px;background:#000;transfor
 <div class="app">
 <header class="top">
   <div class="top-row">
-    <div class="brand">🏸 Badminton-Wettkampf <small id="hdrSub"></small> <span title="Programmstand – nach einem Update muss hier die neue Nummer stehen" style="font-size:10px;opacity:.55;font-weight:400">Stand 60</span></div>
+    <div class="brand">🏸 Badminton-Wettkampf <small id="hdrSub"></small> <span title="Programmstand – nach einem Update muss hier die neue Nummer stehen" style="font-size:10px;opacity:.55;font-weight:400">Stand 61</span></div>
     <a class="tbtn" href="handbuch.html" target="_blank" rel="noopener" style="text-decoration:none">📖 Handbuch</a>
     <button class="tbtn" id="bSave" title="Als Datei speichern">💾 Speichern</button>
     <button class="tbtn" id="bLoad" title="Datei öffnen">📂 Öffnen</button>
@@ -1521,7 +1521,7 @@ const SB={ H:594.96,
   nA:[101,157], nB:[321,129], sets:[[452.6,502.4],[503.1,545],[545.7,587.4]],
   num:[[587.4,616.1],[616.8,644.3],[644.3,672.7],[673.5,701],[701,729.5],[730.2,759.6]], sum:[487.4,507],
   sieger:[96,527.6,416], mitA:[582.3,527.6], mitB:[682.2,527.6],
-  unt:[[58,549.6,118],[296,549.6,118],[518,549.6,118]] };
+  unt:[[56,257],[294,505],[516,766]], untY:[553.6,565] };
 function sbEbene(e){ e=normS(e||""); if(/stadt|kreis/.test(e)) return "stadt"; if(/region/.test(e)) return "region"; if(/bezirk/.test(e)) return "bezirk";
   if(/nord|sud|süd|quali/.test(e)) return "quali"; if(/landes/.test(e)) return "landes"; return null; }
 function sbArt(wk){ wk=(wk||"").toLowerCase(); return /jungen/.test(wk)?"j":/mädchen|maedchen/.test(wk)?"m":"g"; }
@@ -1573,7 +1573,7 @@ async function bogenPDF0(list,title,opt={}){
   }catch(err){ if(w&&!w.closed) w.close(); alert("Spielbogen konnte nicht erstellt werden: "+(err.message||err)); }
 }
 function sbFill(pg,c,mi,F,FB,ink){
-  const H=SB.H, m=c.matches[mi], r=matchRes(m);
+  const rgbW=PDFLib.rgb(1,1,1), H=SB.H, m=c.matches[mi], r=matchRes(m);
   const fit=(t,f,size,maxW)=>{ t=String(t||""); let s=size; while(s>5.5&&f.widthOfTextAtSize(t,s)>maxW) s-=0.25;
     while(t.length>1&&f.widthOfTextAtSize(t,s)>maxW) t=t.slice(0,-2)+"…"; return {t,s}; };
   const T=(t,x,yTop,size,maxW,opt={})=>{ const f=opt.bold?FB:F; const r=fit(t,f,size,maxW||400); if(!r.t) return;
@@ -1603,7 +1603,14 @@ function sbFill(pg,c,mi,F,FB,ink){
   const sy=(SB.sum[0]+SB.sum[1])/2+3.4;
   if(m.games.some(g=>gameRes(g).done)) [GA,GB,SA,SBs,BA,BB].forEach((v,k)=>C2(String(v),SB.num[k],sy,10,true));
   // Klarnamen auf den Unterschriftslinien (unterschrieben wird rechts daneben)
-  [[A&&A.betreuer],[B&&B.betreuer],[c.meta.leiter]].forEach(([n],k)=>{ if(n&&String(n).trim()) T(String(n).trim(),SB.unt[k][0],SB.unt[k][1],8.5,SB.unt[k][2]); });
+  // Unter der Unterschriftslinie: statt „Unterschrift …“ Klarname und (klein) Schule bzw. Funktion – die Linie bleibt frei zum Unterschreiben
+  [[A&&A.betreuer,kurzName(m.a,c)],[B&&B.betreuer,kurzName(m.b,c)],[c.meta.leiter,"Wettkampfleitung"]].forEach(([n,sub],k)=>{ n=String(n||"").trim(); if(!n) return;
+    const [x0,x1]=SB.unt[k], [y0,y1]=SB.untY, cx=(x0+x1)/2, W=x1-x0-4;
+    pg.drawRectangle({x:x0,y:H-y1,width:x1-x0,height:y1-y0,color:rgbW});
+    let s1=9.5, s2=7.5; const sub2=" · "+sub; let w1=F.widthOfTextAtSize(n,s1), w2=F.widthOfTextAtSize(sub2,s2);
+    while(w1+w2>W && s1>6){ s1-=0.25; s2=Math.max(6,s2-0.2); w1=F.widthOfTextAtSize(n,s1); w2=F.widthOfTextAtSize(sub2,s2); }
+    const x=cx-(w1+w2)/2, yb=H-(y0+8.4);
+    pg.drawText(n,{x,y:yb,size:s1,font:F,color:ink}); pg.drawText(sub2,{x:x+w1,y:yb,size:s2,font:F,color:ink}); });
   if(r.complete && r.win){ const W=c.teams[r.win==="a"?m.a:m.b]; T(W?W.name:"",SB.sieger[0],SB.sieger[1],10,SB.sieger[2],{bold:true});
     T(String(Math.max(GA,GB)),SB.mitA[0],SB.mitA[1],10.5,40,{center:true,bold:true}); T(String(Math.min(GA,GB)),SB.mitB[0],SB.mitB[1],10.5,40,{center:true,bold:true}); }
 }
@@ -2001,7 +2008,7 @@ function prBogen(mi){
    Maße in mm müssen zu lib/zettel.js (Zettel.G) passen. */
 function prSlips(mi, withRes){
   const m=C.matches[mi], Z=window.Zettel&&Zettel.G;
-  let h=`<div class="pg"><div class="ph"><h1 style="font-size:11.5pt">Laufzettel ${esc(roundLabel(m))}: ${LET[m.a]} ${esc(kurzName(m.a))} – ${LET[m.b]} ${esc(kurzName(m.b))}</h1><div class="r small">${esc(C.meta.wk)} · ${esc(C.meta.ebene)} ${deDate(C.meta.datum)} <span style="font-size:7pt;color:#888">(Stand 60)</span></div></div>`;
+  let h=`<div class="pg"><div class="ph"><h1 style="font-size:11.5pt">Laufzettel ${esc(roundLabel(m))}: ${LET[m.a]} ${esc(kurzName(m.a))} – ${LET[m.b]} ${esc(kurzName(m.b))}</h1><div class="r small">${esc(C.meta.wk)} · ${esc(C.meta.ebene)} ${deDate(C.meta.datum)} <span style="font-size:7pt;color:#888">(Stand 61)</span></div></div>`;
   m.games.forEach((g,gi)=>{ const u=slipURL(mi,gi), gr=gameRes(g);
     const dig=(si,side,pos)=>{ if(!withRes) return ""; const v=String(g.s[si][side]||""); if(!v) return ""; const t=v.padStart(2," "); return esc(t[pos].trim()); };
     const R=Z?Z.qr:26, B=Z?Z.box:7.5, GY=Z?Z.gapY:1.75, CO=Z?Z.colon:4.5, TQ=Z?Z.toQR:5, BW=4*B+CO;
