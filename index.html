@@ -269,7 +269,7 @@ video#scv{width:100%;max-height:50vh;border-radius:12px;background:#000;transfor
 <div class="app">
 <header class="top">
   <div class="top-row">
-    <div class="brand">🏸 Badminton-Wettkampf <small id="hdrSub"></small> <span title="Programmstand – nach einem Update muss hier die neue Nummer stehen" style="font-size:10px;opacity:.55;font-weight:400">Stand 59</span></div>
+    <div class="brand">🏸 Badminton-Wettkampf <small id="hdrSub"></small> <span title="Programmstand – nach einem Update muss hier die neue Nummer stehen" style="font-size:10px;opacity:.55;font-weight:400">Stand 60</span></div>
     <a class="tbtn" href="handbuch.html" target="_blank" rel="noopener" style="text-decoration:none">📖 Handbuch</a>
     <button class="tbtn" id="bSave" title="Als Datei speichern">💾 Speichern</button>
     <button class="tbtn" id="bLoad" title="Datei öffnen">📂 Öffnen</button>
@@ -436,7 +436,8 @@ function gameRes(g){
   g.s.forEach((st,i)=>{
     const a=num(st[0]), b=num(st[1]);
     if(a===null && b===null) return;
-    any=true; const A=a||0, B=b||0; ba+=A; bb+=B;
+    any=true; if(a===null||b===null){ bad.push(i); return; }   // halb eingetragener Satz zählt nicht (weder Satz noch Bälle)
+    const A=a, B=b; ba+=A; bb+=B;
     if(A>B) sa++; else if(B>A) sb++;
     if(!setValid(A,B)) bad.push(i);
   });
@@ -673,7 +674,7 @@ function vMatch(mi){
         <button class="btn sm pri" data-qr="${mi}:${gi}">📱 QR fürs Feld</button>
         ${g.st!=="live"&&!gr.done?`<button class="btn sm ghost" data-live="${mi}:${gi}">▶ Spiel starten</button>`:""}
         ${gr.any?`<button class="btn sm ghost danger" data-clear="${gi}">Sätze löschen</button>`:""}
-        <span class="warns" id="gw${gi}">${gr.bad.length?"Satzergebnis prüfen (21 Punkte, 2 Vorsprung, max. 30)":""}</span></div>
+        <span class="warns" id="gw${gi}">${gr.bad.length?"Satzergebnis prüfen: beide Seiten eintragen (21 Punkte, 2 Vorsprung, max. 30)":""}</span></div>
     </div>`; });
   h+=`</div><div class="sumrow" id="mSum">${sumHTML(r)}</div><div id="mWin" class="note info" style="${r.played?"":"display:none"}">${winHTML(m,r)}</div>`;
   const offen=m.games.map((g,gi)=>({g,gi})).filter(x=>!gameRes(x.g).done||x.g.wo);
@@ -706,7 +707,7 @@ function refreshMatchLive(mi){
     const row=$("#g"+gi); if(row){ row.classList.toggle("won-a",gr.done&&gr.win==="a"); row.classList.toggle("won-b",gr.done&&gr.win==="b");
       row.querySelectorAll("input[data-set]").forEach(inp=>inp.classList.toggle("bad", gr.bad.includes(+inp.dataset.si))); }
     const sp=$("#gst"+gi); if(sp) sp.innerHTML=stPill(m,g);
-    const w=$("#gw"+gi); if(w) w.textContent = gr.bad.length?"Satzergebnis prüfen (21 Punkte, 2 Vorsprung, max. 30)":""; });
+    const w=$("#gw"+gi); if(w) w.textContent = gr.bad.length?"Satzergebnis prüfen: beide Seiten eintragen (21 Punkte, 2 Vorsprung, max. 30)":""; });
   $("#mScore").textContent=`${r.ga}:${r.gb}`; $("#mSum").innerHTML=sumHTML(r);
   const mw=$("#mWin"); mw.innerHTML=winHTML(m,r); mw.style.display=r.played?"":"none";
 }
@@ -2000,7 +2001,7 @@ function prBogen(mi){
    Maße in mm müssen zu lib/zettel.js (Zettel.G) passen. */
 function prSlips(mi, withRes){
   const m=C.matches[mi], Z=window.Zettel&&Zettel.G;
-  let h=`<div class="pg"><div class="ph"><h1 style="font-size:11.5pt">Laufzettel ${esc(roundLabel(m))}: ${LET[m.a]} ${esc(kurzName(m.a))} – ${LET[m.b]} ${esc(kurzName(m.b))}</h1><div class="r small">${esc(C.meta.wk)} · ${esc(C.meta.ebene)} ${deDate(C.meta.datum)} <span style="font-size:7pt;color:#888">(Stand 59)</span></div></div>`;
+  let h=`<div class="pg"><div class="ph"><h1 style="font-size:11.5pt">Laufzettel ${esc(roundLabel(m))}: ${LET[m.a]} ${esc(kurzName(m.a))} – ${LET[m.b]} ${esc(kurzName(m.b))}</h1><div class="r small">${esc(C.meta.wk)} · ${esc(C.meta.ebene)} ${deDate(C.meta.datum)} <span style="font-size:7pt;color:#888">(Stand 60)</span></div></div>`;
   m.games.forEach((g,gi)=>{ const u=slipURL(mi,gi), gr=gameRes(g);
     const dig=(si,side,pos)=>{ if(!withRes) return ""; const v=String(g.s[si][side]||""); if(!v) return ""; const t=v.padStart(2," "); return esc(t[pos].trim()); };
     const R=Z?Z.qr:26, B=Z?Z.box:7.5, GY=Z?Z.gapY:1.75, CO=Z?Z.colon:4.5, TQ=Z?Z.toQR:5, BW=4*B+CO;
