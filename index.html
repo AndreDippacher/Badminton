@@ -1224,6 +1224,9 @@ function gameURL(mi,gi){ const b=zBase(); if(!b) return ""; const m=C.matches[mi
   const d={id:compKey(),m:mi,g:gi,w:C.meta.wk||"",t:[tName(m.a),tName(m.b)],p:[gamePlayers(m,g,"a"),gamePlayers(m,g,"b")],c:g.court||"",
     ti:[tKey(C,m.a),tKey(C,m.b)]}; if(isS(C)) d.f="S"+(C.sex==="M"?"M":"J");   // kurz halten: dichter QR ist schwerer zu scannen
   return b+"#d="+b64u(JSON.stringify(d)); }
+/* Laufzettel: kurzer QR ohne Namen (die stehen gedruckt auf dem Zettel) – lässt sich auch klein gedruckt sicher scannen */
+function slipURL(mi,gi,c=C){ const b=zBase(); if(!b) return ""; const m=c.matches[mi];
+  return b+"#s="+[compKey(c),mi,gi,tKey(c,m.a),tKey(c,m.b)].join(".")+(isS(c)?".S"+(c.sex==="M"?"M":"J"):""); }
 function qrSVG(text,ec,margin){ if(typeof qrcode!=="function") return ""; const q=qrcode(0,ec||"M"); q.addData(text); q.make(); return q.createSvgTag({cellSize:6,margin:margin==null?2:margin,scalable:true}); }
 function chk(s){ let h=0; for(const c of s) h=(h*31+c.charCodeAt(0))%1679616; return h.toString(36); }
 function qrModal(mi,gi,court,comp){
@@ -1321,7 +1324,13 @@ async function openScanner(){
   tick();
 }
 /* ===== Laufzettel mit Handschrift lesen ===== */
-function slipRef(txt){ const m=/zaehler\.html#d=([A-Za-z0-9_-]+)/.exec(String(txt)); if(!m) return null;
+function slipRef(txt){
+  const k=/zaehler\.html#s=([A-Za-z0-9]+)\.(\d+)\.(\d+)\.([A-Za-z0-9]+)\.([A-Za-z0-9]+)(?:\.(S[JM]))?/.exec(String(txt));
+  if(k){ const D={id:k[1],m:+k[2],g:+k[3],ti:[k[4],k[5]]}; if(k[6]) D.f=k[6]; const c=DB.list.find(x=>compKey(x)===D.id); let mi=D.m, swap=false, moved=false, lost=false;
+    if(c){ const f=findPairing(c,mi,D.ti[0],D.ti[1]); if(f){ mi=f.mi; swap=f.swap; moved=f.moved; } else lost=true; }
+    if(c){ const mm=c.matches[mi]; if(mm&&mm.a!=null){ const A=swap?mm.b:mm.a, B=swap?mm.a:mm.b; D.t=[tName(A,c),tName(B,c)]; D.w=c.meta.wk||""; } }
+    return {D,c,mi,gi:D.g,swap,moved,lost}; }
+  const m=/zaehler\.html#d=([A-Za-z0-9_-]+)/.exec(String(txt)); if(!m) return null;
   try{ const s=m[1].replace(/-/g,"+").replace(/_/g,"/"); const bin=atob(s+"===".slice((s.length+3)%4)); const u=new Uint8Array(bin.length); for(let i=0;i<bin.length;i++) u[i]=bin.charCodeAt(i);
     const D=JSON.parse(new TextDecoder().decode(u)); const c=DB.list.find(x=>compKey(x)===D.id); let mi=D.m, swap=false, moved=false, lost=false;
     if(c&&D.ti){ const f=findPairing(c,mi,D.ti[0],D.ti[1]); if(f){ mi=f.mi; swap=f.swap; moved=f.moved; } else lost=true; }
@@ -1894,7 +1903,7 @@ function prBogen(mi){
 function prSlips(mi, withRes){
   const m=C.matches[mi], Z=window.Zettel&&Zettel.G;
   let h=`<div class="pg"><div class="ph"><h1 style="font-size:11.5pt">Laufzettel: ${esc(tName(m.a))} : ${esc(tName(m.b))}</h1><div class="r small">${esc(C.meta.wk)} · ${esc(C.meta.ebene)} ${deDate(C.meta.datum)}</div></div>`;
-  m.games.forEach((g,gi)=>{ const u=gameURL(mi,gi), gr=gameRes(g);
+  m.games.forEach((g,gi)=>{ const u=slipURL(mi,gi), gr=gameRes(g);
     const dig=(si,side,pos)=>{ if(!withRes) return ""; const v=String(g.s[si][side]||""); if(!v) return ""; const t=v.padStart(2," "); return esc(t[pos].trim()); };
     const R=Z?Z.qr:26, B=Z?Z.box:7.5, GY=Z?Z.gapY:1.75, CO=Z?Z.colon:4.5, TQ=Z?Z.toQR:5, BW=4*B+CO;
     const box=(k,c)=>`<div class="zb" style="left:${c*B+(c>=2?CO:0)}mm;top:${k*(B+GY)}mm;width:${B}mm;height:${B}mm">${dig(k,c<2?0:1,c%2)}</div>`;

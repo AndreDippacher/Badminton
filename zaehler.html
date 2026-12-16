@@ -73,12 +73,14 @@ function wipe(){ try{ Object.keys(localStorage).filter(k=>k.startsWith("bme:")).
 function init(){
   cleanup();
   let h=location.hash;
-  if(/[#&]d=/.test(h)){ LS.set("bme:cur",{ts:Date.now(),h}); try{ history.replaceState(null,"",location.pathname+location.search); }catch(e){} }
+  if(/[#&][ds]=/.test(h)){ LS.set("bme:cur",{ts:Date.now(),h}); try{ history.replaceState(null,"",location.pathname+location.search); }catch(e){} }
   else if(!init.started){ const c=LS.get("bme:cur"); h=c&&Date.now()-c.ts<12*36e5?c.h:""; }
   else h="";
   init.started=true; HASH=h;
   const m=/[#&]d=([^&]+)/.exec(h); D=null;
   if(m){ try{ D=JSON.parse(unb64u(m[1])); }catch(e){} }
+  const k=/[#&]s=([A-Za-z0-9]+)\.(\d+)\.(\d+)\.([A-Za-z0-9]+)\.([A-Za-z0-9]+)(?:\.(S[JM]))?/.exec(h);
+  if(!D&&k){ D={id:k[1],m:+k[2],g:+k[3],w:"",t:["Mannschaft A","Mannschaft B"],p:["Namen siehe Laufzettel","Namen siehe Laufzettel"],c:"",ti:[k[4],k[5]]}; if(k[6]) D.f=k[6]; }
   if(!D) return startScreen();
   KEY=`bme:${D.id}:${D.m}:${D.g}`;
   S=LS.get(KEY) || {s:[["",""],["",""],["",""]], confirmed:false};
