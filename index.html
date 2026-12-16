@@ -260,7 +260,7 @@ video#scv{width:100%;max-height:50vh;border-radius:12px;background:#000;transfor
 <div class="app">
 <header class="top">
   <div class="top-row">
-    <div class="brand">🏸 Badminton-Wettkampf <small id="hdrSub"></small> <span title="Programmstand – nach einem Update muss hier die neue Nummer stehen" style="font-size:10px;opacity:.55;font-weight:400">Stand 52</span></div>
+    <div class="brand">🏸 Badminton-Wettkampf <small id="hdrSub"></small> <span title="Programmstand – nach einem Update muss hier die neue Nummer stehen" style="font-size:10px;opacity:.55;font-weight:400">Stand 53</span></div>
     <a class="tbtn" href="handbuch.html" target="_blank" rel="noopener" style="text-decoration:none">📖 Handbuch</a>
     <button class="tbtn" id="bSave" title="Als Datei speichern">💾 Speichern</button>
     <button class="tbtn" id="bLoad" title="Datei öffnen">📂 Öffnen</button>
@@ -709,6 +709,9 @@ function hallPace(){ return hallComps().every(c=>c.meta.gleichFertig!==false); }
 function hallCourts(){ return Math.max(1,...hallComps().map(c=>+c.meta.felder||1)); }
 function allGames(){ const out=[]; hallComps().forEach(c=>c.matches.forEach((m,mi)=>{ if(m.a==null||m.b==null) return; m.games.forEach((g,gi)=>out.push({c,m,mi,g,gi})); })); return out; }
 const pKeys=x=>playersOf(x.m,x.g,x.c).map(p=>x.c.id+":"+p);
+/* Für Vorschläge: fehlt eine Aufstellung, die Standardbesetzung nach Platzziffer annehmen – sonst würden zu viele Spiele gleichzeitig vorgeschlagen */
+const pKeysEst=x=>{ const def=gamesOf(x.c)[x.gi], n=def.d?2:1, d0=(def.def&&def.def[0])||[]; const out=[];
+  [["pa",x.m.a],["pb",x.m.b]].forEach(([k,ti])=>{ for(let i=0;i<n;i++){ const p=x.g[k][i]||d0[i]; if(p) out.push(x.c.id+":"+ti+":"+p); } }); return out; };
 function courtState(except){
   const F=hallCourts(), busy=new Set(), onCourt={}, busyAt={};
   allGames().forEach(x=>{ if(x.g.st==="live" && gameRes(x.g).done) x.g.st="done";   // Ergebnis da, Status hing noch auf „läuft“
@@ -747,8 +750,8 @@ function candidates(){
 }
 function suggestions(){
   const st=courtState(); const busy=new Set(st.busy); const out={}; const cand=candidates();
-  st.free.forEach(k=>{ const c=cand.find(c=>!c.used && !c.hold && c.full && !pKeys(c).some(p=>busy.has(p))) || cand.find(c=>!c.used && !c.hold && !c.full);
-    if(c){ c.used=true; out[k]=c; pKeys(c).forEach(p=>busy.add(p)); } });
+  st.free.forEach(k=>{ const c=cand.find(c=>!c.used && !c.hold && c.full && !pKeys(c).some(p=>busy.has(p))) || cand.find(c=>!c.used && !c.hold && !c.full && !pKeysEst(c).some(p=>busy.has(p)));
+    if(c){ c.used=true; out[k]=c; pKeysEst(c).forEach(p=>busy.add(p)); } });
   return out;
 }
 const qid=x=>`${x.c.id}|${x.mi}|${x.gi}`;
@@ -1977,7 +1980,7 @@ function prBogen(mi){
    Maße in mm müssen zu lib/zettel.js (Zettel.G) passen. */
 function prSlips(mi, withRes){
   const m=C.matches[mi], Z=window.Zettel&&Zettel.G;
-  let h=`<div class="pg"><div class="ph"><h1 style="font-size:11.5pt">Laufzettel ${esc(roundLabel(m))}: ${LET[m.a]} ${esc(kurzName(m.a))} – ${LET[m.b]} ${esc(kurzName(m.b))}</h1><div class="r small">${esc(C.meta.wk)} · ${esc(C.meta.ebene)} ${deDate(C.meta.datum)} <span style="font-size:7pt;color:#888">(Stand 52)</span></div></div>`;
+  let h=`<div class="pg"><div class="ph"><h1 style="font-size:11.5pt">Laufzettel ${esc(roundLabel(m))}: ${LET[m.a]} ${esc(kurzName(m.a))} – ${LET[m.b]} ${esc(kurzName(m.b))}</h1><div class="r small">${esc(C.meta.wk)} · ${esc(C.meta.ebene)} ${deDate(C.meta.datum)} <span style="font-size:7pt;color:#888">(Stand 53)</span></div></div>`;
   m.games.forEach((g,gi)=>{ const u=slipURL(mi,gi), gr=gameRes(g);
     const dig=(si,side,pos)=>{ if(!withRes) return ""; const v=String(g.s[si][side]||""); if(!v) return ""; const t=v.padStart(2," "); return esc(t[pos].trim()); };
     const R=Z?Z.qr:26, B=Z?Z.box:7.5, GY=Z?Z.gapY:1.75, CO=Z?Z.colon:4.5, TQ=Z?Z.toQR:5, BW=4*B+CO;
