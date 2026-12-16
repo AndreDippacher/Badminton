@@ -258,7 +258,7 @@ video#scv{width:100%;max-height:50vh;border-radius:12px;background:#000;transfor
 <div class="app">
 <header class="top">
   <div class="top-row">
-    <div class="brand">🏸 Badminton-Wettkampf <small id="hdrSub"></small> <span title="Programmstand – nach einem Update muss hier die neue Nummer stehen" style="font-size:10px;opacity:.55;font-weight:400">Stand 50</span></div>
+    <div class="brand">🏸 Badminton-Wettkampf <small id="hdrSub"></small> <span title="Programmstand – nach einem Update muss hier die neue Nummer stehen" style="font-size:10px;opacity:.55;font-weight:400">Stand 51</span></div>
     <a class="tbtn" href="handbuch.html" target="_blank" rel="noopener" style="text-decoration:none">📖 Handbuch</a>
     <button class="tbtn" id="bSave" title="Als Datei speichern">💾 Speichern</button>
     <button class="tbtn" id="bLoad" title="Datei öffnen">📂 Öffnen</button>
@@ -865,11 +865,15 @@ function vCourts(){
   h+=`</div>${FC.hc.length?`<p class="small muted" style="margin:8px 0 0">Voraussichtlich fertig: ${FC.hc.map(c=>{ const f=FC.fin[c.id], p=compProgress(c); return `<b>${esc(c.meta.wk||"Wettkampf")}</b> ${p.d===p.t&&p.t?"✓":f==null?"–":"ca. "+hhmm(base+f)+" Uhr"}`; }).join(" · ")} – Einzelheiten im Reiter <b>5 Zeitplan</b>.</p>`:""}</div><div class="card queue"><h2>Wartende Spiele <span class="small muted">(${multi?"alle Wettkämpfe gemischt, ":""}in der Reihenfolge, in der sie voraussichtlich drankommen)</span></h2><p class="small muted">Ausgegraut = mindestens ein Spieler steht gerade auf einem Feld · <span style="background:#fff6dc;border-left:4px solid #e0a100;padding:0 4px">gelb</span> = Begegnung wartet laut Plan noch, die Spieler sind aber frei – das Spiel kann vorgezogen werden${multi&&hallPace()?" oder „⏸ später“: der Wettkampf wartet, damit alle gleichzeitig fertig werden (lässt sich trotzdem von Hand starten)":""}.</p>`;
   const cand=candidates(); const tOf=x=>{ const s=at.get(qid(x)); return s?s.t:1e9; };
   cand.sort((a,b)=>tOf(a)-tOf(b));
+  /* offene (nicht beendete) Spiele je Spieler – für „Spiel wäre schon möglich“ */
+  const openBy={}; allGames().forEach(y=>{ if(gameRes(y.g).done) return; pKeys(y).forEach(k=>(openBy[k]=openBy[k]||[]).push(y)); });
   cand.forEach(x=>{ const blocked=pKeys(x).some(p=>busy.has(p)); const sl=at.get(qid(x));
-    const vorz=x.wait.length&&!blocked;
-    h+=`<div class="qi ${vorz?"vorz":blocked||x.hold?"blocked":""}">${x.wait.length?`<span class="pill ${vorz?"vorz":""}" title="Die Begegnung beginnt laut Plan erst, wenn ${x.wait.map(ti=>esc(tName(ti,x.c))).join(" und ")} die vorige Begegnung fertig gespielt ${x.wait.length>1?"haben":"hat"}${vorz?". Die Spieler sind aber frei – das Spiel kann vorgezogen werden.":""}">⏸ wartet auf ${x.wait.map(ti=>esc(kurzName(ti,x.c))).join(" + ")}${vorz?" · <b>Spiel wäre schon möglich</b>":""}</span>`:x.hold?`<span class="pill" title="Wartet, damit die Wettkämpfe gleichzeitig fertig werden">⏸ später</span>`:""}${sl?`<span class="pill" style="background:#fff;border:1px solid var(--line);color:var(--ink)" title="voraussichtlicher Beginn laut Zeitplan">ca. ${hhmm(base+sl.t)} · F${sl.k}</span>`:""}${wk(x)}<span class="pill">${shortRound(x.m)}</span><span class="pill">${gamesOf(x.c)[x.gi].s}</span>
-      <div class="tx"><b style="color:var(--a)">${LET[x.m.a]}: ${esc(tName(x.m.a,x.c))}</b> – <b style="color:var(--b)">${LET[x.m.b]}: ${esc(tName(x.m.b,x.c))}</b><br><span class="small"><b style="color:var(--a)">${LET[x.m.a]}:</b> ${esc(gamePlayers(x.m,x.g,"a",x.c)||"Aufstellung fehlt")} · gegen · <b style="color:var(--b)">${LET[x.m.b]}:</b> ${esc(gamePlayers(x.m,x.g,"b",x.c)||"Aufstellung fehlt")}</span>${blocked?`<br><span class="small" style="color:#9a5a10">⏳ spielt gerade: ${playersOf(x.m,x.g,x.c).filter(p=>busy.has(x.c.id+":"+p)).map(p=>{ const [ti,pid]=p.split(":"); const b=BA[x.c.id+":"+p]||{}; return esc(pName(+ti,pid,x.c))+(b.court?` (${esc(b.g)}, Feld ${esc(b.court)})`:""); }).join(", ")}</span>`:""}</div>
-      ${free.length?`<select data-startsel="${qid(x)}" title="Spiel auf einem freien Feld starten"><option value="">▶ Starten auf …</option>${free.map(k=>`<option value="${k}">Feld ${k}</option>`).join("")}</select>`:""}
+    // Spieler, die in einer früheren Begegnung noch ein offenes Spiel haben (laufend oder wartend)
+    const pend=x.wait.length ? pKeys(x).map(k=>({k,g:(openBy[k]||[]).find(y=>y.c===x.c&&y.m!==x.m&&y.m.round<x.m.round)})).filter(o=>o.g) : [];
+    const vorz=x.wait.length&&!blocked&&!pend.length;
+    h+=`<div class="qi ${vorz?"vorz":blocked||x.hold||pend.length?"blocked":""}">${x.wait.length?`<span class="pill ${vorz?"vorz":""}" title="Die Begegnung beginnt laut Plan erst, wenn ${x.wait.map(ti=>esc(tName(ti,x.c))).join(" und ")} die vorige Begegnung fertig gespielt ${x.wait.length>1?"haben":"hat"}${vorz?". Die Spieler sind aber frei – das Spiel kann vorgezogen werden.":""}">⏸ wartet auf ${x.wait.map(ti=>esc(kurzName(ti,x.c))).join(" + ")}${vorz?" · <b>Spiel wäre schon möglich</b>":""}</span>`:x.hold?`<span class="pill" title="Wartet, damit die Wettkämpfe gleichzeitig fertig werden">⏸ später</span>`:""}${sl?`<span class="pill" style="background:#fff;border:1px solid var(--line);color:var(--ink)" title="voraussichtlicher Beginn laut Zeitplan">ca. ${hhmm(base+sl.t)} · F${sl.k}</span>`:""}${wk(x)}<span class="pill">${shortRound(x.m)}</span><span class="pill">${gamesOf(x.c)[x.gi].s}</span>
+      <div class="tx"><b style="color:var(--a)">${LET[x.m.a]}: ${esc(tName(x.m.a,x.c))}</b> – <b style="color:var(--b)">${LET[x.m.b]}: ${esc(tName(x.m.b,x.c))}</b><br><span class="small"><b style="color:var(--a)">${LET[x.m.a]}:</b> ${esc(gamePlayers(x.m,x.g,"a",x.c)||"Aufstellung fehlt")} · gegen · <b style="color:var(--b)">${LET[x.m.b]}:</b> ${esc(gamePlayers(x.m,x.g,"b",x.c)||"Aufstellung fehlt")}</span>${!blocked&&pend.length?`<br><span class="small" style="color:#9a5a10">⏳ noch offen in der vorigen Begegnung: ${pend.map(o=>{ const [,ti,pid]=o.k.split(":"); return esc(pName(+ti,pid,x.c))+` (${esc(gamesOf(x.c)[o.g.gi].s)})`; }).join(", ")}</span>`:""}${blocked?`<br><span class="small" style="color:#9a5a10">⏳ spielt gerade: ${playersOf(x.m,x.g,x.c).filter(p=>busy.has(x.c.id+":"+p)).map(p=>{ const [ti,pid]=p.split(":"); const b=BA[x.c.id+":"+p]||{}; return esc(pName(+ti,pid,x.c))+(b.court?` (${esc(b.g)}, Feld ${esc(b.court)})`:""); }).join(", ")}</span>`:""}</div>
+      <select data-startsel="${qid(x)}" title="Spiel starten: Feld wählen"><option value="">▶ Starten auf Feld …</option>${Array.from({length:F},(_,i)=>i+1).map(k=>`<option value="${k}" ${free.includes(k)?"":"disabled"}>Feld ${k}${free.includes(k)?"":" (belegt)"}</option>`).join("")}</select>
       <button class="btn sm" data-qr="${qid(x)}">📱 QR</button></div>`; });
   if(!cand.length) h+=`<p class="muted">Keine offenen Spiele.</p>`;
   return h+`</div>`;
@@ -1262,9 +1266,8 @@ function chk(s){ let h=0; for(const c of s) h=(h*31+c.charCodeAt(0))%1679616; re
 function qrModal(mi,gi,court,comp){
   const c=comp||C; const m=c.matches[mi], g=m.games[gi];
   const st=courtState(g); const F=st.F; const used=new Set(Object.keys(st.onCourt));
-  if(court) g.court=String(court);
+  const keepCourt=g.court; if(court) g.court=String(court);
   else if(!g.court || used.has(String(g.court))){ g.court = st.free.length ? String(st.free[0]) : ""; }
-  save();
   const clash=pKeys({c,m,mi,g,gi}).filter(p=>st.busy.has(p));
   const html=withC(c,()=>{ const u=gameURL(mi,gi);
     return `<div class="row"><h2 style="margin:0">${gamesOf(c)[gi].l}</h2><span class="sp"></span><button class="btn sm" data-x>Schließen</button></div>
@@ -1278,7 +1281,8 @@ function qrModal(mi,gi,court,comp){
   ${g.court?`<p class="small muted" style="margin:6px 0 0">Feld ${esc(g.court)} ist vorausgewählt (frei). Bei Bedarf oben ändern.</p>`:`<p class="note">Alle Felder sind belegt.</p>`}`; });
   const d=modal(html);
   const qb=d.querySelector(".qrbig"); if(qb) qb.onclick=()=>qb.classList.toggle("big");
-  d.querySelector("#qc").onchange=e=>{ g.court=e.target.value; save(); const nu=withC(c,()=>gameURL(mi,gi)); if(qb&&nu) qb.innerHTML=qrSVG(nu,"M"); };
+  d.addEventListener("click",e=>{ if((e.target===d||e.target.closest("[data-x]")) && g.st!=="live" && !gameRes(g).done){ g.court=keepCourt||""; save(); render(); } });
+  d.querySelector("#qc").onchange=e=>{ g.court=e.target.value; const nu=withC(c,()=>gameURL(mi,gi)); if(qb&&nu) qb.innerHTML=qrSVG(nu,"M"); };
   d.querySelector("#qGo").onclick=()=>{ g.court=d.querySelector("#qc").value; if(!g.court){ toast("Bitte ein Feld wählen"); return; } if(!gameRes(g).done) g.st="live"; save(); d.remove(); render(); toast(`${gamesOf(c)[gi].s} läuft auf Feld ${g.court}`); };
 }
 let scanStream=null;
@@ -1971,7 +1975,7 @@ function prBogen(mi){
    Maße in mm müssen zu lib/zettel.js (Zettel.G) passen. */
 function prSlips(mi, withRes){
   const m=C.matches[mi], Z=window.Zettel&&Zettel.G;
-  let h=`<div class="pg"><div class="ph"><h1 style="font-size:11.5pt">Laufzettel ${esc(roundLabel(m))}: ${LET[m.a]} ${esc(kurzName(m.a))} – ${LET[m.b]} ${esc(kurzName(m.b))}</h1><div class="r small">${esc(C.meta.wk)} · ${esc(C.meta.ebene)} ${deDate(C.meta.datum)} <span style="font-size:7pt;color:#888">(Stand 50)</span></div></div>`;
+  let h=`<div class="pg"><div class="ph"><h1 style="font-size:11.5pt">Laufzettel ${esc(roundLabel(m))}: ${LET[m.a]} ${esc(kurzName(m.a))} – ${LET[m.b]} ${esc(kurzName(m.b))}</h1><div class="r small">${esc(C.meta.wk)} · ${esc(C.meta.ebene)} ${deDate(C.meta.datum)} <span style="font-size:7pt;color:#888">(Stand 51)</span></div></div>`;
   m.games.forEach((g,gi)=>{ const u=slipURL(mi,gi), gr=gameRes(g);
     const dig=(si,side,pos)=>{ if(!withRes) return ""; const v=String(g.s[si][side]||""); if(!v) return ""; const t=v.padStart(2," "); return esc(t[pos].trim()); };
     const R=Z?Z.qr:26, B=Z?Z.box:7.5, GY=Z?Z.gapY:1.75, CO=Z?Z.colon:4.5, TQ=Z?Z.toQR:5, BW=4*B+CO;
