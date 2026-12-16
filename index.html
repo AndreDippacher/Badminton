@@ -262,7 +262,7 @@ video#scv{width:100%;max-height:50vh;border-radius:12px;background:#000;transfor
 <div class="app">
 <header class="top">
   <div class="top-row">
-    <div class="brand">🏸 Badminton-Wettkampf <small id="hdrSub"></small> <span title="Programmstand – nach einem Update muss hier die neue Nummer stehen" style="font-size:10px;opacity:.55;font-weight:400">Stand 55</span></div>
+    <div class="brand">🏸 Badminton-Wettkampf <small id="hdrSub"></small> <span title="Programmstand – nach einem Update muss hier die neue Nummer stehen" style="font-size:10px;opacity:.55;font-weight:400">Stand 56</span></div>
     <a class="tbtn" href="handbuch.html" target="_blank" rel="noopener" style="text-decoration:none">📖 Handbuch</a>
     <button class="tbtn" id="bSave" title="Als Datei speichern">💾 Speichern</button>
     <button class="tbtn" id="bLoad" title="Datei öffnen">📂 Öffnen</button>
@@ -280,7 +280,7 @@ video#scv{width:100%;max-height:50vh;border-radius:12px;background:#000;transfor
   </nav><button class="scanbtn" id="bScan" title="Ergebnis-QR (Gerät am Feld) oder Aufstellungs-QR (Betreuer) mit der Kamera einlesen">📷 Scannen</button></div>
 </header>
 <main id="main"></main>
-<footer class="cr">Auswertung nach dem Excel-Auswertungsprogramm „Badminton 2er–5er-Begegnung“ von Jochen Wöhlte · HTML-Fassung für Schulsport-Wettbewerbe in Bayern<br><a href="handbuch.html" target="_blank" rel="noopener">Handbuch</a> · <a href="rechtliches.html#impressum" target="_blank" rel="noopener">Impressum</a> · <a href="rechtliches.html#datenschutz" target="_blank" rel="noopener">Datenschutz</a></footer>
+<footer class="cr"><a href="handbuch.html" target="_blank" rel="noopener">Handbuch</a> · <a href="rechtliches.html#impressum" target="_blank" rel="noopener">Impressum</a> · <a href="rechtliches.html#datenschutz" target="_blank" rel="noopener">Datenschutz</a></footer>
 </div>
 <div id="printArea"></div>
 <div id="toast"></div>
@@ -1465,8 +1465,7 @@ function vPrint(){
     <button class="btn" data-pp="slips">🖨 Alle Laufzettel (mit QR)</button>
     <button class="btn" data-pp="bz">🖨 Betreuer-Zettel (QR je Schule)</button>
     <button class="btn" data-pp="auf">🖨 Aufstellungen aller Begegnungen (Aushang)</button>
-    <div class="row" style="gap:6px;flex-wrap:nowrap"><button class="btn" data-pp="prot" style="flex:1" title="Abgegebene und tatsächlich gespielte Aufstellungen aller Begegnungen – im Druckdialog „Als PDF sichern“">🖨 Aufstellungsprotokoll (abgegeben / gespielt)</button>
-      <select id="protSel" title="nur die Begegnungen einer Schule">${(()=>{ const o=[`<option value="">alle Schulen</option>`]; comps.forEach(c=>c.teams.forEach((t,ti)=>{ if(t.name.trim()) o.push(`<option value="${c.id||compKey(c)}|${ti}" ${view.protSel===(c.id||compKey(c))+"|"+ti?"selected":""}>${esc(comps.length>1?c.meta.wk+" · ":"")}${esc(t.name)}</option>`); })); return o.join(""); })()}</select></div>
+    <button class="btn" data-pp="prot" title="Abgegebene und tatsächlich gespielte Aufstellungen aller Begegnungen – im Druckdialog „Als PDF sichern“">🖨 Aufstellungsprotokoll (abgegeben / gespielt)</button>
     <button class="btn" data-pp="felder" title="Je Feld eine A4-Seite, obere Nummer auf dem Kopf: in der Mitte falten und übers Netz hängen">🖨 Feldschilder 1–${hallCourts()} (zum Falten übers Netz)</button>
     <button class="btn" data-pp="meld">🖨 Leere Mannschaftsmeldebögen</button>
   </div></div>
@@ -1609,7 +1608,7 @@ document.addEventListener("click",e=>{
     if(k==="slips") h=printRows(rows.filter(x=>!x.r.complete),"slips");
     if(k==="meld") h=prMeld();
     if(k==="auf") h=prAufstellungen(rows.filter(x=>x.m.games.some(g=>g.pa[0]||g.pb[0])));
-    if(k==="prot"){ const f=view.protSel||""; const [ck,fti]=f.split("|");
+    if(k==="prot"){ const f=""; const [ck,fti]=f.split("|");
       h=prProtokoll(rows.filter(x=>x.m.a!=null&&x.m.b!=null && x.m.games.some(g=>g.pa[0]||g.pb[0]) && (!f || ((x.c.id||compKey(x.c))===ck && (x.m.a===+fti||x.m.b===+fti)))));
       if(!h){ toast("Noch keine Aufstellungen eingetragen"); return; } }
     if(k==="felder") h=prFelder(hallCourts());
@@ -1985,7 +1984,7 @@ function prBogen(mi){
    Maße in mm müssen zu lib/zettel.js (Zettel.G) passen. */
 function prSlips(mi, withRes){
   const m=C.matches[mi], Z=window.Zettel&&Zettel.G;
-  let h=`<div class="pg"><div class="ph"><h1 style="font-size:11.5pt">Laufzettel ${esc(roundLabel(m))}: ${LET[m.a]} ${esc(kurzName(m.a))} – ${LET[m.b]} ${esc(kurzName(m.b))}</h1><div class="r small">${esc(C.meta.wk)} · ${esc(C.meta.ebene)} ${deDate(C.meta.datum)} <span style="font-size:7pt;color:#888">(Stand 55)</span></div></div>`;
+  let h=`<div class="pg"><div class="ph"><h1 style="font-size:11.5pt">Laufzettel ${esc(roundLabel(m))}: ${LET[m.a]} ${esc(kurzName(m.a))} – ${LET[m.b]} ${esc(kurzName(m.b))}</h1><div class="r small">${esc(C.meta.wk)} · ${esc(C.meta.ebene)} ${deDate(C.meta.datum)} <span style="font-size:7pt;color:#888">(Stand 56)</span></div></div>`;
   m.games.forEach((g,gi)=>{ const u=slipURL(mi,gi), gr=gameRes(g);
     const dig=(si,side,pos)=>{ if(!withRes) return ""; const v=String(g.s[si][side]||""); if(!v) return ""; const t=v.padStart(2," "); return esc(t[pos].trim()); };
     const R=Z?Z.qr:26, B=Z?Z.box:7.5, GY=Z?Z.gapY:1.75, CO=Z?Z.colon:4.5, TQ=Z?Z.toQR:5, BW=4*B+CO;
