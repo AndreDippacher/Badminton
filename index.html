@@ -256,7 +256,7 @@ video#scv{width:100%;max-height:50vh;border-radius:12px;background:#000;transfor
 <div class="app">
 <header class="top">
   <div class="top-row">
-    <div class="brand">🏸 Badminton-Wettkampf <small id="hdrSub"></small> <span title="Programmstand – nach einem Update muss hier die neue Nummer stehen" style="font-size:10px;opacity:.55;font-weight:400">Stand 48</span></div>
+    <div class="brand">🏸 Badminton-Wettkampf <small id="hdrSub"></small> <span title="Programmstand – nach einem Update muss hier die neue Nummer stehen" style="font-size:10px;opacity:.55;font-weight:400">Stand 49</span></div>
     <a class="tbtn" href="handbuch.html" target="_blank" rel="noopener" style="text-decoration:none">📖 Handbuch</a>
     <button class="tbtn" id="bSave" title="Als Datei speichern">💾 Speichern</button>
     <button class="tbtn" id="bLoad" title="Datei öffnen">📂 Öffnen</button>
@@ -895,7 +895,7 @@ function koCard(){
 }
 function vResult(){
   const T=table();
-  let h=`<div class="card"><div class="row"><h2 style="margin:0">Endergebnis</h2><span class="sp"></span><button class="btn sm" data-prt="end">🖨 Endergebnis drucken</button></div>
+  let h=`<div class="card"><div class="row"><h2 style="margin:0">Endergebnis</h2><span class="sp"></span><button class="btn sm pri" data-prt="endpack" title="Eine PDF-Datei: Endergebnis und alle fertigen Spielbögen">🖨 Endergebnis + fertige Spielbögen</button> <button class="btn sm" data-prt="end">🖨 nur Endergebnis</button></div>
   <p class="small muted">${esc(C.meta.ebene)} ${C.meta.datum?"am "+deDate(C.meta.datum):""} ${C.meta.ort?"in "+esc(C.meta.ort):""} · ${esc(C.meta.wk)}</p></div>${isKO()?koCard():""}<div class="card">
   <div class="tscroll"><table class="t"><thead><tr><th>Platz</th><th class="l">Schule</th><th>Begeg.</th><th>Punkte</th><th>Spiele</th><th>Sätze</th><th>Bälle</th><th>Diff.</th></tr></thead><tbody>`;
   T.forEach(r=>{ h+=`<tr class="${r.rank===1&&r.M?"first":""}"><td><span class="rank r${r.M?r.rank:0}">${r.M?r.rank:"–"}</span></td><td class="l">${LET[r.i]}: ${esc(r.name)}</td><td>${r.M}</td><td>${r.P}:${r.Pm}</td><td>${r.G}:${r.Gm}</td><td>${r.S}:${r.Sm}</td><td>${r.B}:${r.Bm}</td><td>${r.B-r.Bm>0?"+":""}${r.B-r.Bm}</td></tr>`; });
@@ -953,6 +953,11 @@ document.addEventListener("click", e=>{
   if(t.dataset.unlive){ const r=parseRef(t.dataset.unlive); if(r.c){ r.c.matches[r.mi].games[r.gi].st=""; save(); render(); } return; }
   if(t.dataset.clear!=null){ if(!confirm("Sätze dieses Spiels löschen?")) return; const g=C.matches[view.match].games[+t.dataset.clear]; g.s=[["",""],["",""],["",""]]; if(g.st==="done") g.st=""; save(); render(); return; }
   if(t.dataset.prt==="plan"){ const hc=hallComps(); return doPrint(`<div class="pg"><div class="ph"><div><div class="small">Badminton · ${esc(C.meta.ebene||"")} ${deDate(C.meta.datum)} ${esc(C.meta.ort||"")}</div><h1 style="font-size:16pt">Zeitplan (Vorschau): ${hc.map(c=>esc(c.meta.wk||"Wettkampf")).join(" + ")}</h1></div><div class="r small">Stand ${new Date().toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit"})} Uhr</div></div>${vZeitTable(true)}</div>`,`Zeitplan ${hc.map(c=>c.meta.wk).join(" ")}`); }
+  if(t.dataset.prt==="endpack"){ const fin=C.matches.map((m,mi)=>({m,mi})).filter(x=>x.m.a!=null&&x.m.b!=null&&matchRes(x.m).complete);
+    if(isS(C)){ doPrint(prEnd()+fin.map(x=>prBogen(x.mi)).join(""),`Endergebnis und Spielboegen ${C.meta.wk}`); }
+    else bogenPDF0(fin.map(x=>({c:C,mi:x.mi})),`Endergebnis und Spielboegen Badminton ${C.meta.wk} ${deDate(C.meta.datum)}`,{end:[C]});
+    fin.forEach(x=>x.m.printed=Date.now()); save(); const open=C.matches.filter(m=>m.a!=null&&m.b!=null&&!matchRes(m).complete).length;
+    toast(open?`${fin.length} fertige Spielbögen dabei – ${open} Begegnung(en) laufen noch`:`Endergebnis mit ${fin.length} Spielbögen`); return; }
   if(t.dataset.prt){ const mi=view.match; if(t.dataset.prt==="end") return doPrint(prEnd(),`Endergebnis Badminton ${C.meta.wk} ${C.meta.ebene}`);
     if(t.dataset.prt==="bogen"){ C.matches[mi].printed=Date.now(); save(); if(isS(C)) return doPrint(prBogen(mi),`Spielbogen ${C.meta.wk} ${pairTitle(mi)}`); return bogenPDF([{c:C,mi}],`Spielbogen ${C.meta.wk} ${pairTitle(mi)}`); }
     if(t.dataset.prt==="slips") return doPrint(prSlips(mi,false),`Laufzettel ${C.meta.wk} ${pairTitle(mi)}`);
@@ -1963,7 +1968,7 @@ function prBogen(mi){
    Maße in mm müssen zu lib/zettel.js (Zettel.G) passen. */
 function prSlips(mi, withRes){
   const m=C.matches[mi], Z=window.Zettel&&Zettel.G;
-  let h=`<div class="pg"><div class="ph"><h1 style="font-size:11.5pt">Laufzettel ${esc(roundLabel(m))}: ${LET[m.a]} ${esc(kurzName(m.a))} – ${LET[m.b]} ${esc(kurzName(m.b))}</h1><div class="r small">${esc(C.meta.wk)} · ${esc(C.meta.ebene)} ${deDate(C.meta.datum)} <span style="font-size:7pt;color:#888">(Stand 48)</span></div></div>`;
+  let h=`<div class="pg"><div class="ph"><h1 style="font-size:11.5pt">Laufzettel ${esc(roundLabel(m))}: ${LET[m.a]} ${esc(kurzName(m.a))} – ${LET[m.b]} ${esc(kurzName(m.b))}</h1><div class="r small">${esc(C.meta.wk)} · ${esc(C.meta.ebene)} ${deDate(C.meta.datum)} <span style="font-size:7pt;color:#888">(Stand 49)</span></div></div>`;
   m.games.forEach((g,gi)=>{ const u=slipURL(mi,gi), gr=gameRes(g);
     const dig=(si,side,pos)=>{ if(!withRes) return ""; const v=String(g.s[si][side]||""); if(!v) return ""; const t=v.padStart(2," "); return esc(t[pos].trim()); };
     const R=Z?Z.qr:26, B=Z?Z.box:7.5, GY=Z?Z.gapY:1.75, CO=Z?Z.colon:4.5, TQ=Z?Z.toQR:5, BW=4*B+CO;
