@@ -213,15 +213,15 @@ video#scv{width:100%;max-height:50vh;border-radius:12px;background:#000;transfor
 .pg .sig div{border-top:1px solid #000;padding-top:4px;font-size:9.5pt}
 .pg .big{font-size:13pt;font-weight:700}
 .slips{display:grid;grid-template-columns:1fr 1fr;gap:0}
-.slip2{position:relative;height:32mm;border-bottom:1px dashed #555;break-inside:avoid;page-break-inside:avoid;font-size:9pt;overflow:hidden}
+.slip2{position:relative;height:37mm;border-bottom:1px dashed #555;break-inside:avoid;page-break-inside:avoid;font-size:9pt;overflow:hidden}
 .slip2:first-of-type{border-top:1px dashed #555}
-.slip2 .sl2{position:absolute;left:2mm;top:2.5mm;right:91mm;line-height:1.3}
-.slip2 .st{font-weight:700;font-size:10.5pt;margin-bottom:1.2mm;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.slip2 .sl2{position:absolute;left:2mm;top:3mm;right:91mm;line-height:1.3}
+.slip2 .st{font-weight:700;font-size:12pt;margin-bottom:1.6mm;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .slip2 .gk{display:inline-block;border:0.3mm solid #000;border-radius:1mm;padding:0 1.2mm;margin-right:1mm}
-.slip2 .tm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:0.6mm}
-.slip2 .sk{display:block;font-size:8pt;font-weight:700;color:#333;line-height:1.15}
-.slip2 .pn{display:block;font-size:11pt;font-weight:700;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.slip2 .hint{font-size:6.5pt;color:#444;margin-top:0.8mm;line-height:1.2}
+.slip2 .tm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1.2mm}
+.slip2 .sk{display:block;font-size:9pt;font-weight:700;color:#333;line-height:1.15}
+.slip2 .pn{display:block;font-size:12.5pt;font-weight:700;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.slip2 .hint{font-size:7pt;color:#444;margin-top:1.4mm;line-height:1.2}
 .slip2 .ex i{display:inline-block;width:3mm;height:3.4mm;border:0.2mm solid #999;font-style:normal;text-align:center;line-height:3.4mm;vertical-align:middle}
 .slip2 .zblock{position:absolute;top:3mm}
 .slip2 .zb{position:absolute;box-sizing:border-box;border:0.25mm solid #b5b5b5;font-size:15pt;text-align:center;line-height:7.5mm;font-weight:700}
@@ -256,7 +256,7 @@ video#scv{width:100%;max-height:50vh;border-radius:12px;background:#000;transfor
 <div class="app">
 <header class="top">
   <div class="top-row">
-    <div class="brand">🏸 Badminton-Wettkampf <small id="hdrSub"></small> <span title="Programmstand – nach einem Update muss hier die neue Nummer stehen" style="font-size:10px;opacity:.55;font-weight:400">Stand 47</span></div>
+    <div class="brand">🏸 Badminton-Wettkampf <small id="hdrSub"></small> <span title="Programmstand – nach einem Update muss hier die neue Nummer stehen" style="font-size:10px;opacity:.55;font-weight:400">Stand 48</span></div>
     <a class="tbtn" href="handbuch.html" target="_blank" rel="noopener" style="text-decoration:none">📖 Handbuch</a>
     <button class="tbtn" id="bSave" title="Als Datei speichern">💾 Speichern</button>
     <button class="tbtn" id="bLoad" title="Datei öffnen">📂 Öffnen</button>
@@ -1963,15 +1963,15 @@ function prBogen(mi){
    Maße in mm müssen zu lib/zettel.js (Zettel.G) passen. */
 function prSlips(mi, withRes){
   const m=C.matches[mi], Z=window.Zettel&&Zettel.G;
-  let h=`<div class="pg"><div class="ph"><h1 style="font-size:11.5pt">Laufzettel ${esc(roundLabel(m))}: ${LET[m.a]} ${esc(kurzName(m.a))} – ${LET[m.b]} ${esc(kurzName(m.b))}</h1><div class="r small">${esc(C.meta.wk)} · ${esc(C.meta.ebene)} ${deDate(C.meta.datum)} <span style="font-size:7pt;color:#888">(Stand 47)</span></div></div>`;
+  let h=`<div class="pg"><div class="ph"><h1 style="font-size:11.5pt">Laufzettel ${esc(roundLabel(m))}: ${LET[m.a]} ${esc(kurzName(m.a))} – ${LET[m.b]} ${esc(kurzName(m.b))}</h1><div class="r small">${esc(C.meta.wk)} · ${esc(C.meta.ebene)} ${deDate(C.meta.datum)} <span style="font-size:7pt;color:#888">(Stand 48)</span></div></div>`;
   m.games.forEach((g,gi)=>{ const u=slipURL(mi,gi), gr=gameRes(g);
     const dig=(si,side,pos)=>{ if(!withRes) return ""; const v=String(g.s[si][side]||""); if(!v) return ""; const t=v.padStart(2," "); return esc(t[pos].trim()); };
     const R=Z?Z.qr:26, B=Z?Z.box:7.5, GY=Z?Z.gapY:1.75, CO=Z?Z.colon:4.5, TQ=Z?Z.toQR:5, BW=4*B+CO;
     const box=(k,c)=>`<div class="zb" style="left:${c*B+(c>=2?CO:0)}mm;top:${k*(B+GY)}mm;width:${B}mm;height:${B}mm">${dig(k,c<2?0:1,c%2)}</div>`;
     h+=`<div class="slip2">
       <div class="sl2"><div class="st"><span class="gk">${GAMES[gi].s}</span> ${esc(String(GAMES[gi].l).split("/").pop().trim())} <span style="font-weight:400">· Feld: <b>${g.court?esc(g.court):"____"}</b></span></div>
-        <div class="tm"><span class="sk">${LET[m.a]} · ${esc(kurzName(m.a))}</span><span class="pn">${esc(gamePlayers(m,g,"a")||"________________")}</span></div>
-        <div class="tm"><span class="sk">${LET[m.b]} · ${esc(kurzName(m.b))}</span><span class="pn">${esc(gamePlayers(m,g,"b")||"________________")}</span></div>
+        <div class="tm"><span class="sk">${LET[m.a]} · ${esc(kurzName(m.a))}</span><span class="pn" style="${GAMES[gi].d?"font-size:11pt":""}">${esc(gamePlayers(m,g,"a")||"________________")}</span></div>
+        <div class="tm"><span class="sk">${LET[m.b]} · ${esc(kurzName(m.b))}</span><span class="pn" style="${GAMES[gi].d?"font-size:11pt":""}">${esc(gamePlayers(m,g,"b")||"________________")}</span></div>
         <div class="hint"><b>Eine Ziffer pro Kästchen</b>, einstellig rechts (<span class="ex"><i></i><i>9</i></span>)</div></div>
       <div class="zblock" style="right:${3+R+TQ}mm;width:${BW}mm;height:${R}mm">
         <div class="zh" style="left:0;width:${2*B}mm">${LET[m.a]}</div><div class="zh" style="left:${2*B+CO}mm;width:${2*B}mm">${LET[m.b]}</div>
