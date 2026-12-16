@@ -246,13 +246,14 @@ video#scv{width:100%;max-height:50vh;border-radius:12px;background:#000;transfor
 .bzs>div:first-child{flex:1;min-width:0;align-self:flex-start}
 .bzq{flex:none;width:52mm;height:52mm}
 .pg .meld td{height:9mm}
+.sch2{font-size:11px;font-weight:700;text-transform:none;opacity:.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:4px}
 </style>
 </head>
 <body>
 <div class="app">
 <header class="top">
   <div class="top-row">
-    <div class="brand">🏸 Badminton-Wettkampf <small id="hdrSub"></small> <span title="Programmstand – nach einem Update muss hier die neue Nummer stehen" style="font-size:10px;opacity:.55;font-weight:400">Stand 41</span></div>
+    <div class="brand">🏸 Badminton-Wettkampf <small id="hdrSub"></small> <span title="Programmstand – nach einem Update muss hier die neue Nummer stehen" style="font-size:10px;opacity:.55;font-weight:400">Stand 42</span></div>
     <a class="tbtn" href="handbuch.html" target="_blank" rel="noopener" style="text-decoration:none">📖 Handbuch</a>
     <button class="tbtn" id="bSave" title="Als Datei speichern">💾 Speichern</button>
     <button class="tbtn" id="bLoad" title="Datei öffnen">📂 Öffnen</button>
@@ -701,10 +702,11 @@ function hallCourts(){ return Math.max(1,...hallComps().map(c=>+c.meta.felder||1
 function allGames(){ const out=[]; hallComps().forEach(c=>c.matches.forEach((m,mi)=>{ if(m.a==null||m.b==null) return; m.games.forEach((g,gi)=>out.push({c,m,mi,g,gi})); })); return out; }
 const pKeys=x=>playersOf(x.m,x.g,x.c).map(p=>x.c.id+":"+p);
 function courtState(except){
-  const F=hallCourts(), busy=new Set(), onCourt={};
-  allGames().forEach(x=>{ if(x.g.st==="live" && x.g!==except){ if(x.g.court) (onCourt[x.g.court]=onCourt[x.g.court]||[]).push(x); pKeys(x).forEach(k=>busy.add(k)); } });
+  const F=hallCourts(), busy=new Set(), onCourt={}, busyAt={};
+  allGames().forEach(x=>{ if(x.g.st==="live" && gameRes(x.g).done) x.g.st="done";   // Ergebnis da, Status hing noch auf „läuft“
+    if(x.g.st==="live" && x.g!==except){ if(x.g.court) (onCourt[x.g.court]=onCourt[x.g.court]||[]).push(x); pKeys(x).forEach(k=>{ busy.add(k); busyAt[k]={court:x.g.court,g:gamesOf(x.c)[x.gi].s}; }); } });
   const free=[]; for(let k=1;k<=F;k++) if(!(onCourt[k]||[]).length) free.push(k);
-  return {F,busy,onCourt,free};
+  return {F,busy,onCourt,free,busyAt};
 }
 /* Priorität für ein wartendes Spiel (größer = früher):
    1. Aufstellung vollständig
@@ -827,7 +829,9 @@ function vZeit(){
     ${vZeitTable(false,F)}</div>`;
 }
 function vCourts(){
-  const {F,busy,onCourt,free}=courtState(); const sug=suggestions(); const cand0=candidates(); const comps=hallComps(); const multi=comps.length>1;
+  const {F,busy,onCourt,free,busyAt:BA}=courtState(); const sug=suggestions(); const cand0=candidates(); const comps=hallComps(); const multi=comps.length>1;
+  const sideH=(x,sd)=>{ const ti=sd==="a"?x.m.a:x.m.b; const n=gamePlayers(x.m,x.g,sd,x.c);
+    return `<div class="sch2" style="color:var(--${sd})">${LET[ti]} · ${esc(tName(ti,x.c))}</div><div class="who" style="color:var(--${sd})">${esc(n||"Aufstellung fehlt")}</div>`; };
   const wk=x=> multi?`<span class="pill" style="background:#eef0ef;color:#333">${esc(x.c.meta.wk||"Wettkampf")}</span> `:"";
   let h=`<div class="card"><div class="row"><h2 style="margin:0">Spielfelder</h2><span class="sp"></span><button class="btn pri" id="bScan2">📷 Ergebnisse scannen</button></div>
   <p class="small muted">Freie Felder bekommen automatisch einen Vorschlag. Vorgeschlagen werden nur Spiele, deren Spieler gerade frei sind – Spieler mit vielen noch offenen Spielen kommen zuerst dran, damit das Turnier zügig durchläuft. <b>▶ Spiel starten</b> setzt das Spiel aufs Feld (die Spieler bekommen ihren Laufzettel); <b>📱 QR</b> nur, wenn ein Tablet/Handy am Feld den Code am Bildschirm scannen soll.</p>
@@ -837,7 +841,7 @@ function vCourts(){
     h+=`<div class="court ${list.length?"busy":""}"><div class="cn">FELD ${k} · ${list.length?"belegt":"frei"}</div>`;
     if(!list.length){ const c=sug[k];
       if(c){ h+=`<div class="small muted">Vorschlag:</div><div>${wk(c)}<span class="pill">${shortRound(c.m)}</span> <span class="pill">${gamesOf(c.c)[c.gi].s}</span></div>
-        <div class="who" style="color:var(--a)">${esc(gamePlayers(c.m,c.g,"a",c.c)||tName(c.m.a,c.c))}</div><div class="small muted">gegen</div><div class="who" style="color:var(--b)">${esc(gamePlayers(c.m,c.g,"b",c.c)||tName(c.m.b,c.c))}</div>
+        ${sideH(c,"a")}<div class="small muted">gegen</div>${sideH(c,"b")}
         ${c.full?"":`<div class="note">Aufstellung fehlt noch</div>`}
         <div class="row"><button class="btn sm pri" data-start="${qid(c)}|${k}">▶ Spiel starten</button><button class="btn sm" data-qr="${qid(c)}|${k}">📱 QR</button></div>`; }
       else h+= cand0.some(x=>x.hold&&!x.wait.length) && !cand0.some(x=>!x.hold && !pKeys(x).some(p=>busy.has(p)))
@@ -847,7 +851,7 @@ function vCourts(){
     }
     list.forEach(x=>{ const cur=x.g.s.map(s=>s.join(":")).filter(v=>v!==":").join("  ");
       h+=`<div>${wk(x)}<span class="pill">${gamesOf(x.c)[x.gi].s}</span> <span class="small muted">${LET[x.m.a]}–${LET[x.m.b]}</span></div>
-      <div class="who" style="color:var(--a)">${esc(gamePlayers(x.m,x.g,"a",x.c))}</div><div class="small muted">gegen</div><div class="who" style="color:var(--b)">${esc(gamePlayers(x.m,x.g,"b",x.c))}</div>
+      ${sideH(x,"a")}<div class="small muted">gegen</div>${sideH(x,"b")}
       <div class="small">${cur?`Sätze: <b>${esc(cur)}</b>`:"läuft – Ergebnis kommt per QR"}</div>
       <div class="row"><button class="btn sm" data-qr="${qid(x)}">📱 QR</button><button class="btn sm" data-goto="${x.c.id}|${x.mi}">Spielbogen</button><button class="btn sm ghost" data-unlive="${qid(x)}">Feld freigeben</button></div>`; });
     h+=`</div>`; }
@@ -857,7 +861,7 @@ function vCourts(){
   cand.sort((a,b)=>tOf(a)-tOf(b));
   cand.forEach(x=>{ const blocked=pKeys(x).some(p=>busy.has(p)); const sl=at.get(qid(x));
     h+=`<div class="qi ${blocked||x.hold?"blocked":""}">${x.wait.length?`<span class="pill" title="Die Begegnung beginnt erst, wenn ${x.wait.map(ti=>esc(tName(ti,x.c))).join(" und ")} die vorige Begegnung fertig gespielt ${x.wait.length>1?"haben":"hat"}">⏸ wartet auf ${x.wait.map(ti=>esc(tName(ti,x.c))).join(" + ")}</span>`:x.hold?`<span class="pill" title="Wartet, damit die Wettkämpfe gleichzeitig fertig werden">⏸ später</span>`:""}${sl?`<span class="pill" style="background:#fff;border:1px solid var(--line);color:var(--ink)" title="voraussichtlicher Beginn laut Zeitplan">ca. ${hhmm(base+sl.t)} · F${sl.k}</span>`:""}${wk(x)}<span class="pill">${shortRound(x.m)}</span><span class="pill">${gamesOf(x.c)[x.gi].s}</span>
-      <div class="tx"><b>${esc(tName(x.m.a,x.c))}</b> – <b>${esc(tName(x.m.b,x.c))}</b><br><span class="small">${esc(gamePlayers(x.m,x.g,"a",x.c)||"Aufstellung fehlt")} · gegen · ${esc(gamePlayers(x.m,x.g,"b",x.c)||"Aufstellung fehlt")}</span></div>
+      <div class="tx"><b style="color:var(--a)">${LET[x.m.a]}: ${esc(tName(x.m.a,x.c))}</b> – <b style="color:var(--b)">${LET[x.m.b]}: ${esc(tName(x.m.b,x.c))}</b><br><span class="small"><b style="color:var(--a)">${LET[x.m.a]}:</b> ${esc(gamePlayers(x.m,x.g,"a",x.c)||"Aufstellung fehlt")} · gegen · <b style="color:var(--b)">${LET[x.m.b]}:</b> ${esc(gamePlayers(x.m,x.g,"b",x.c)||"Aufstellung fehlt")}</span>${blocked?`<br><span class="small" style="color:#9a5a10">⏳ spielt gerade: ${playersOf(x.m,x.g,x.c).filter(p=>busy.has(x.c.id+":"+p)).map(p=>{ const [ti,pid]=p.split(":"); const b=BA[x.c.id+":"+p]||{}; return esc(pName(+ti,pid,x.c))+(b.court?` (${esc(b.g)}, Feld ${esc(b.court)})`:""); }).join(", ")}</span>`:""}</div>
       ${free.length?`<select data-startsel="${qid(x)}" title="Spiel auf einem freien Feld starten"><option value="">▶ Starten auf …</option>${free.map(k=>`<option value="${k}">Feld ${k}</option>`).join("")}</select>`:""}
       <button class="btn sm" data-qr="${qid(x)}">📱 QR</button></div>`; });
   if(!cand.length) h+=`<p class="muted">Keine offenen Spiele.</p>`;
@@ -1902,7 +1906,7 @@ function prBogen(mi){
    Maße in mm müssen zu lib/zettel.js (Zettel.G) passen. */
 function prSlips(mi, withRes){
   const m=C.matches[mi], Z=window.Zettel&&Zettel.G;
-  let h=`<div class="pg"><div class="ph"><h1 style="font-size:11.5pt">Laufzettel: ${esc(tName(m.a))} : ${esc(tName(m.b))}</h1><div class="r small">${esc(C.meta.wk)} · ${esc(C.meta.ebene)} ${deDate(C.meta.datum)} <span style="font-size:7pt;color:#888">(Stand 41)</span></div></div>`;
+  let h=`<div class="pg"><div class="ph"><h1 style="font-size:11.5pt">Laufzettel: ${esc(tName(m.a))} : ${esc(tName(m.b))}</h1><div class="r small">${esc(C.meta.wk)} · ${esc(C.meta.ebene)} ${deDate(C.meta.datum)} <span style="font-size:7pt;color:#888">(Stand 42)</span></div></div>`;
   m.games.forEach((g,gi)=>{ const u=slipURL(mi,gi), gr=gameRes(g);
     const dig=(si,side,pos)=>{ if(!withRes) return ""; const v=String(g.s[si][side]||""); if(!v) return ""; const t=v.padStart(2," "); return esc(t[pos].trim()); };
     const R=Z?Z.qr:26, B=Z?Z.box:7.5, GY=Z?Z.gapY:1.75, CO=Z?Z.colon:4.5, TQ=Z?Z.toQR:5, BW=4*B+CO;
