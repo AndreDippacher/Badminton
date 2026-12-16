@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0f6b4a">
+<meta name="color-scheme" content="only light">
 <title>Badminton – Betreuer: Aufstellung</title>
 <style>
 :root{--a:#1f5fbf;--aBg:#e9f0fb;--acc:#0f6b4a;--acc2:#e8f3ee;--ink:#18231c;--muted:#5d6b62;--line:#d9e0db;--err:#b42318;--warn:#8a5a00;--warnBg:#fff6dc}
@@ -43,7 +44,9 @@ input:focus,select:focus{outline:2px solid var(--acc);border-color:var(--acc)}
 .ov{position:fixed;inset:0;background:rgba(10,20,15,.6);display:flex;align-items:center;justify-content:center;padding:12px;z-index:9}
 .box{position:relative;background:#fff;border-radius:18px;padding:18px;max-width:560px;width:100%;max-height:96vh;overflow:auto;text-align:center}
 .x{position:absolute;top:8px;right:8px;width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:#fff;font-size:22px;line-height:1;cursor:pointer}
-.qr{cursor:zoom-in}
+.qr{cursor:zoom-in;background:#fff;display:inline-block;padding:10px;border-radius:10px;forced-color-adjust:none;color-scheme:only light}
+.qr img{display:block;width:min(62vw,250px);height:auto;image-rendering:pixelated;filter:none}
+.qr.big img{width:min(90vw,420px)}
 .qr svg{width:min(58vw,230px);height:auto}
 .qr.big svg{width:min(88vw,400px)}
 table.sum{width:100%;border-collapse:collapse;font-size:14px;text-align:left;margin-top:8px}
@@ -151,11 +154,11 @@ function payload(){
 }
 function showQR(){
   const L=lineup(cur), W=warnings(L);
-  const q=qrcode(0,"M"); q.addData(payload()); q.make();
+  const q=qrcode(0,"L"); q.addData(payload()); q.make();
   const d=document.createElement("div"); d.className="ov";
   d.innerHTML=`<div class="box"><button class="x" data-act="close" aria-label="Schließen">✕</button><h2 style="margin:0 44px 4px">${cur==="std"?"Standard-Aufstellung":"Aufstellung gegen "+esc(oppName(cur))}</h2><div class="small muted">${esc(D.s)}</div>
   ${W.length?`<div class="warn" style="text-align:left">Noch nicht vollständig: ${W.map(esc).join(" ")}</div>`:""}
-  <div class="qr" style="margin:10px 0" title="Antippen = größer">${q.createSvgTag({cellSize:8,margin:2,scalable:true})}</div>
+  <div class="qr" style="margin:10px 0" title="Antippen = größer"><img alt="QR-Code" src="${q.createDataURL(8,32)}"></div>
   <p class="small">Diesen Code der <b>Turnierleitung</b> zeigen. <span class="muted">Antippen = größer.</span></p>
   <table class="sum">${GAMES.map((g,gi)=>`<tr><td><b>${g.s}</b></td><td>${L[gi].slice(0,g.d?2:1).filter(Boolean).map(p=>esc(nm(p))).join(" / ")||"–"}</td></tr>`).join("")}</table>
   <button class="btn pri" style="margin-top:12px;width:100%" data-act="close">← Zurück zur Aufstellung</button></div>`;

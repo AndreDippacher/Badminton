@@ -1286,7 +1286,7 @@ async function openScanner(){
   const tick=()=>{ if(!document.body.contains(d)){ stopScan(); return; }
     if(!paused && v.videoWidth){ tick.n=(tick.n||0)+1;   // abwechselnd verkleinert (schnell) und in voller Auflösung (dichte Laufzettel-QR)
       const w= tick.n%2 ? Math.min(800,v.videoWidth) : Math.min(1920,v.videoWidth), h=Math.round(v.videoHeight*w/v.videoWidth); cv.width=w; cv.height=h; ctx.drawImage(v,0,0,w,h);
-      const img=ctx.getImageData(0,0,w,h); const code=typeof jsQR==="function" ? jsQR(img.data,w,h,{inversionAttempts:"dontInvert"}) : null;
+      const img=ctx.getImageData(0,0,w,h); const code=typeof jsQR==="function" ? jsQR(img.data,w,h,{inversionAttempts: tick.n%2 ? "dontInvert" : "attemptBoth"}) : null;
       if(code && code.data && code.data!==lastTxt){ lastTxt=code.data; paused=true;
         if(slipRef(code.data)){ // Laufzettel: volles Kamerabild für die Handschrift nehmen
           const fw=v.videoWidth, fh=v.videoHeight, k=fw/w; const fc=document.createElement("canvas"); fc.width=fw; fc.height=fh; const fx=fc.getContext("2d"); fx.drawImage(v,0,0,fw,fh);
