@@ -94,6 +94,7 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--acc);outline-off
 .mhead .big{font-size:34px;font-weight:900;font-variant-numeric:tabular-nums}
 .games{display:flex;flex-direction:column;gap:8px;margin-top:12px}
 .game{border:1px solid var(--line);border-radius:var(--r);padding:10px 12px;background:#fff;display:grid;grid-template-columns:110px 1fr 1fr 300px 96px;gap:10px;align-items:center}
+.game.skip{opacity:.45;background:#f4f5f4}.game .skl{color:#9a5a10;font-weight:700}
 .game.won-a{border-left:5px solid var(--a)} .game.won-b{border-left:5px solid var(--b)}
 .game .gl{font-weight:800}
 .game .gl small{display:block;font-weight:500;color:var(--muted);font-size:12px}
@@ -234,18 +235,19 @@ video#scv{width:100%;max-height:50vh;border-radius:12px;background:#000;transfor
 .pg .big{font-size:13pt;font-weight:700}
 .slips{display:grid;grid-template-columns:1fr 1fr;gap:0}
 .ttgrid{display:grid;grid-template-columns:1fr 1fr;border-top:1px dashed #555;border-left:1px dashed #555}
-.slipC{border-right:1px dashed #555;border-bottom:1px dashed #555;padding:2.5mm 3mm;overflow:hidden;break-inside:avoid;page-break-inside:avoid;font-size:9pt;display:flex;flex-direction:column;gap:1mm}
+.slipC{border-right:1px dashed #555;border-bottom:1px dashed #555;padding:2mm 3mm;overflow:hidden;break-inside:avoid;page-break-inside:avoid;font-size:9pt;display:flex;flex-direction:column;gap:1mm}
 .slipC .st{font-weight:700;font-size:11pt;white-space:nowrap;overflow:hidden;display:flex;align-items:baseline;gap:1.5mm}
 .slipC .st .pos{font-weight:400;font-size:9pt}.slipC .st .ti{margin-left:auto;font-weight:400;font-size:9.5pt}
 .slipC .gk{display:inline-block;border:0.3mm solid #000;border-radius:1mm;padding:0 1.2mm}
 .slipC .tm{display:flex;align-items:baseline;gap:2mm;min-width:0}
-.slipC .sk{flex:none;width:28mm;font-size:8pt;font-weight:700;color:#333;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.slipC .pn{font-size:11pt;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.slipC .sk{flex:none;width:22mm;font-size:8pt;font-weight:700;color:#333;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.slipC .pn{font-size:11pt;font-weight:700;line-height:1.15;min-width:0;white-space:nowrap}
+.slipC>*{flex-shrink:0}.slipC .tm{min-height:5mm;align-items:center}
 .pg .slipC table.tts2{border-collapse:collapse;width:auto;margin-top:auto}
 .pg .slipC .tts2 th{font-size:6.5pt;font-weight:600;padding:0 0 0.4mm;border:0;text-align:center}
-.pg .slipC .tts2 td{width:13mm;height:6.5mm;border:0.35mm solid #000;text-align:center;font-size:12pt;font-weight:700;padding:0}
+.pg .slipC .tts2 td{width:13mm;height:6mm;border:0.35mm solid #000;text-align:center;font-size:12pt;font-weight:700;padding:0}
 .pg .slipC .tts2 tr>th:first-child{width:5mm;font-size:9pt;font-weight:800}
-.slipC .us{font-size:7.5pt;margin-top:1.5mm}
+.slipC .us{font-size:7.5pt;margin-top:1mm}
 .slipT{position:relative;border-bottom:1px dashed #555;break-inside:avoid;page-break-inside:avoid;font-size:9pt;overflow:hidden}
 .slipT .sl2{position:absolute;left:2mm;top:2.5mm;right:96mm;line-height:1.25}
 .slipT .st{font-weight:700;font-size:11pt;margin-bottom:1mm;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -613,7 +615,32 @@ function gSkip(m,g){ if(!m.stop||g.st==="live"||gameRes(g).any) return false; co
 const gOpen = (m,g) => !gameRes(g).done && !gSkip(m,g);
 function compProgress(c){ let t=0,d=0; c.matches.forEach(m=>m.games.forEach(g=>{ if(gSkip(m,g)) return; t++; if(gameRes(g).done) d++; })); return {t,d}; }
 /* Tischtennis: „Schluss bei Mehrheit“ an jeder Begegnung vermerken (Zweierbegegnung: zuerst 5 Punkte) */
-function applyStop(c){ c.matches.forEach(m=>{ if(isTT(c)&&c.early) m.stop=Math.floor(m.games.length/2)+1; else delete m.stop; }); }
+function applyStop(c){ c.matches.forEach(m=>{ if(isTT(c)&&c.early) m.stop=majority(m); else if(!m.stopMan) delete m.stop; }); }
+/* Begegnung entschieden (Mehrheit der Spiele), wird aber noch ausgespielt */
+const majority = m => Math.floor(m.games.length/2)+1;
+const mDecided = m => { if(m.a==null||m.b==null) return false; const r=matchRes(m); return Math.max(r.ga,r.gb)>=majority(m); };
+const restOpen = m => m.games.filter(g=>!gameRes(g).done&&!gSkip(m,g));
+function decidedOpen(m){ return !m.stop && mDecided(m) && restOpen(m).length>0; }
+/* laufende Spiele (ohne Ergebnis) einer schon entschiedenen Begegnung, deren Rest entfällt */
+const liveUnneeded = m => m.stop && mDecided(m) ? m.games.filter(g=>g.st==="live"&&!gameRes(g).any) : [];
+/* Restliche Spiele streichen (nach Rückfrage) bzw. wieder aufnehmen */
+function strikeRest(c,mi){ const m=c.matches[mi]; const open=withC(c,()=>restOpen(m));
+  const live=open.filter(g=>g.st==="live").length;
+  if(!m.stop){ if(!confirm(`Die Begegnung ${tName(m.a,c)} – ${tName(m.b,c)} ist entschieden.\n\n${open.length} noch offene${open.length===1?"s Spiel":" Spiele"} streichen?${live?`\n(${live} davon ${live===1?"läuft":"laufen"} gerade – ${isTT(c)?"der Tisch wird":"das Feld wird"} frei.)`:""}\n\nDie gestrichenen Spiele werden nicht mehr vorgeschlagen und fehlen in Spiel-, Satz- und Balldifferenz der Tabelle. Rückgängig: im Spielbogen „wieder aufnehmen“.`)) return false;
+    m.stop=majority(m); m.stopMan=true; }
+  else if(!confirm(`${live} laufende${live===1?"s Spiel":" Spiele"} abbrechen? Die Begegnung ist schon entschieden, ${live===1?"es wird":"sie werden"} nicht mehr gebraucht.`)) return false;
+  m.games.forEach(g=>{ if(g.st==="live"&&!gameRes(g).any){ g.st=""; g.court=""; } });
+  saveNow(); return true; }
+function unstrikeRest(c,mi){ const m=c.matches[mi]; delete m.stop; delete m.stopMan; applyStop(c); saveNow(); }
+function decHTML(m,mi,c=C){ if(m.a==null) return "";
+  const r=matchRes(m), lead=Math.max(r.ga,r.gb)+" : "+Math.min(r.ga,r.gb), lu=liveUnneeded(m);
+  if(decidedOpen(m)){ const n=restOpen(m).length; return `<div class="note" style="margin-top:8px">Die Begegnung ist mit <b>${lead}</b> entschieden. ${n} Spiel${n>1?"e sind":" ist"} noch offen – ${n>1?"sie zählen":"es zählt"} nur noch für Spiel-, Satz- und Balldifferenz in der Tabelle.
+    <div class="row" style="margin-top:6px"><button class="btn sm" data-stopm="${c.id}|${mi}">✕ Restliche Spiele streichen</button><span class="small">oder einfach weiterspielen</span></div></div>`; }
+  if(m.stop&&mDecided(m)){ const n=m.games.filter(g=>gSkip(m,g)).length;
+    return `<div class="note info" style="margin-top:8px">${n?`${n} Spiel${n>1?"e entfallen":" entfällt"} – die Begegnung ist entschieden${m.stopMan?" (von Hand gestrichen)":" (Schluss bei Mehrheit)"}.`:""}
+      ${lu.length?`<br>⚠ ${lu.map(g=>esc(gamesOf(c)[m.games.indexOf(g)].s)).join(", ")} ${lu.length>1?"laufen":"läuft"} noch, ${lu.length>1?"werden":"wird"} aber nicht mehr gebraucht. <button class="btn sm" data-stopm="${c.id}|${mi}">Abbrechen</button>`:""}
+      ${m.stopMan?` <button class="btn sm ghost" data-unstop="${c.id}|${mi}">wieder aufnehmen</button>`:""}</div>`; }
+  return ""; }
 function isBlank(c){ return !c.meta.wk && !c.meta.datum && !c.teams.some(t=>t.name.trim()||ALLP.some(p=>t.p[p])) && compProgress(c).d===0; }
 function renderCompBar(){
   const hall=new Set(hallComps());
@@ -793,8 +820,8 @@ function vMatch(mi){
   <div id="mWarn">${w.map(x=>`<div class="note">⚠ ${esc(x)}</div>`).join("")}</div>
   <div class="games">`;
   m.games.forEach((g,gi)=>{ const def=GAMES[gi], gr=gameRes(g);
-    h+=`<div class="game ${g.s.length===5?"g5":""} ${gr.done?(gr.win==="a"?"won-a":"won-b"):""}" id="g${gi}">
-      <div class="gl">${def.s}<small>${def.l}</small></div>
+    h+=`<div class="game ${g.s.length===5?"g5":""} ${gr.done?(gr.win==="a"?"won-a":"won-b"):""} ${gSkip(m,g)?"skip":""}" id="g${gi}">
+      <div class="gl">${def.s}<small>${def.l}</small>${gSkip(m,g)?`<small class="skl">entfällt</small>`:""}</div>
       <div class="side a">${playerSelect(m.a,"a",gi,0,g.pa[0])}${def.d?playerSelect(m.a,"a",gi,1,g.pa[1]):""}</div>
       <div class="side b">${playerSelect(m.b,"b",gi,0,g.pb[0])}${def.d?playerSelect(m.b,"b",gi,1,g.pb[1]):""}</div>
       <div class="setsWrap"><div class="sets ${g.s.length===5?"s5":""}">${g.s.map((st,si)=>`<div><span class="lab">${si+1}. Satz</span><div class="set">
@@ -807,7 +834,7 @@ function vMatch(mi){
         ${gr.any?`<button class="btn sm ghost danger" data-clear="${gi}">Sätze löschen</button>`:""}
         <span class="warns" id="gw${gi}">${gr.bad.length?setRuleTxt(g):""}</span></div>
     </div>`; });
-  h+=`</div><div class="sumrow" id="mSum">${sumHTML(r)}</div><div id="mWin" class="note info" style="${r.played?"":"display:none"}">${winHTML(m,r)}</div>`;
+  h+=`</div><div class="sumrow" id="mSum">${sumHTML(r)}</div><div id="mWin" class="note info" style="${r.played?"":"display:none"}">${winHTML(m,r)}</div><div id="mDec">${decHTML(m,mi)}</div>`;
   const offen=m.games.map((g,gi)=>({g,gi})).filter(x=>!gameRes(x.g).done||x.g.wo);
   if(offen.length) h+=`<details class="small muted" style="margin-top:10px" ${m.games.some(g=>g.wo)?"open":""}><summary style="cursor:pointer">Spieler fällt aus … (Spiel kampflos abgeben)</summary>
     <p style="margin:6px 0">Laut Ausschreibung wird je fehlendem Spieler ein Spiel kampflos abgegeben (Wertung 21:0, 21:0). Vorher ggf. Ersatzspieler einsetzen.</p>
@@ -855,6 +882,8 @@ function refreshMatchLive(mi){
     const w=$("#gw"+gi); if(w) w.textContent = gr.bad.length?setRuleTxt(g):""; });
   $("#mScore").textContent=`${r.ga}:${r.gb}`; $("#mSum").innerHTML=sumHTML(r);
   const mw=$("#mWin"); mw.innerHTML=winHTML(m,r); mw.style.display=r.played?"":"none";
+  const md=$("#mDec"); if(md) md.innerHTML=decHTML(m,mi);
+  m.games.forEach((g,gi)=>{ const row=$("#g"+gi); if(!row) return; const sk=gSkip(m,g); row.classList.toggle("skip",sk); const gl=row.querySelector(".gl"); let l=gl&&gl.querySelector(".skl"); if(sk&&!l&&gl) gl.insertAdjacentHTML("beforeend",`<small class="skl">entfällt</small>`); if(!sk&&l) l.remove(); });
 }
 
 /* ===== Halle: mehrere Wettkämpfe teilen sich die Felder ===== */
@@ -1040,7 +1069,8 @@ function vCourts(){
       h+=`<div>${wk(x)}${gPill(x)}</div>
       ${sideH(x,"a")}<div class="small muted">gegen</div>${sideH(x,"b")}
       <div class="small">${cur?`Sätze: <b>${esc(cur)}</b>`:"läuft – Ergebnis kommt per QR"}</div>
-      <div class="row"><button class="btn sm" data-qr="${qid(x)}">📱 QR</button><button class="btn sm" data-goto="${x.c.id}|${x.mi}">Spielbogen</button><button class="btn sm ghost" data-unlive="${qid(x)}">Feld freigeben</button></div>`; });
+      ${!gameRes(x.g).any&&withC(x.c,()=>mDecided(x.m))?`<div class="note">Begegnung schon entschieden – dieses Spiel wird nicht mehr gebraucht. <button class="btn sm" data-stopm="${x.c.id}|${x.mi}">${x.m.stop?"Abbrechen":"✕ Rest streichen"}</button></div>`:""}
+      <div class="row"><button class="btn sm" data-qr="${qid(x)}">📱 QR</button><button class="btn sm" data-goto="${x.c.id}|${x.mi}">Spielbogen</button><button class="btn sm ghost" data-unlive="${qid(x)}">${FELD(x.c)} freigeben</button></div>`; });
     h+=`</div>`; }
   const FC=forecast(), at=new Map(FC.slots.map(s=>[s.id,s])), base=fcBase();
   h+=`</div>${FC.hc.length?`<p class="small muted" style="margin:8px 0 0">Voraussichtlich fertig: ${FC.hc.map(c=>{ const f=FC.fin[c.id], p=compProgress(c); return `<b>${esc(c.meta.wk||"Wettkampf")}</b> ${p.d===p.t&&p.t?"✓":f==null?"–":"ca. "+hhmm(base+f)+" Uhr"}`; }).join(" · ")} – Einzelheiten im Reiter <b>5 Zeitplan</b>.</p>`:""}</div><div class="card queue"><h2>Wartende Spiele <span class="small muted">(${multi?"alle Wettkämpfe gemischt, ":""}in der Reihenfolge, in der sie voraussichtlich drankommen)</span></h2><p class="small muted">Ausgegraut = mindestens ein Spieler ${isTT(C)?"spielt gerade an einem Tisch":"steht gerade auf einem Feld"} · <span style="background:#fff6dc;border-left:4px solid #e0a100;padding:0 4px">gelb</span> = Begegnung wartet laut Plan noch, die Spieler sind aber frei – das Spiel kann vorgezogen werden${multi&&hallPace()?" oder „⏸ später“: der Wettkampf wartet, damit alle gleichzeitig fertig werden (lässt sich trotzdem von Hand starten)":""}.</p>`;
@@ -1053,7 +1083,7 @@ function vCourts(){
     // Spieler, die in einer früheren Begegnung noch ein offenes Spiel haben (laufend oder wartend)
     const pend=x.wait.length ? pKeys(x).map(k=>({k,g:(openBy[k]||[]).find(y=>y.c===x.c&&y.m!==x.m&&y.m.round<x.m.round)})).filter(o=>o.g) : [];
     const vorz=x.wait.length&&!blocked&&!pend.length;
-    h+=`<div class="qi ${vorz?"vorz":blocked||x.hold||pend.length?"blocked":""}" style="${multi&&!vorz?`border-left:5px solid ${cpal(x.c).bd};padding-left:8px`:""}"><div class="qh">${wk(x)}${gPill(x)}${x.wait.length?`<span class="pill ${vorz?"vorz":""}" title="Die Begegnung beginnt laut Plan erst, wenn ${x.wait.map(ti=>esc(tName(ti,x.c))).join(" und ")} die vorige Begegnung fertig gespielt ${x.wait.length>1?"haben":"hat"}${vorz?". Die Spieler sind aber frei – das Spiel kann vorgezogen werden.":""}">⏸ wartet auf ${x.wait.map(ti=>esc(kurzName(ti,x.c))).join(" + ")}${vorz?" · <b>Spiel wäre schon möglich</b>":""}</span>`:x.hold?`<span class="pill" title="Wartet, damit die Wettkämpfe gleichzeitig fertig werden">⏸ später</span>`:""}${sl?`<span class="pill" style="background:#fff;border:1px solid var(--line);color:var(--ink)" title="voraussichtlicher Beginn laut Zeitplan">ca. ${hhmm(base+sl.t)} · F${sl.k}</span>`:""}</div>
+    h+=`<div class="qi ${vorz?"vorz":blocked||x.hold||pend.length?"blocked":""}" style="${multi&&!vorz?`border-left:5px solid ${cpal(x.c).bd};padding-left:8px`:""}"><div class="qh">${wk(x)}${gPill(x)}${withC(x.c,()=>decidedOpen(x.m))?`<span class="pill" style="background:#eef0ef;color:#555" title="Die Begegnung ist schon entschieden – das Spiel zählt nur noch für die Differenzen">Begegnung entschieden</span><button class="btn sm ghost" data-stopm="${x.c.id}|${x.mi}" title="Restliche Spiele dieser Begegnung streichen">✕ streichen</button>`:""}${x.wait.length?`<span class="pill ${vorz?"vorz":""}" title="Die Begegnung beginnt laut Plan erst, wenn ${x.wait.map(ti=>esc(tName(ti,x.c))).join(" und ")} die vorige Begegnung fertig gespielt ${x.wait.length>1?"haben":"hat"}${vorz?". Die Spieler sind aber frei – das Spiel kann vorgezogen werden.":""}">⏸ wartet auf ${x.wait.map(ti=>esc(kurzName(ti,x.c))).join(" + ")}${vorz?" · <b>Spiel wäre schon möglich</b>":""}</span>`:x.hold?`<span class="pill" title="Wartet, damit die Wettkämpfe gleichzeitig fertig werden">⏸ später</span>`:""}${sl?`<span class="pill" style="background:#fff;border:1px solid var(--line);color:var(--ink)" title="voraussichtlicher Beginn laut Zeitplan">ca. ${hhmm(base+sl.t)} · F${sl.k}</span>`:""}</div>
       <div class="tx"><div class="qr2"><span class="qs" style="color:var(--a)">${LET[x.m.a]} · ${esc(kurzName(x.m.a,x.c))}</span> <b class="qn" style="color:var(--a)">${esc(gamePlayers(x.m,x.g,"a",x.c)||"Aufstellung fehlt")}</b></div><div class="qr2"><span class="qs" style="color:var(--b)">${LET[x.m.b]} · ${esc(kurzName(x.m.b,x.c))}</span> <b class="qn" style="color:var(--b)">${esc(gamePlayers(x.m,x.g,"b",x.c)||"Aufstellung fehlt")}</b></div>${!blocked&&pend.length?`<span class="small" style="display:block;color:#9a5a10">⏳ noch offen in der vorigen Begegnung: ${pend.map(o=>{ const [,ti,pid]=o.k.split(":"); return esc(pName(+ti,pid,x.c))+` (${esc(String(gamesOf(x.c)[o.g.gi].l).split("/").pop().trim())})`; }).join(", ")}</span>`:""}${blocked?`<span class="small" style="display:block;color:#9a5a10">⏳ spielt gerade: ${playersOf(x.m,x.g,x.c).filter(p=>busy.has(x.c.id+":"+p)).map(p=>{ const [ti,pid]=p.split(":"); const b=BA[x.c.id+":"+p]||{}; return esc(pName(+ti,pid,x.c))+(b.court?` (${esc(b.g)}, ${FELD(x.c)} ${esc(b.court)})`:""); }).join(", ")}</span>`:""}</div>
       <div class="qa"><select data-startsel="${qid(x)}" title="Spiel starten: ${FELD(x.c)} wählen"><option value="">▶ Starten auf ${FELD()} …</option>${Array.from({length:F},(_,i)=>i+1).map(k=>`<option value="${k}" ${free.includes(k)?"":"disabled"}>${FELD()} ${k}${free.includes(k)?"":" (belegt)"}</option>`).join("")}</select>
       <button class="btn sm" data-qr="${qid(x)}">📱 QR</button></div></div>`; });
@@ -1133,6 +1163,8 @@ document.addEventListener("click", e=>{
   if(t.dataset.tab){ view.tab=t.dataset.tab; view.match=null; render(); scrollTo(0,0); return; }
   if(t.id==="bBz"){ C.meta.bzGedruckt=Date.now(); save(); return doPrint(prBetreuer(C),`Betreuer-Zettel ${C.meta.wk}`); }
   if(t.dataset.bqr!=null) return betreuerModal(C,+t.dataset.bqr);
+  if(t.dataset.stopm){ const [cid,mi]=t.dataset.stopm.split("|"); const c=DB.list.find(x=>x.id===cid); if(c&&strikeRest(c,+mi)){ render(); toast("Restliche Spiele gestrichen"); } return; }
+  if(t.dataset.unstop){ const [cid,mi]=t.dataset.unstop.split("|"); const c=DB.list.find(x=>x.id===cid); if(c){ unstrikeRest(c,+mi); render(); toast("Spiele wieder aufgenommen"); } return; }
   if(t.id==="bDel") return delComp();
   if(t.id==="bWipe"){ if(!confirm(`Alle ${DB.list.length} Wettkämpfe mit allen Namen und Ergebnissen in diesem Browser löschen?\n\nTipp: Vorher mit „Speichern“ sichern, was du behalten willst.`)) return;
     const c=newComp(3); DB={list:[c],cur:c.id}; C=c; view={tab:"start",match:null}; saveNow(); render(); toast("Alle Daten in diesem Browser gelöscht"); return; }
@@ -2208,7 +2240,7 @@ function printDialog(){
   const d=modal(`<h2>Drucken</h2>
   <label class="chk"><input type="checkbox" id="pE" checked><span><b>Endergebnis</b> (Spielpaarungen und Tabelle)</span></label>
   <label class="chk"><input type="checkbox" id="pB"><span><b>Spielbögen</b> – ein Blatt pro Begegnung, mit Unterschriftsfeldern</span></label>
-  <label class="chk"><input type="checkbox" id="pS"><span><b>Laufzettel</b> – 7 Zettel pro Begegnung zum Ausschneiden (Notlösung, falls ohne Tablet gespielt wird)</span></label>
+  <label class="chk"><input type="checkbox" id="pS"><span><b>Laufzettel</b> – ${gamesOf(C).length} Zettel pro Begegnung zum Ausschneiden${isTT(C)?" (alle auf einer Seite)":" (Notlösung, falls ohne Tablet gespielt wird)"}</span></label>
   <label class="chk"><input type="checkbox" id="pR"><span>Laufzettel mit bereits eingetragenen Ergebnissen</span></label>
   <label class="chk"><input type="checkbox" id="pM"><span><b>Leere Mannschaftsmeldebögen</b> für die Schulen</span></label>
   <label class="f" style="margin-top:8px">Begegnungen<select id="pW"><option value="all">alle</option>${C.matches.map((m,mi)=>`<option value="${mi}">${m.round}. R: ${esc(tName(m.a))} – ${esc(tName(m.b))}</option>`).join("")}</select></label>
@@ -2219,9 +2251,12 @@ function printDialog(){
     if(d.querySelector("#pB").checked) ms.forEach(mi=>h+=prBogen(mi));
     if(d.querySelector("#pS").checked) ms.forEach(mi=>h+=prSlips(mi,d.querySelector("#pR").checked));
     if(d.querySelector("#pM").checked) h+=prMeld();
-    d.remove(); if(h) doPrint(h); };
+    const only=[["pE","Endergebnis"],["pB","Spielboegen"],["pS","Laufzettel"],["pM","Meldeboegen"]].filter(([id])=>d.querySelector("#"+id).checked).map(x=>x[1]);
+    const title=`${only.join(" und ")} ${SPORT(C).n} ${C.meta.wk||""}${w==="all"?"":" "+pairTitle(+w)}`;
+    d.remove(); if(h) doPrint(h,title); };
 }
 function doPrint(h,title){ $("#printArea").innerHTML=h; const old=document.title;
+  if(!title){ const h1=$("#printArea h1"); if(h1) title=h1.textContent.replace(/^(Laufzettel)\b.*?:\s*/,"$1 "+(C.meta.wk||"")+" ").trim(); } // Dateiname aus der ersten Überschrift
   if(title) document.title=fileSafe(title.replace(/[–—]/g,"-"));            // wird im Druckdialog als Dateiname für „Als PDF sichern“ vorgeschlagen
   const back=()=>{ document.title=old; window.removeEventListener("afterprint",back); }; window.addEventListener("afterprint",back);
   setTimeout(()=>{ window.print(); setTimeout(back,1500); },60); }
@@ -2245,16 +2280,22 @@ function prBogen(mi){
 /* Laufzettel: je Spiel ein Streifen. Ergebnis in Ziffernkästchen – die Zentrale kann den Zettel mit der Kamera lesen.
    Maße in mm müssen zu lib/zettel.js (Zettel.G) passen. */
 /* Tischtennis-Laufzettel: 9 (7) Zettel je A4, 5 Satzkästchen je Seite, QR zum Öffnen der Ergebnis-App */
+/* Namen auf dem TT-Laufzettel: vollständig, im Doppel untereinander */
+function ttNames(m,g,side){ const key=side==="a"?"pa":"pb", ti=side==="a"?m.a:m.b; const ids=g[key].slice(0,gamesOf(C)[m.games.indexOf(g)].d?2:1).filter(Boolean);
+  if(!ids.length) return `<span class="pn">________________</span>`;
+  const t=ids.map(p=>pName(ti,p)).join(" / "), n=t.length;          // Schrift wird kleiner, damit der volle Name in eine Zeile passt
+  const fs = n<=30?11 : n<=36?10 : n<=42?9 : n<=46?8.5 : 8;
+  return `<span class="pn" style="font-size:${fs}pt;${n>46?"white-space:normal":""}">${esc(t)}</span>`; }
 function prSlipsTT(mi, withRes){
   /* Tischtennis: Ergebnisse werden vom Zettel abgetippt – kein QR-Code, zwei Spalten, alle Spiele auf einer Seite */
-  const m=C.matches[mi], rows=Math.ceil(m.games.length/2), H=Math.min(56,Math.floor(252/rows));
+  const m=C.matches[mi], rows=Math.ceil(m.games.length/2), H=Math.min(52,Math.floor(225/rows));   // 5 Reihen à 45 mm: passt sicher auf eine Seite, auch mit größeren Rändern
   let h=`<div class="pg"><div class="ph"><h1 style="font-size:11.5pt">Laufzettel ${esc(roundLabel(m))}: ${LET[m.a]} ${esc(kurzName(m.a))} – ${LET[m.b]} ${esc(kurzName(m.b))}</h1><div class="r small">${esc(C.meta.wk)} · ${esc(C.meta.ebene)} ${deDate(C.meta.datum)} <span style="font-size:7pt;color:#888">(${esc(window.APPV||"")})</span></div></div><div class="ttgrid">`;
   m.games.forEach((g,gi)=>{ const d=GAMES[gi];
     const cell=(si,k)=>`<td>${withRes&&g.s[si][k]!==""?esc(g.s[si][k]):""}</td>`;
     h+=`<div class="slipC" style="height:${H}mm">
       <div class="st"><span class="gk">${d.s}</span> ${esc(d.l)} <span class="pos">${d.pos.replace(":"," : ")}</span><span class="ti">Tisch: <b>${g.court?esc(g.court):"___"}</b></span></div>
-      <div class="tm"><span class="sk">${LET[m.a]} · ${esc(kurzName(m.a))}</span><span class="pn">${esc(gamePlayers(m,g,"a")||"________________")}</span></div>
-      <div class="tm"><span class="sk">${LET[m.b]} · ${esc(kurzName(m.b))}</span><span class="pn">${esc(gamePlayers(m,g,"b")||"________________")}</span></div>
+      <div class="tm"><span class="sk">${LET[m.a]} · ${esc(kurzName(m.a))}</span>${ttNames(m,g,"a")}</div>
+      <div class="tm"><span class="sk">${LET[m.b]} · ${esc(kurzName(m.b))}</span>${ttNames(m,g,"b")}</div>
       <table class="tts2"><tr><th></th>${[1,2,3,4,5].map(k=>`<th>${k}. Satz</th>`).join("")}</tr>
         <tr><th>${LET[m.a]}</th>${[0,1,2,3,4].map(si=>cell(si,0)).join("")}</tr><tr><th>${LET[m.b]}</th>${[0,1,2,3,4].map(si=>cell(si,1)).join("")}</tr></table>
       <div class="us">Unterschrift Sieger: ____________________</div></div>`; });
