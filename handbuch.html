@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Handbuch Badminton-Wettkampf</title>
+<title>Handbuch Wettkampf-Auswertung Badminton / Tischtennis</title>
 <style>
 :root{--acc:#0f6b4a;--acc2:#e8f3ee;--ink:#18231c;--muted:#5d6b62;--line:#d9e0db;--warn:#8a5a00;--warnBg:#fff6dc;--a:#1f5fbf}
 *{box-sizing:border-box}
@@ -36,6 +36,12 @@ kbd{background:#fff;border:1px solid var(--line);border-bottom-width:2px;border-
 .flow span{background:#fff;border:1px solid var(--line);border-radius:99px;padding:4px 11px}
 .flow i{font-style:normal;color:var(--muted)}
 .noprint{}
+/* Sportart: Inhalte für Badminton (.B / .onlyB) bzw. Tischtennis (.T / .onlyT) */
+body.tt .B, body.tt .onlyB{display:none!important}
+body:not(.tt) .T, body:not(.tt) .onlyT{display:none!important}
+.sw{display:inline-flex;border:1px solid rgba(255,255,255,.5);border-radius:999px;overflow:hidden;margin-top:12px}
+.sw button{background:transparent;color:#fff;border:0;padding:7px 14px;font:inherit;font-weight:700;cursor:pointer}
+.sw button.on{background:#fff;color:var(--acc)}
 footer{color:var(--muted);font-size:13px;text-align:center;padding:10px}
 @media print{
   @page{size:A4;margin:14mm}
@@ -48,11 +54,12 @@ footer{color:var(--muted);font-size:13px;text-align:center;padding:10px}
 </style>
 </head>
 <body>
-<header><div class="in"><div class="k">Schulsport-Wettbewerbe · Badminton</div><h1>Handbuch Badminton-Wettkampf</h1>
-<p>Auswertung, Meldebogen, Ergebnis-App und Betreuer-Seite – Schritt für Schritt</p></div></header>
+<header><div class="in"><div class="k">Schulsport-Wettbewerbe · <span class="B">Badminton</span><span class="T">Tischtennis</span></div><h1>Handbuch <span class="B">Badminton</span><span class="T">Tischtennis</span>-Wettkampf</h1>
+<p>Auswertung, Meldebogen, Ergebnis-App und Betreuer-Seite – Schritt für Schritt</p>
+<div class="sw noprint" role="group" aria-label="Sportart"><button data-sp="bad">🏸 Badminton</button><button data-sp="tt">🏓 Tischtennis</button></div></div></header>
 <main>
 
-<div class="card noprint"><p style="margin:0">Dieses Handbuch lässt sich drucken oder als PDF sichern: <span class="btnl">⌘ + P</span> (Mac) bzw. <span class="btnl">Strg + P</span> (Windows). <a href="index.html">← zurück zur Auswertung</a></p></div>
+<div class="card noprint"><p style="margin:0">Oben zwischen <b>🏸 Badminton</b> und <b>🏓 Tischtennis</b> umschalten – das Handbuch zeigt dann die Abläufe und Regeln der jeweiligen Sportart. Es lässt sich drucken oder als PDF sichern: <span class="btnl">⌘ + P</span> (Mac) bzw. <span class="btnl">Strg + P</span> (Windows). <a href="index.html">← zurück zur Auswertung</a></p></div>
 
 <div class="card toc"><h2>Inhalt</h2><ol>
 <li><a href="#ueberblick">Überblick: die vier Bausteine</a></li>
@@ -61,9 +68,9 @@ footer{color:var(--muted);font-size:13px;text-align:center;padding:10px}
 <li><a href="#geraete">Geräte vorbereiten</a></li>
 <li><a href="#tag">Am Wettkampftag</a></li>
 <li><a href="#betreuer">Betreuer: Aufstellung abgeben</a></li>
-<li><a href="#feld">Am Feld: Ergebnis eintragen</a></li>
-<li><a href="#zentrale">An der Zentrale: Felder &amp; Scannen</a></li>
-<li><a href="#handschrift">Handschriftliche Ergebnisse einlesen</a></li>
+<li><a href="#feld">Am <span class="B">Feld</span><span class="T">Tisch</span>: Ergebnis eintragen</a></li>
+<li><a href="#zentrale">An der Zentrale: <span class="B">Felder</span><span class="T">Tische</span> &amp; Scannen</a></li>
+<li><a href="#handschrift"><span class="B">Handschriftliche Ergebnisse einlesen</span><span class="T">Laufzettel abtippen</span></a></li>
 <li><a href="#wertung">Spielmodus und Wertung</a></li>
 <li><a href="#parallel">Zwei Wettkampfklassen parallel</a></li>
 <li><a href="#danach">Nach dem Wettkampf</a></li>
@@ -75,12 +82,12 @@ footer{color:var(--muted);font-size:13px;text-align:center;padding:10px}
 <div class="k3">
 <div><b>🖥 Auswertung</b>für die Wettkampfleitung am Mac/PC. Hier wird alles geplant, eingescannt, berechnet und gedruckt.<br><span class="url" id="u1"></span></div>
 <div><b>📨 Meldebogen</b>eine Datei, die die Wettkampfleitung erzeugt und per E-Mail an die Schulen schickt. Rücklauf als .json-Datei.</div>
-<div><b>📱 Ergebnis-App</b>auf den Tablets/Handys an den Feldern. Wird über den Laufzettel-QR geöffnet; nach dem Spiel werden die Sätze eingetragen.<br><span class="url" id="u2"></span></div>
+<div><b>📱 Ergebnis-App</b>auf den Tablets/Handys an den <span class="B">Feldern</span><span class="T">Tischen</span>. Wird über den Laufzettel-QR geöffnet; nach dem Spiel werden die Sätze eingetragen.<br><span class="url" id="u2"></span></div>
 <div><b>👤 Betreuer-Seite</b>auf dem Handy der Betreuer. Name, Ersatz für kranke Spieler und Aufstellung abgeben.<br><span class="url" id="u3"></span></div>
 </div>
 <h3>So fließen die Daten</h3>
 <div class="flow"><span>Meldebogen (E-Mail)</span><i>→ .json →</i><span>Auswertung</span><i>→ Betreuer-QR →</i><span>Betreuer-Handy</span><i>→ Aufstellungs-QR →</i><span>Auswertung</span></div>
-<div class="flow"><span>Auswertung</span><i>→ Laufzettel-QR →</i><span>Gerät am Feld</span><i>→ Ergebnis-QR →</i><span>Auswertung</span></div>
+<div class="flow"><span>Auswertung</span><i>→ Laufzettel-QR →</i><span>Gerät am <span class="B">Feld</span><span class="T">Tisch</span></span><i>→ Ergebnis-QR →</i><span>Auswertung</span></div>
 <p>Alle QR-Codes werden <b>mit der Kamera direkt von Gerät zu Gerät</b> übertragen. In der Halle braucht es dafür kein Internet und kein WLAN.</p>
 </div>
 
@@ -88,11 +95,12 @@ footer{color:var(--muted);font-size:13px;text-align:center;padding:10px}
 <p>Die Auswertung zeigt im Reiter <span class="btnl">1 Rahmendaten</span> oben eine <b>Ablauf-Liste</b>. Erledigte Schritte bekommen einen grünen Haken.</p>
 <ol>
 <li><b>Auswertung öffnen</b> – immer über die Internet-Adresse (<span class="url" id="u1b"></span>), nicht als heruntergeladene Datei. Nur so funktionieren QR-Codes und Kamera.</li>
-<li><b>Wettkampf anlegen:</b> oben in der Leiste „Wettkämpfe“ auf <span class="btnl">+ Wettkampf</span> → Anzahl Mannschaften und Wettkampfklasse wählen. Jeder Wettkampf bekommt in der Leiste einen eigenen Knopf mit Stand (z. B. „12/70 Spiele“). Ein Klick darauf wechselt hin, der geöffnete Reiter bleibt dabei offen.</li>
-<li><b>Rahmendaten</b> eintragen: Ebene (z. B. Stadtfinale), Wettkampfklasse, Ort, Datum, Anzahl Mannschaften, <b>Spielmodus</b>, Anzahl Spielfelder, Wettkampfleitung.</li>
+<li><b>Sportart wählen:</b> oben rechts <span class="btnl">🏸 Badminton | 🏓 Tischtennis</span>. Die Leiste „Wettkämpfe“ zeigt dann nur Wettkämpfe dieser Sportart.</li>
+<li><b>Wettkampf anlegen:</b> oben in der Leiste „Wettkämpfe“ auf <span class="btnl">+ Wettkampf</span> → Sportart, Anzahl Mannschaften und Wettkampfklasse wählen. Jeder Wettkampf bekommt in der Leiste einen eigenen Knopf mit Stand (z. B. „12/70 Spiele“). Ein Klick darauf wechselt hin, der geöffnete Reiter bleibt dabei offen.</li>
+<li><b>Rahmendaten</b> eintragen: Ebene (z. B. Stadtfinale), Wettkampfklasse, Ort, Datum, Anzahl Mannschaften, <b>Spielmodus</b>, Anzahl <span class="B">Spielfelder</span><span class="T">Tische</span>, Wettkampfleitung.<span class="T"> Bei Tischtennis außerdem: ob eine Begegnung bei <b>5 Punkten</b> (bzw. 4 bei 7 Spielen) endet.</span></li>
 <li><b>Meldebogen erstellen und verschicken</b> – siehe Kapitel 3.</li>
 <li><b>Meldungen importieren</b>, sobald die Schulen ihre .json-Dateien geschickt haben: einfach die Dateien aus dem Mail-Programm oder dem Download-Ordner <b>ins Fenster ziehen</b> (mehrere auf einmal) oder „Dateien auswählen“. Meldungen aus älteren Meldebögen (z. B. „WK IV gemischt“) landen automatisch im passenden Wettkampf („WK IV“).</li>
-<li>Optional: <b>Laufzettel</b> drucken. Darauf können die Spieler das Ergebnis auch <b>von Hand</b> eintragen, die Zentrale liest es dann mit der Kamera ein (siehe unten).</li>
+<li>Optional: <b>Laufzettel</b> drucken. Darauf können die Spieler das Ergebnis auch <b>von Hand</b> eintragen, <span class="B">die Zentrale liest es dann mit der Kamera ein (siehe unten).</span><span class="T">die Zentrale tippt es nach dem Scan des Zettels ab (siehe unten).</span></li>
 </ol>
 <div class="tip">Alles wird automatisch im Browser gespeichert. Für eine Sicherung oder zum Weitergeben an ein anderes Gerät: <span class="btnl">💾 Speichern</span> → Datei. Mit <span class="btnl">📂 Öffnen</span> wieder einlesen.</div>
 </div>
@@ -103,9 +111,9 @@ footer{color:var(--muted);font-size:13px;text-align:center;padding:10px}
 <ol>
 <li>Reiter <span class="btnl">2 Mannschaften</span> → <span class="btnl">📨 Meldebogen für die Schulen erstellen</span> (auch in der Ablauf-Liste).</li>
 <li>Titel, Meldeschluss, deine E-Mail-Adresse und einen Hinweis (z. B. Treffpunkt) eintragen.</li>
-<li>Wettkampfklassen ankreuzen – bei mehreren Wettkämpfen am selben Tag und Ort können alle in <b>einen</b> Meldebogen. <b>Jahrgänge, Formular-Klasse und Jungen/Mädchen setzt die App selbst</b> (Mixed = Jungen und Mädchen, III/S = Jungen oder Mädchen je nach Wettkampf). Der Meldebogen prüft die Jahrgänge dann.</li>
-<li>Für die <b>offizielle Schülerliste</b> sind „Veranstaltung“, „Formular-WK“ (z. B. <i>III MIX</i>) und Jungen/Mädchen schon passend vorausgewählt – kurz prüfen.</li>
-<li><span class="btnl">Meldebogen herunterladen</span> – es entsteht eine <b>ZIP-Datei</b> (z. B. <i>Meldebogen_Stadtfinale_Badminton_2027.zip</i>) im Download-Ordner. Darin: der Meldebogen (.html) und eine <b>Anleitung_Meldebogen.txt</b> für die Schulen mit Veranstaltung, Meldeschluss, Rücksendeadresse und allen Schritten.</li>
+<li>Wettkampfklassen ankreuzen – bei mehreren Wettkämpfen am selben Tag und Ort können alle in <b>einen</b> Meldebogen. <b>Jahrgänge, Formular-Klasse und Jungen/Mädchen setzt die App selbst</b> (<span class="B">Mixed = Jungen und Mädchen, III/S = Jungen oder Mädchen je nach Wettkampf</span><span class="T">Tischtennis: Jungen oder Mädchen je nach Wettkampf</span>). Der Meldebogen prüft die Jahrgänge dann.</li>
+<li>Für die <b>offizielle Schülerliste</b> sind „Veranstaltung“, „Formular-WK“ (z. B. <i><span class="B">III MIX</span><span class="T">III/1</span></i>) und Jungen/Mädchen schon passend vorausgewählt – kurz prüfen.</li>
+<li><span class="btnl">Meldebogen herunterladen</span> – es entsteht eine <b>ZIP-Datei</b> (z. B. <i>Meldebogen_Kreisfinale_<span class="B">Badminton</span><span class="T">Tischtennis</span>_2027.zip</i>) im Download-Ordner. Darin: der Meldebogen (.html) und eine <b>Anleitung_Meldebogen.txt</b> für die Schulen mit Veranstaltung, Meldeschluss, Rücksendeadresse und allen Schritten.</li>
 <li>Die ZIP-Datei <b>per E-Mail als Anhang</b> an alle Schulen schicken. (Reine .html-Anhänge werden von vielen Mailprogrammen und Schulfiltern blockiert, deshalb die ZIP.)</li>
 </ol>
 <div class="tip">Das Erstellen braucht Internet (die Vorlage wird von der Webseite geladen). Die fertige Datei funktioniert bei den Schulen ohne Internet.</div>
@@ -113,13 +121,14 @@ footer{color:var(--muted);font-size:13px;text-align:center;padding:10px}
 <ol>
 <li>ZIP-Anhang speichern und <b>entpacken</b> (Windows: Rechtsklick → „Alle extrahieren“, Mac: Doppelklick). Dann den Meldebogen (.html) mit Doppelklick im Browser öffnen. Die Anleitung liegt als .txt daneben.</li>
 <li>Schule, Ansprechpartner und E-Mail eintragen.</li>
-<li>Auf die Wettkampfklasse klicken → Mannschaft anlegen. Betreuer, 4 Jungen und 4 Mädchen <b>nach Spielstärke</b> (1. = stärkste/r), dazu bis zu 2 Ersatzspieler mit Jahrgang und Klasse.</li>
-<li>Freiwillig: <b>Standard-Aufstellung</b> – wer spielt welches der 7 Spiele? Sie gilt am Wettkampftag für alle Begegnungen und kann dort noch geändert werden („Vorschlag nach Spielstärke“ hilft).</li>
+<li class="onlyB">Auf die Wettkampfklasse klicken → Mannschaft anlegen. Betreuer, 4 Jungen und 4 Mädchen <b>nach Spielstärke</b> (1. = stärkste/r), dazu bis zu 2 Ersatzspieler mit Jahrgang und Klasse.</li>
+<li class="onlyB">Freiwillig: <b>Standard-Aufstellung</b> – wer spielt welches der 7 Spiele? Sie gilt am Wettkampftag für alle Begegnungen und kann dort noch geändert werden („Vorschlag nach Spielstärke“ hilft).</li>
+<li class="onlyT">Auf die Wettkampfklasse klicken → Mannschaft anlegen. Betreuer und die Spieler als <b>Rangliste</b> Nr. 1–7 (WK III/2 und IV Mädchen: Nr. 1–5), Reihenfolge nach QTTR-Wert, Nr. 1 = stärkste/r. Mindestens 6 (bzw. 4). Bei <b>WK III/2 und IV Jungen</b> dürfen bis zu 3 Mädchen mitspielen – in der Spalte „Mädchen“ ankreuzen, der Bogen prüft die Höchstzahl. Eine Aufstellung gibt es im Meldebogen nicht: Wer Einzel und Doppel spielt, wird vor jeder Begegnung abgegeben.</li>
 <li>Der Bogen prüft fehlende Angaben, Jahrgänge und doppelte Namen.</li>
-<li><span class="btnl">💾 Meldung als Datei speichern</span> → es entsteht <i>Meldung_Badminton_….json</i> → per E-Mail zurückschicken.</li>
+<li><span class="btnl">💾 Meldung als Datei speichern</span> → es entsteht <i>Meldung_<span class="B">Badminton</span><span class="T">Tischtennis</span>_….json</i> → per E-Mail zurückschicken.</li>
 <li>Die Eingaben bleiben nur in dem Browser, in dem sie gemacht wurden, und werden <b>3 Tage nach der letzten Änderung automatisch gelöscht</b>. In einem anderen Browser oder an einem anderen Computer ist der Bogen leer – dann mit <span class="btnl">📂 Gespeicherte Meldung öffnen</span> die .json-Datei laden statt neu einzutippen. Sofort löschen: <span class="btnl">🗑 Alle Eingaben löschen</span>.</li>
 <li><span class="btnl">📄 Offizielle Schülerliste (PDF)</span> → das Formular „Schülerliste“ der Landesstelle für den Schulsport wird automatisch ausgefüllt (eine Seite je Mannschaft). Ausdrucken, von Betreuer:in und Schulleitung unterschreiben, Schulstempel – und <b>am Wettkampftag vor Beginn beim Wettkampfleiter abgeben</b>.</li>
-<li><b>Rangliste – nur falls die Schule noch keine hat</b> (z. B. weil sie ohne Kreis- oder Stadtfinale direkt einsteigt): bei der Mannschaft „Rangliste“ aufklappen, <b>„Wir brauchen eine neue Rangliste“</b> ankreuzen. Die Liste wird aus der Mannschaft vorbelegt; mit ▲▼ die Plätze von Hand ordnen, weitere Schüler:innen ergänzen (bis 15). <span class="btnl">Mannschaft nach Rangliste ordnen</span> passt die Platzziffern der Mannschaft an. <span class="btnl">📄 Rangliste (PDF)</span> füllt das Formular „Rangliste Badminton“ der Landesstelle aus – eine Rangliste je Mannschaft. Bei gemischten Wettbewerben gilt sie fest für Jungen und Mädchen; bei reinen Jungen- oder Mädchen-Wettbewerben wählt die Schule „Jungen“ oder „Mädchen“ (das andere wird auf dem Formular gestrichen). Ausdrucken und mitbringen; du bestätigst sie mit Datum und Unterschrift und gibst sie nach dem Wettkampf zurück.</li>
+<li class="onlyB"><b>Rangliste – nur falls die Schule noch keine hat</b> (z. B. weil sie ohne Kreis- oder Stadtfinale direkt einsteigt): bei der Mannschaft „Rangliste“ aufklappen, <b>„Wir brauchen eine neue Rangliste“</b> ankreuzen. Die Liste wird aus der Mannschaft vorbelegt; mit ▲▼ die Plätze von Hand ordnen, weitere Schüler:innen ergänzen (bis 15). <span class="btnl">Mannschaft nach Rangliste ordnen</span> passt die Platzziffern der Mannschaft an. <span class="btnl">📄 Rangliste (PDF)</span> füllt das Formular „Rangliste Badminton“ der Landesstelle aus – eine Rangliste je Mannschaft. Bei gemischten Wettbewerben gilt sie fest für Jungen und Mädchen; bei reinen Jungen- oder Mädchen-Wettbewerben wählt die Schule „Jungen“ oder „Mädchen“ (das andere wird auf dem Formular gestrichen). Ausdrucken und mitbringen; du bestätigst sie mit Datum und Unterschrift und gibst sie nach dem Wettkampf zurück.</li>
 </ol>
 <div class="tip">Die Schülerliste muss unterschrieben sein, deshalb bleibt sie auf Papier. Die Klasse steht nur auf der Schülerliste und wird <b>nicht</b> mit der .json-Datei verschickt.</div>
 <h3>C) Einlesen (Wettkampfleitung)</h3>
@@ -129,21 +138,21 @@ footer{color:var(--muted);font-size:13px;text-align:center;padding:10px}
 <li>Schickt eine Schule eine korrigierte Meldung, einfach noch einmal importieren – sie ersetzt die alte.</li>
 </ol>
 <p>Ohne Meldebogen geht es auch: Namen direkt unter <span class="btnl">2 Mannschaften</span> eintragen oder mit <span class="btnl">Liste einfügen</span> aus einer Mail kopieren.</p>
-<h3>D) Ins alte Excel-Programm übernehmen (falls gewünscht)</h3>
+<div class="onlyB"><h3>D) Ins alte Excel-Programm übernehmen (falls gewünscht)</h3>
 <p>Ganz unten im Reiter <span class="btnl">2 Mannschaften</span> steht der Kasten „Für das alte Excel-Programm“. Im Excel-Auswertungsprogramm (Blatt „Rahmendaten“):</p>
 <ol>
 <li><span class="btnl">📋 1. Schulnamen → Zelle C14</span> klicken, in Excel auf <b>C14</b> klicken, einfügen (<kbd>Strg</kbd>/<kbd>⌘</kbd> + <kbd>V</kbd>).</li>
 <li><span class="btnl">📋 2. Spieler → Zelle C16</span> klicken, in Excel auf <b>C16</b> klicken, einfügen.</li>
 <li>Bei Bedarf Ebene (D3), Wettkampfklasse (D5), Ort (D7) und Datum (D8) einzeln kopieren.</li>
 </ol>
-<p>Schulen und Spieler werden getrennt kopiert, weil Zeile 15 im Excel-Programm gesperrt ist. Die Reihenfolge A–E entspricht der Auswertung – also <b>nach der Auslosung</b> kopieren. <span class="btnl">⬇ Excel-Datei (.xlsx)</span> speichert zusätzlich eine Excel-Datei mit demselben Aufbau und einer Liste aller Meldungen.</p>
+<p>Schulen und Spieler werden getrennt kopiert, weil Zeile 15 im Excel-Programm gesperrt ist. Die Reihenfolge A–E entspricht der Auswertung – also <b>nach der Auslosung</b> kopieren. <span class="btnl">⬇ Excel-Datei (.xlsx)</span> speichert zusätzlich eine Excel-Datei mit demselben Aufbau und einer Liste aller Meldungen.</p></div>
 </div>
 
 <div class="card" id="geraete"><h2><span class="n">4</span>Geräte vorbereiten</h2>
 <table><tr><th>Gerät</th><th>Was tun (vorher, mit Internet)</th></tr>
 <tr><td><b>Mac/PC der Zentrale</b></td><td>Auswertung öffnen, Wettkampf prüfen. Beim ersten Scannen fragt der Browser nach der <b>Kamera</b> → erlauben. Läuft auf Mac und Windows in Chrome, Edge, Firefox und Safari.</td></tr>
 <tr><td><b>Windows-PC</b></td><td>Kamera für den Browser freigeben: <i>Einstellungen → Datenschutz und Sicherheit → Kamera</i> → „Kamerazugriff“ und „Desktop-Apps den Zugriff erlauben“ einschalten. Laptop: eingebaute Webcam genügt. Stand-PC ohne Kamera: USB-Webcam anschließen, am besten mit <b>Autofokus</b> (billige Kameras mit festem Fokus stellen nahe QR-Codes schlecht scharf). Ein <b>Android-Handy</b> kann unter Windows 11 über „Smartphone-Link“ als Kamera dienen; für ein iPhone braucht es unter Windows eine Zusatz-App (z. B. Camo). Im Scanner oben bei „Kamera“ die gewünschte Kamera wählen – wird gemerkt.</td></tr>
-<tr><td><b>Tablets/Handys an den Feldern</b></td><td>Einmal die Ergebnis-App öffnen (<span class="url" id="u2b"></span>). Danach läuft sie auch ohne Netz. Tipp: Teilen → „Zum Home-Bildschirm“.</td></tr>
+<tr><td><b>Tablets/Handys an den <span class="B">Feldern</span><span class="T">Tischen</span></b></td><td>Einmal die Ergebnis-App öffnen (<span class="url" id="u2b"></span>). Danach läuft sie auch ohne Netz. Tipp: Teilen → „Zum Home-Bildschirm“.</td></tr>
 <tr><td><b>iPhone als Kamera (optional)</b></td><td>Am Mac kann das iPhone als Scanner-Kamera dienen (Integrationskamera): gleiche Apple-ID, WLAN und Bluetooth an, iPhone quer in eine Halterung neben den Mac. Im Scanner oben bei „Kamera“ auswählen – wird gemerkt.</td></tr>
 <tr><td><b>Drucker</b></td><td>Für Betreuer-Zettel, Aushang der Auslosung, Spielbögen und Endergebnis.</td></tr>
 </table>
@@ -157,8 +166,8 @@ footer{color:var(--muted);font-size:13px;text-align:center;padding:10px}
   <li><b>Von Hand eintragen:</b> wenn klassisch mit Losen aus dem Hut gelost wurde – Buchstaben je Schule auswählen.</li></ul>
   Danach zeigt das Fenster den Spielplan; <span class="btnl">🖨 Aushang drucken</span> gibt ein Blatt zum Aufhängen. Mit <span class="btnl">✓ Übernehmen</span> festlegen. Nur möglich, solange noch keine Ergebnisse eingetragen sind. Standard-Aufstellungen und Aufstellungen „gegen Schule X“ werden nach der Auslosung automatisch den richtigen Begegnungen zugeordnet.</li>
 <li><b>Aufstellungen</b> einsammeln: Die Betreuer zeigen dir ihren Aufstellungs-QR am Handy → <span class="btnl">📷 Scannen</span> (weißer Knopf rechts in der grünen Reiterleiste) → prüfen → <span class="btnl">Übernehmen</span>.</li>
-<li><b>Spielen:</b> Reiter <span class="btnl">4 Spielfelder</span> – freie Felder bekommen einen Vorschlag → <span class="btnl">▶ Spiel starten</span> → die Spieler gehen mit ihrem <b>Laufzettel</b> aufs Feld; das Gerät am Feld scannt den QR-Code auf dem Laufzettel. Ein anderes Spiel starten: in „Wartende Spiele“ <span class="btnl">▶ Starten auf …</span> → Feld wählen. <span class="btnl">📱 QR</span> zeigt den Code nur bei Bedarf am Bildschirm (z. B. wenn ein Laufzettel fehlt).</li>
-<li><b>Ergebnisse:</b> Am Spielende bringt das Gerät am Feld (oder ein Helfer) den Ergebnis-QR zur Zentrale → <span class="btnl">📷 Scannen</span> → <span class="btnl">Übernehmen</span>. Das Feld wird frei und bekommt sofort den nächsten Vorschlag.</li>
+<li><b>Spielen:</b> Reiter <span class="btnl">4 <span class="B">Spielfelder</span><span class="T">Tische</span></span> – freie <span class="B">Felder</span><span class="T">Tische</span> bekommen einen Vorschlag → <span class="btnl">▶ Spiel starten</span> → die Spieler gehen mit ihrem <b>Laufzettel</b> <span class="B">aufs Feld</span><span class="T">an den Tisch</span>; das Gerät dort scannt den QR-Code auf dem Laufzettel. Ein anderes Spiel starten: in „Wartende Spiele“ <span class="btnl">▶ Starten auf …</span> → <span class="B">Feld</span><span class="T">Tisch</span> wählen. Eine Begegnung kommt erst dran, wenn beide Schulen ihre vorige Begegnung fertig gespielt haben; gelb markierte Spiele könnten schon vorgezogen werden. <span class="btnl">📱 QR</span> zeigt den Code nur bei Bedarf am Bildschirm (z. B. wenn ein Laufzettel fehlt).</li>
+<li><b>Ergebnisse:</b> Am Spielende bringt das Gerät (oder ein Helfer) den Ergebnis-QR zur Zentrale → <span class="btnl">📷 Scannen</span> → <span class="btnl">Übernehmen</span>. <span class="B">Das Feld</span><span class="T">Der Tisch</span> wird frei und bekommt sofort den nächsten Vorschlag.</li>
 <li>Zwischendurch: Reiter <span class="btnl">7 Drucken</span> → <span class="btnl">Neue fertige Spielbögen</span> für die Unterschriften.</li>
 </ol>
 </div>
@@ -168,57 +177,63 @@ footer{color:var(--muted);font-size:13px;text-align:center;padding:10px}
 <ol>
 <li>Den <b>QR-Code auf dem Betreuer-Zettel</b> mit der Kamera-App des Handys scannen → die Betreuer-Seite öffnet sich mit Ihrer Mannschaft.</li>
 <li><b>Ihren Namen</b> eintragen.</li>
-<li><b>Krankes Kind?</b> Den Namen einfach überschreiben – die Ersatzperson übernimmt diesen Platz. Gemeldete Ersatzspieler werden vorgeschlagen. <span class="btnl">↺</span> stellt den ursprünglichen Namen wieder her.</li>
-<li><b>Standard-Aufstellung:</b> Für jedes der 7 Spiele die Spieler auswählen. Sie gilt für <b>alle</b> Begegnungen. Wurde sie schon im Meldebogen abgegeben, ist sie bereits eingetragen. Hilfe: <span class="btnl">Vorschlag nach Platzziffer</span>.</li>
-<li><b>Gegen eine bestimmte Schule anders spielen?</b> Oben „gegen …“ wählen, <span class="btnl">Standard übernehmen</span> und ändern. Alle anderen Begegnungen behalten die Standard-Aufstellung.</li>
-<li>Hinweise beachten: höchstens <b>2 Einsätze</b> pro Kind, höchstens <b>1 Einzel</b>, im Mixed ein Junge und ein Mädchen.</li>
-<li><span class="btnl">QR für die Turnierleitung zeigen</span> → der Turnierleitung zeigen. Mit <span class="btnl">✕</span> oder <span class="btnl">← Zurück zur Aufstellung</span> geht es zurück. Für die Standard-Aufstellung und jede Sonder-Aufstellung einen eigenen Code zeigen.</li>
+<li class="onlyB"><b>Krankes Kind?</b> Den Namen einfach überschreiben – die Ersatzperson übernimmt diesen Platz. Gemeldete Ersatzspieler werden vorgeschlagen. <span class="btnl">↺</span> stellt den ursprünglichen Namen wieder her.</li>
+<li class="onlyB"><b>Standard-Aufstellung:</b> Für jedes der 7 Spiele die Spieler auswählen. Sie gilt für <b>alle</b> Begegnungen. Wurde sie schon im Meldebogen abgegeben, ist sie bereits eingetragen. Hilfe: <span class="btnl">Vorschlag nach Platzziffer</span>.</li>
+<li class="onlyB"><b>Gegen eine bestimmte Schule anders spielen?</b> Oben „gegen …“ wählen, <span class="btnl">Standard übernehmen</span> und ändern. Alle anderen Begegnungen behalten die Standard-Aufstellung.</li>
+<li class="onlyB">Hinweise beachten: höchstens <b>2 Einsätze</b> pro Kind, höchstens <b>1 Einzel</b>, im Mixed ein Junge und ein Mädchen.</li>
+<li class="onlyT"><b>Aufstellung je Gegner:</b> Oben „gegen …“ die Schule wählen. Dann die <b>Einzel-Positionen 1–6</b> (WK III/2 und IV Mädchen: 1–4) aus der Rangliste besetzen – in Ranglisten-Reihenfolge – und die <b>drei Doppel</b>. <span class="btnl">Vorschlag nach Rangliste</span> füllt alles regelgerecht vor. Gegen jede Schule darf die Aufstellung anders sein.</li>
+<li class="onlyT">Die Seite prüft die Regeln der Ausschreibung: Einzel in Ranglisten-Reihenfolge; die Spieler auf Position 1–4 spielen im 1. oder 2. Doppel; im 3. Doppel nur Spieler ab Position 5; jeder nur ein Doppel. Mädchen WK III/2 und IV: das 3. Doppel ist frei, darf aber nicht gleich dem 1. oder 2. Doppel sein, und die Summe der Ranglistenplätze muss mindestens 5 sein.</li>
+<li><span class="btnl">QR für die Turnierleitung zeigen</span> → der Turnierleitung zeigen. Mit <span class="btnl">✕</span> oder <span class="btnl">← Zurück zur Aufstellung</span> geht es zurück. <span class="B">Für die Standard-Aufstellung und jede Sonder-Aufstellung einen eigenen Code zeigen.</span><span class="T">Für jede Begegnung einen eigenen Code zeigen – die Gegner sehen die Aufstellung nicht.</span></li>
 </ol>
 <div class="tip">Das alles geht schon <b>vor der Auslosung</b>: Die Zuordnung zu den Begegnungen übernimmt die Auswertung. Beim K.-o.-System wird eine Aufstellung „gegen Schule X“ automatisch eingetragen, sobald feststeht, dass ihr im Finale oder Spiel um Platz 3 gegen diese Schule spielt.</div>
 </div>
 
-<div class="card" id="feld"><h2><span class="n">7</span>Am Feld: Ergebnis eintragen (Tablet/Handy)</h2>
+<div class="card" id="feld"><h2><span class="n">7</span>Am <span class="B">Feld</span><span class="T">Tisch</span>: Ergebnis eintragen (Tablet/Handy)</h2>
 <ol>
-<li>Laufzettel-QR (am Bildschirm der Zentrale oder auf dem Papier-Laufzettel) mit der <b>Kamera-App</b> scannen → oben stehen Spiel, Feld, Schulen und Spieler.</li>
-<li>Nach dem Spiel die <b>Sätze</b> eintragen, z. B. 21 : 15. Nach zwei Ziffern springt der Cursor weiter.</li>
-<li>Unmögliche Ergebnisse (z. B. 21:20) werden rot markiert. Der <b>3. Satz</b> wird erst bei 1:1 freigegeben.</li>
+<li>Laufzettel-QR (am Bildschirm der Zentrale oder auf dem Papier-Laufzettel) mit der <b>Kamera-App</b> scannen → oben stehen Spiel, <span class="B">Feld</span><span class="T">Tisch</span>, Schulen und Spieler.</li>
+<li>Nach dem Spiel die <b>Sätze</b> eintragen, z. B. <span class="B">21 : 15</span><span class="T">11 : 7</span>. Nach zwei Ziffern springt der Cursor weiter.</li>
+<li class="onlyB">Unmögliche Ergebnisse (z. B. 21:20) werden rot markiert. Der <b>3. Satz</b> wird erst bei 1:1 freigegeben.</li>
+<li class="onlyT">Ein Satz geht bis 11, ab 10:10 mit zwei Punkten Vorsprung (z. B. 12:10). Unmögliche Ergebnisse (z. B. 11:10) werden rot markiert. Gewonnen hat, wer 3 Sätze hat – der 4. und 5. Satz erscheinen nur, wenn sie gebraucht werden.</li>
 <li><span class="btnl">Ergebnis bestätigen</span> → der <b>Ergebnis-QR</b> erscheint → an der Zentrale scannen lassen.</li>
 <li>Fehler bemerkt? <span class="btnl">✎ Ergebnis korrigieren</span>. Nächstes Spiel: einfach den nächsten Laufzettel-QR scannen. <span class="btnl">☰</span> führt zur Übersicht.</li>
 </ol>
 </div>
 
-<div class="card" id="zentrale"><h2><span class="n">8</span>An der Zentrale: Felder &amp; Scannen</h2>
-<h3>Feldvorschläge</h3>
-<p>Vorgeschlagen werden nur Spiele, deren Spieler gerade <b>auf keinem Feld</b> stehen. Ist der nächste Spieler noch beschäftigt, kommt automatisch ein anderes Spiel dran. Spieler mit vielen offenen Spielen kommen zuerst – so läuft das Turnier zügig durch. Wählst du von Hand ein Spiel, dessen Spieler noch spielt, erscheint eine Warnung.</p>
+<div class="card" id="zentrale"><h2><span class="n">8</span>An der Zentrale: <span class="B">Felder</span><span class="T">Tische</span> &amp; Scannen</h2>
+<h3><span class="B">Feldvorschläge</span><span class="T">Tischvorschläge</span></h3>
+<p>Vorgeschlagen werden nur Spiele, deren Spieler gerade <b><span class="B">auf keinem Feld</span><span class="T">an keinem Tisch</span></b> stehen. Kein Spieler erscheint gleichzeitig in zwei Vorschlägen, auch wenn eine Aufstellung noch fehlt.<span class="T"> Mit „Schluss bei 5 Punkten“ entfallen die restlichen Spiele einer entschiedenen Begegnung und werden nicht mehr vorgeschlagen.</span> Ist der nächste Spieler noch beschäftigt, kommt automatisch ein anderes Spiel dran. Spieler mit vielen offenen Spielen kommen zuerst – so läuft das Turnier zügig durch. Wählst du von Hand ein Spiel, dessen Spieler noch spielt, erscheint eine Warnung.</p>
 <h3>Scanner</h3>
 <p><span class="btnl">📷 Scannen</span> liest beides: <b>Ergebnis-QR</b> (Tablet/Handy) und <b>Aufstellungs-QR</b> (Betreuer). Der Scanner bleibt offen – einfach das nächste Gerät davorhalten. Abstand etwa 30 cm, Helligkeit am Gerät hoch.</p>
 <h3>Von Hand eintragen</h3>
-<p>Reiter <span class="btnl">3 Begegnungen</span> → Begegnung antippen → Spielbogen. Spieler auswählen und Sätze eintippen. Auch hier wird der 3. Satz erst bei 1:1 freigegeben.</p>
+<p>Reiter <span class="btnl">3 Begegnungen</span> → Begegnung antippen → Spielbogen. <span class="B">Spieler auswählen und Sätze eintippen. Auch hier wird der 3. Satz erst bei 1:1 freigegeben.</span><span class="T">Oben die Einzel-Positionen und Doppel beider Schulen eintragen (die App warnt bei Regelverstößen), unten die Sätze eintippen.</span> Ein Satz zählt erst, wenn beide Seiten eingetragen sind.</p>
 <h3>Drucken</h3>
 <table><tr><th>Was</th><th>Wo</th></tr>
 <tr><td>Neue fertige Spielbögen (Sammeldruck)</td><td>Reiter 7 Drucken</td></tr>
 <tr><td>Komplettpaket: Endergebnis + alle Spielbögen</td><td>Reiter 7 Drucken</td></tr>
-<tr><td><b>Spielbogen</b> = Originalformular „Badminton – Spielbogen“ der Landesstelle, fertig ausgefüllt (Veranstaltung, Datum, Ort, WK, Schulen, Mannschaftsaufstellung, alle Spieler, Sätze, Spiele/Sätze/Bälle, Summen, Sieger). Öffnet sich als PDF in einem neuen Tab, dort drucken oder speichern. Vor dem Spiel gedruckt: nur Kopf und Aufstellung.</td><td>Reiter 7 Drucken (neue/alle fertigen, Auswahl, einzeln) oder im Spielbogen „🖨 Spielbogen“</td></tr>
-<tr><td>Laufzettel mit QR und Ergebnis-Kästchen (je Spiel ein Streifen, eine Seite pro Begegnung)</td><td>Reiter 7 Drucken oder im Spielbogen „🖨 Laufzettel“</td></tr>
+<tr><td><b>Spielbogen</b> = Originalformular „<span class="B">Badminton</span><span class="T">Tischtennis</span> – Spielbogen“ der Landesstelle, fertig ausgefüllt (Veranstaltung, Datum, Ort, WK, Schulen, Mannschaftsaufstellung, <span class="B">alle Spieler, Sätze, Spiele/Sätze/Bälle, Summen, Sieger</span><span class="T">Einzel-Positionen mit Ranglistennummer, Doppel, alle Sätze, Sätze und Punkte je Spiel, entfallene Spiele, Sieger</span>, Klarnamen an den Unterschriften). Öffnet sich als PDF in einem neuen Tab, dort drucken oder speichern. Vor dem Spiel gedruckt: nur Kopf und Aufstellung.</td><td>Reiter 7 Drucken (neue/alle fertigen, Auswahl, einzeln) oder im Spielbogen „🖨 Spielbogen“</td></tr>
+<tr><td>Laufzettel mit QR und Ergebnis-Kästchen (je Spiel ein Streifen<span class="B"></span><span class="T">, fünf Sätze</span>, eine Seite pro Begegnung)</td><td>Reiter 7 Drucken oder im Spielbogen „🖨 Laufzettel“</td></tr>
 <tr><td>Betreuer-Zettel</td><td>Ablauf-Liste oder Reiter 7 Drucken</td></tr>
 <tr><td>Aushang Auslosung</td><td>Auslosungs-Fenster</td></tr>
 <tr><td>Aufstellungen je Begegnung (Aushang, zwei pro Seite)</td><td>Reiter 7 Drucken (alle oder einzeln) oder im Spielbogen „🖨 Aufstellung“</td></tr>
 <tr><td>Aufstellungsprotokoll: abgegebene und tatsächlich gespielte Aufstellung je Begegnung (zur Dokumentation, z.&nbsp;B. als PDF)</td><td>Reiter 7 Drucken „🖨 Aufstellungsprotokoll“ oder im Spielbogen „🖨 Protokoll“. Die Aufstellung, die eine Schule für eine Begegnung abgegeben hat, wird beim Beginn der Begegnung festgehalten – jede Begegnung einzeln, also auch verschiedene Aufstellungen gegen verschiedene Gegner. Spätere Änderungen erscheinen rot als Abweichung, ebenso woher die Aufstellung kam (Meldebogen, Betreuer-QR, Turnierleitung). Spätere Ersatz-Änderungen verändern bereits gespielte Spiele im Protokoll nicht.</td></tr>
-<tr><td>Feldschilder 1 bis Anzahl der Felder (große Feldnummer zweimal pro A4-Seite, die obere auf dem Kopf: an der Linie falten und übers Netz hängen)</td><td>Reiter 7 Drucken</td></tr>
+<tr><td><span class="B">Feldschilder 1 bis Anzahl der Felder (große Feldnummer zweimal pro A4-Seite, die obere auf dem Kopf: an der Linie falten und übers Netz hängen)</span><span class="T">Tischschilder 1 bis Anzahl der Tische (große Nummer zweimal pro A4-Seite: falten und als Aufsteller hinstellen)</span></td><td>Reiter 7 Drucken</td></tr>
 </table>
 <p>Im Druckdialog <b>„Als PDF sichern“</b> wählen – der Dateiname mit Paarung (z. B. „Spielbogen WK II Schule A - Schule B“) ist schon vorgeschlagen.</p>
 </div>
 
-<div class="card" id="handschrift"><h2><span class="n">8b</span>Handschriftliche Ergebnisse vom Laufzettel einlesen</h2>
+<div class="card" id="handschrift"><h2><span class="n">8b</span><span class="B">Handschriftliche Ergebnisse vom Laufzettel einlesen</span><span class="T">Laufzettel einlesen</span></h2>
+<p class="onlyT">Bei Tischtennis gibt es <b>keine Handschrift-Erkennung</b>. Auf dem Laufzettel stehen fünf Satzkästchen je Seite. In der Zentrale den QR-Code des Zettels mit <span class="btnl">📷 Scannen</span> lesen – es öffnet sich das passende Spiel mit Eingabefeldern, dort die Sätze vom Zettel abtippen und übernehmen.</p>
+<div class="onlyB">
 <p>Ohne Tablet oder Handy am Feld geht es auch auf Papier: Jedes Spiel hat auf dem Laufzettel einen Streifen mit QR-Code und 12 Kästchen (drei Sätze, je zwei Kästchen pro Mannschaft).</p>
 <ol>
 <li><b>Ausfüllen:</b> eine Ziffer pro Kästchen, gut lesbar mit dunklem Stift. Einstellige Zahlen am besten ins <b>rechte</b> Kästchen (z. B. leer | 9). Steht die Ziffer links, liest die App sie genauso. Mittig über beide Kästchen geschrieben klappt es meistens, dann aber genauer prüfen. Den 3. Satz nur bei 1:1 eintragen.</li>
 <li><b>Einlesen:</b> In der Zentrale auf <span class="btnl">📷 Scannen</span> und den Zettel ruhig und möglichst gerade vor die Kamera halten, so nah, dass der QR-Code gut sichtbar ist. Oder: den Zettel mit dem Handy fotografieren und unter <span class="btnl">📄 Foto eines Laufzettels öffnen</span> laden. Ein Foto ist meist schärfer als die Webcam.</li>
 <li><b>Prüfen und übernehmen:</b> Die App zeigt den entzerrten Ausschnitt der Kästchen und daneben ihre Lesart. Vergleiche beides, korrigiere bei Bedarf und klicke auf <span class="btnl">Übernehmen</span>. Mit „bitte genau prüfen“ markiert die App unsichere Lesarten, darunter stehen andere mögliche Lesarten zum Anklicken.</li>
 </ol>
-<p class="note"><b>Wichtig:</b> Die App übernimmt nie selbst, du bestätigst immer. In Tests mit simulierten Fotos waren etwa 97 % der Zettel auf Anhieb komplett richtig gelesen. Fehler kamen fast nur bei sehr unordentlichen Ziffern vor. Ein Blick auf den Ausschnitt genügt. Die App prüft zusätzlich die Badmintonregeln (z. B. 21:20 ist kein gültiger Satz) und wählt die wahrscheinlichste gültige Lesart. Alles läuft im Browser, es wird nichts verschickt. Zettel aus einem parallel laufenden Wettkampf werden automatisch dem richtigen Wettkampf zugeordnet (Hinweis im Dialog), egal welcher gerade geöffnet ist.</p>
+<p class="note"><b>Wichtig:</b> Die App übernimmt nie selbst, du bestätigst immer. In Tests mit simulierten Fotos waren etwa 97 % der Zettel auf Anhieb komplett richtig gelesen. Fehler kamen fast nur bei sehr unordentlichen Ziffern vor. Ein Blick auf den Ausschnitt genügt. Die App prüft zusätzlich die Badmintonregeln (z. B. 21:20 ist kein gültiger Satz) und wählt die wahrscheinlichste gültige Lesart. Alles läuft im Browser, es wird nichts verschickt. Zettel aus einem parallel laufenden Wettkampf werden automatisch dem richtigen Wettkampf zugeordnet (Hinweis im Dialog), egal welcher gerade geöffnet ist.</p></div>
 </div>
 <div class="card" id="wertung"><h2><span class="n">9</span>Spielmodus und Wertung</h2>
+<div class="onlyB">
 <h3>Eine Begegnung</h3>
 <p>7 Spiele: 1. Jungeneinzel, 1. Mädcheneinzel, 2. Jungeneinzel, 2. Mädcheneinzel, Jungendoppel, Mädchendoppel, Mixed. Ein Satz geht bis 21 Punkte mit 2 Punkten Vorsprung, spätestens 30:29. Gewonnen hat, wer 2 Sätze gewinnt.</p>
 <h3>Wettkampfklassen</h3>
@@ -236,23 +251,38 @@ footer{color:var(--muted);font-size:13px;text-align:center;padding:10px}
 <li>Betreuer-App, Meldebogen (5 Spieler, kein Ersatz), Schülerliste, Rangliste, Ergebnis-App und Laufzettel stellen sich automatisch auf III/S um. Der <b>Spielbogen</b> ist bei III/S der App-eigene Bogen mit 6 Spielen, weil das Originalformular der Landesstelle nur die 7 Spiele der gemischten Klassen hat.</li>
 <li>III/S und gemischte Wettkämpfe können gemeinsam in einer Halle laufen.</li>
 </ul>
+</div>
+<div class="onlyT">
+<h3>Eine Begegnung</h3>
+<p><b>9 Spiele</b> in dieser Reihenfolge (wie auf dem Spielbogen der Landesstelle): 1. Doppel, 2. Doppel, 5. Einzel, 6. Einzel, 1.–4. Einzel, 3. Doppel. Bei <b>WK III/2 und IV Mädchen 7 Spiele</b>: 1. Doppel, 2. Doppel, 1.–4. Einzel, 3. Doppel. Paarungen: Einzel A1–B1 … A6–B6, Doppel D1–D1, D2–D2, D3–D3. Ein Satz geht bis 11 Punkte, ab 10:10 mit zwei Punkten Vorsprung. Gewonnen hat, wer <b>3 Sätze</b> gewinnt. Jedes gewonnene Spiel gibt einen Punkt für das Gesamtergebnis.</p>
+<p><b>Schluss bei Mehrheit</b> (Rahmendaten): Mit Haken endet eine Begegnung, sobald eine Schule 5 Punkte (bei 7 Spielen: 4) hat – so steht es für Zweierbegegnungen in der Ausschreibung. Ohne Haken werden alle Spiele ausgespielt, wie bei Turnieren und im Landesfinale.</p>
+<h3>Wettkampfklassen</h3>
+<table><tr><th>Klasse</th><th>Jahrgang</th><th>Mannschaft</th></tr>
+<tr><td>WK II (U18)</td><td>2010 und jünger</td><td>Jungen oder Mädchen, 6–7 Spieler/innen, 9 Spiele</td></tr>
+<tr><td>WK III/1 (U16)</td><td>2012 und jünger</td><td>Jungen oder Mädchen, 6–7, 9 Spiele</td></tr>
+<tr><td>WK III/2 (MS, FÖS)</td><td>2011 und jünger</td><td>Jungen 6–7 (bis zu 3 Mädchen erlaubt), 9 Spiele · Mädchen 4–5, 7 Spiele</td></tr>
+<tr><td>WK IV</td><td>2014 und jünger</td><td>Jungen 6–7 (bis zu 3 Mädchen erlaubt), 9 Spiele · Mädchen 4–5, 7 Spiele</td></tr></table>
+<h3>Aufstellung</h3>
+<p>Die Mannschaft steht als <b>Rangliste</b> (Nr. 1 = stärkste/r). Vor jeder Begegnung werden die Einzel-Positionen und die drei Doppel festgelegt – gegen jede Schule darf das anders sein. Die App prüft: Einzel in Ranglisten-Reihenfolge; Positionen 1–4 im 1. oder 2. Doppel; im 3. Doppel nur Spieler ab Position 5; jeder nur ein Doppel. Mädchen WK III/2 und IV: das 3. Doppel ist frei, aber nicht gleich dem 1. oder 2. Doppel, und die Summe der Ranglistenplätze mindestens 5.</p>
+</div>
 <h3>Jeder gegen jeden (2–5 Mannschaften)</h3>
-<p>Spielplan wie in den bisherigen Excel-Vorlagen. Sieg = 2:0 Punkte, Unentschieden 1:1. Reihenfolge wie in der JtfO-Ausschreibung: 1. Punkte, 2. Spieldifferenz, 3. Satzdifferenz, 4. Balldifferenz, 5. direkter Vergleich der beteiligten Mannschaften. Bei zwei gleichstehenden Mannschaften entscheidet ihre gegenseitige Begegnung. Bei drei oder mehr zählen nur die Begegnungen untereinander (Punkte, Spiele, Sätze, Bälle). Bleibt es dann gleich, etwa beim Ringtausch A schlägt B, B schlägt C, C schlägt A, teilen sich die Mannschaften den Platz, und die Tabelle weist darauf hin: Entscheidung durch die Wettkampfleitung (z. B. Los). <i>Unterschied zum alten Excel:</i> Das Excel kennt den direkten Vergleich nicht und gibt bei völligem Gleichstand immer denselben Platz aus. Sonst rechnen App und Excel identisch.</p>
+<p><span class="B">Spielplan wie in den bisherigen Excel-Vorlagen. </span><span class="T"></span>Sieg = 2:0 Punkte, Unentschieden 1:1. Reihenfolge wie in der JtfO-Ausschreibung: 1. Punkte, 2. Spieldifferenz, 3. Satzdifferenz, 4. Balldifferenz, 5. direkter Vergleich der beteiligten Mannschaften. Bei zwei gleichstehenden Mannschaften entscheidet ihre gegenseitige Begegnung. Bei drei oder mehr zählen nur die Begegnungen untereinander (Punkte, Spiele, Sätze, Bälle). Bleibt es dann gleich, etwa beim Ringtausch A schlägt B, B schlägt C, C schlägt A, teilen sich die Mannschaften den Platz, und die Tabelle weist darauf hin: Entscheidung durch die Wettkampfleitung (z. B. Los). <span class="B"><i>Unterschied zum alten Excel:</i> Das Excel kennt den direkten Vergleich nicht und gibt bei völligem Gleichstand immer denselben Platz aus. Sonst rechnen App und Excel identisch.</span></p>
 <h3>K.-o.-System (nur bei 4 Mannschaften)</h3>
 <p>Rahmendaten → Spielmodus. Halbfinale 1: A–B, Halbfinale 2: C–D, danach Finale und – abwählbar – Spiel um Platz 3. Finale und Spiel um Platz 3 werden automatisch besetzt, sobald beide Halbfinals entschieden sind. Das Endergebnis zeigt die Platzierung 1–4. Wird ein Halbfinale nachträglich geändert, nachdem im Finale schon gespielt wurde, bleibt die Paarung stehen. Die App zeigt dann unter „Endergebnis“ eine Warnung.</p>
 </div>
 
 <div class="card" id="parallel"><h2><span class="n">10</span>Zwei Wettkampfklassen parallel</h2>
-<p>Laufen zwei Wettkämpfe gleichzeitig in einer Halle (z. B. WK II und WK III), teilen sie sich die Felder. Verbunden werden sie <b>beim Anlegen</b> mit „+ Wettkampf“ (Haken „Gleichzeitig mit … in derselben Halle“) oder jederzeit in <b>1 Rahmendaten → „Gemeinsam auf den Feldern mit“</b>. Ohne diese Verbindung gelten Wettkämpfe mit gleichem Datum und Ort als gemeinsam. Dann gilt: Die Spielfeld-Übersicht zeigt beide, die Vorschläge berücksichtigen beide Turniere, der Scanner trägt jedes Ergebnis im richtigen Wettkampf ein. Trennen: Haken in „Gemeinsam auf den Feldern mit“ entfernen. Wechseln zwischen den Wettkämpfen: Knöpfe in der Leiste „Wettkämpfe“ oben (🔗 = teilt sich die Felder). Einen zweiten Wettkampf für denselben Tag legst du mit <b>+ Wettkampf</b> an; der Haken „Gleicher Tag und Ort“ ist dabei schon gesetzt. <b>💾 Speichern</b> speichert dann alle Wettkämpfe der Halle in <i>einer</i> Datei, <b>📂 Öffnen</b> lädt sie wieder gemeinsam.</p>
-<p><b>Reiter 5 Zeitplan:</b> Eine Tabelle zeigt alle verbundenen Wettkämpfe in eigenen Farben, mit Uhrzeit, Feld, Spiel, Begegnung und erwarteter Spieldauer. Darüber steht, wann jeder Wettkampf voraussichtlich fertig ist, mit einer Spanne „wahrscheinlich … bis …“ aus 24 Probedurchläufen. Vor dem Start trägst du den <b>Beginn</b> und eine <b>Ø Spieldauer</b> ein. Danach misst die App jedes Spiel selbst, von <b>▶ Spiel starten</b> bis zur Eingabe oder zum Scan des Ergebnisses, getrennt nach Einzel und Doppel und je Satz. Ab 3 gemessenen Spielen rechnet sie mit diesen Werten. Aus den bisherigen Ergebnissen (gewonnene Punkte) schätzt sie außerdem die Spielstärke: Bei ausgeglichenen Paarungen (⚖) ist ein 3. Satz wahrscheinlicher, das Spiel dauert also länger. Der Plan rechnet sich nach jedem Ergebnis neu. „🖨 Zeitplan drucken“ gibt ihn auf einer A4-Seite aus. Unter „4 Spielfelder“ stehen die wartenden Spiele aller Wettkämpfe gemischt in genau dieser Reihenfolge, jeweils mit „ca. Uhrzeit · Feld“.</p>
-<p><b>Gleichzeitig fertig werden</b> (Rahmendaten, standardmäßig an): Ist ein Wettkampf kleiner (z. B. 3 statt 5 Mannschaften), hält die App seine Spiele anfangs etwas zurück und verteilt sie über den Tag. Diese Spiele stehen unter „Wartende Spiele“ mit <b>⏸ später</b> und lassen sich jederzeit trotzdem von Hand starten. Ein Feld kann dann auch einmal bewusst frei bleiben. Der größere Wettkampf wird dadurch nicht langsamer, weil er durch seine Spieler begrenzt ist und nicht durch die Felder. In Probeläufen (3 + 5 Mannschaften, 8 Felder) waren beide im Schnitt etwa 5 Minuten nacheinander fertig. Ohne diese Einstellung lagen bei 2 + 5 Mannschaften rund 40 Minuten dazwischen. Wer möglichst schnell durch sein will, nimmt den Haken heraus.</p>
+<p>Laufen zwei Wettkämpfe gleichzeitig in einer Halle (z. B. WK II und WK III), teilen sie sich die <span class="B">Felder</span><span class="T">Tische</span>. Das geht nur innerhalb einer Sportart – Badminton und Tischtennis werden nie gemeinsam geplant. Verbunden werden sie <b>beim Anlegen</b> mit „+ Wettkampf“ (Haken „Gleichzeitig mit … in derselben Halle“) oder jederzeit in <b>1 Rahmendaten → „Gemeinsam auf den <span class="B">Feldern</span><span class="T">Tischen</span> mit“</b>. Ohne diese Verbindung gelten Wettkämpfe mit gleichem Datum und Ort als gemeinsam. Dann gilt: Die <span class="B">Spielfeld</span><span class="T">Tisch</span>-Übersicht zeigt beide, die Vorschläge berücksichtigen beide Turniere, der Scanner trägt jedes Ergebnis im richtigen Wettkampf ein. Trennen: Haken in „Gemeinsam auf den <span class="B">Feldern</span><span class="T">Tischen</span> mit“ entfernen. Wechseln zwischen den Wettkämpfen: Knöpfe in der Leiste „Wettkämpfe“ oben (🔗 = teilt sich die <span class="B">Felder</span><span class="T">Tische</span>). Einen zweiten Wettkampf für denselben Tag legst du mit <b>+ Wettkampf</b> an; der Haken „Gleicher Tag und Ort“ ist dabei schon gesetzt. <b>💾 Speichern</b> speichert dann alle Wettkämpfe der Halle in <i>einer</i> Datei, <b>📂 Öffnen</b> lädt sie wieder gemeinsam.</p>
+<p><b>Reiter 5 Zeitplan:</b> Eine Tabelle zeigt alle verbundenen Wettkämpfe in eigenen Farben, mit Uhrzeit, <span class="B">Feld</span><span class="T">Tisch</span>, Spiel, Begegnung und erwarteter Spieldauer. Darüber steht, wann jeder Wettkampf voraussichtlich fertig ist, mit einer Spanne „wahrscheinlich … bis …“ aus 24 Probedurchläufen. Vor dem Start trägst du den <b>Beginn</b> und eine <b>Ø Spieldauer</b> ein. Danach misst die App jedes Spiel selbst, von <b>▶ Spiel starten</b> bis zur Eingabe oder zum Scan des Ergebnisses, getrennt nach Einzel und Doppel und je Satz. Ab 3 gemessenen Spielen rechnet sie mit diesen Werten. Aus den bisherigen Ergebnissen (gewonnene Punkte) schätzt sie außerdem die Spielstärke: Bei ausgeglichenen Paarungen (⚖) ist ein 3. Satz wahrscheinlicher, das Spiel dauert also länger. Der Plan rechnet sich nach jedem Ergebnis neu. „🖨 Zeitplan drucken“ gibt ihn auf einer A4-Seite aus. Unter „4 <span class="B">Spielfelder</span><span class="T">Tische</span>“ stehen die wartenden Spiele aller Wettkämpfe gemischt in genau dieser Reihenfolge, jeweils mit „ca. Uhrzeit · <span class="B">Feld</span><span class="T">Tisch</span>“.</p>
+<p><b>Gleichzeitig fertig werden</b> (Rahmendaten, standardmäßig an): Ist ein Wettkampf kleiner (z. B. 3 statt 5 Mannschaften), hält die App seine Spiele anfangs etwas zurück und verteilt sie über den Tag. Diese Spiele stehen unter „Wartende Spiele“ mit <b>⏸ später</b> und lassen sich jederzeit trotzdem von Hand starten. <span class="B">Ein Feld</span><span class="T">Ein Tisch</span> kann dann auch einmal bewusst frei bleiben. Der größere Wettkampf wird dadurch nicht langsamer, weil er durch seine Spieler begrenzt ist und nicht durch die <span class="B">Felder</span><span class="T">Tische</span>. In Probeläufen (Badminton, 3 + 5 Mannschaften, 8 Felder) waren beide im Schnitt etwa 5 Minuten nacheinander fertig. Ohne diese Einstellung lagen bei 2 + 5 Mannschaften rund 40 Minuten dazwischen. Wer möglichst schnell durch sein will, nimmt den Haken heraus.</p>
 </div>
 
-<div class="card" id="danach"><h3>Gemeinsame Übersicht mehrerer Wettkämpfe</h3>
-<p>Sind Wettkämpfe in „1 Rahmendaten“ unter „Gemeinsam auf den Feldern mit“ verbunden, zeigen „3 Begegnungen“, „4 Spielfelder“ und „5 Zeitplan“ alle zusammen. Jeder Wettkampf hat ein <b>Farbprofil</b> (in „1 Rahmendaten“ wählbar), das überall gleich verwendet wird. Über die <b>Schalter oben</b> blendest du einzelne Wettkämpfe aus der Anzeige aus – die Feldvorschläge berücksichtigen trotzdem immer alle. In „3 Begegnungen“ schaltet „Gesamtansicht“ zwischen allen Wettkämpfen der Halle und nur dem gewählten Wettkampf um.</p>
-<h2><span class="n">11</span>Nach dem Wettkampf</h2>
+<div class="card"><h3>Gemeinsame Übersicht mehrerer Wettkämpfe</h3>
+<p>Sind Wettkämpfe in „1 Rahmendaten“ unter „Gemeinsam auf den <span class="B">Feldern</span><span class="T">Tischen</span> mit“ verbunden, zeigen „3 Begegnungen“, „4 <span class="B">Spielfelder</span><span class="T">Tische</span>“ und „5 Zeitplan“ alle zusammen. Jeder Wettkampf hat ein <b>Farbprofil</b> (in „1 Rahmendaten“ wählbar), das überall gleich verwendet wird. Über die <b>Schalter oben</b> blendest du einzelne Wettkämpfe aus der Anzeige aus – die Vorschläge berücksichtigen trotzdem immer alle. In „3 Begegnungen“ schaltet „Gesamtansicht“ zwischen allen Wettkämpfen der Halle und nur dem gewählten Wettkampf um.</p>
+</div>
+<div class="card" id="danach"><h2><span class="n">11</span>Nach dem Wettkampf</h2>
 <ol>
-<li>Reiter <span class="btnl">7 Drucken</span> → <span class="btnl">Komplettpaket</span> (Endergebnis + alle Spielbögen) – drucken oder als PDF sichern.</li>
+<li>Reiter <span class="btnl">7 Drucken</span> → <span class="btnl">Komplettpaket</span> oder Reiter <span class="btnl">6 Endergebnis</span> → <span class="btnl">Endergebnis + fertige Spielbögen</span>: eine PDF-Datei mit Endergebnis und allen fertigen Spielbögen.</li>
 <li><span class="btnl">💾 Speichern</span> → Sicherung auf einem dienstlich erlaubten Speicher ablegen.</li>
 <li>Danach den Wettkampf im Browser löschen (Rahmendaten → „Diesen Wettkampf löschen“).</li>
 <li>Ausdrucke mit Namen (Laufzettel, Betreuer-Zettel) einsammeln.</li>
@@ -281,35 +311,27 @@ footer{color:var(--muted);font-size:13px;text-align:center;padding:10px}
 <tr><td>„Dieser Wettkampf ist auf diesem Rechner nicht vorhanden“</td><td>Der QR-Code stammt von einem anderen Rechner oder der Wettkampf wurde gelöscht. Wettkampf mit „📂 Öffnen“ laden.</td></tr>
 <tr><td>Ein Tablet/Handy zeigt noch die alte Version</td><td>Seite einmal mit Internet neu laden.</td></tr>
 <tr><td>Tablet/Handy am Feld fällt aus</td><td>Papier-Laufzettel drucken, Ergebnis an der Zentrale von Hand im Spielbogen eintragen.</td></tr>
-<tr><td>Spieler fällt aus (Verletzung, Krankheit)</td><td>Zuerst ggf. Ersatzspieler einsetzen (im Spielbogen beim nächsten Spiel auswählen). Fehlt danach ein Spieler, wird laut Ausschreibung je fehlendem Spieler ein Spiel kampflos abgegeben: Spielbogen öffnen → unten „Spieler fällt aus …“ aufklappen → „Schule … gibt ab“. Wertung 21:0, 21:0 (Sätze und Bälle), Vermerk „kampflos“ auf dem Spielbogen; das Spiel kommt nicht mehr auf die Felder. „aufheben“ macht es rückgängig.</td></tr>
-<tr><td>Ganze Mannschaft fällt aus</td><td>Reiter „Mannschaften“ → bei der Schule „Mannschaft fällt aus …“ aufklappen → „Mannschaft zieht zurück“. Alle noch offenen Spiele dieser Schule werden kampflos (21:0, 21:0) für die Gegner gewertet, auch später feststehende K.-o.-Spiele; bereits gespielte Ergebnisse bleiben. In der Tabelle steht „(zurückgezogen)“. „Rückzug aufheben“ macht es rückgängig.</td></tr>
+<tr><td>Spieler fällt aus (Verletzung, Krankheit)</td><td>Zuerst ggf. Ersatzspieler einsetzen (im Spielbogen beim nächsten Spiel auswählen). Fehlt danach ein Spieler, wird laut Ausschreibung je fehlendem Spieler ein Spiel kampflos abgegeben: Spielbogen öffnen → unten „Spieler fällt aus …“ aufklappen → „Schule … gibt ab“. Wertung <span class="B">21:0, 21:0</span><span class="T">11:0, 11:0, 11:0</span> (Sätze und Bälle), Vermerk „kampflos“ auf dem Spielbogen; das Spiel wird nicht mehr vorgeschlagen. „aufheben“ macht es rückgängig.</td></tr>
+<tr><td>Ganze Mannschaft fällt aus</td><td>Reiter „Mannschaften“ → bei der Schule „Mannschaft fällt aus …“ aufklappen → „Mannschaft zieht zurück“. Alle noch offenen Spiele dieser Schule werden kampflos (<span class="B">21:0, 21:0</span><span class="T">11:0, 11:0, 11:0</span>) für die Gegner gewertet, auch später feststehende K.-o.-Spiele; bereits gespielte Ergebnisse bleiben. In der Tabelle steht „(zurückgezogen)“. „Rückzug aufheben“ macht es rückgängig.</td></tr>
 <tr><td>Ergebnis-QR oder Laufzettel stammt von vor der Auslosung</td><td>Kein Problem: Die Codes enthalten eine Kennung beider Schulen. Die App ordnet das Ergebnis der richtigen Begegnung zu (und dreht die Sätze, falls die Seiten getauscht sind) und zeigt einen Hinweis. Trotzdem am besten erst auslosen, dann Laufzettel drucken.</td></tr>
 <tr><td>Falsches Ergebnis übernommen</td><td>Spielbogen öffnen und korrigieren oder den richtigen Ergebnis-QR erneut scannen (überschreibt nach Rückfrage).</td></tr>
-<tr><td>Spiel läuft, Feld soll frei werden</td><td>Spielfelder → „Feld freigeben“.</td></tr>
+<tr><td>Spiel läuft, <span class="B">Feld</span><span class="T">Tisch</span> soll frei werden</td><td><span class="B">Spielfelder → „Feld freigeben“.</span><span class="T">Tische → „Tisch freigeben“.</span></td></tr>
 <tr><td>Kind wird während des Turniers krank</td><td>Betreuer ersetzt den Namen auf der Betreuer-Seite und zeigt den Aufstellungs-QR neu – oder du änderst den Namen unter „Mannschaften“.</td></tr>
 <tr><td>Meldebogen lässt sich nicht erstellen</td><td>Internetverbindung prüfen und die Auswertung über die Internet-Adresse öffnen.</td></tr>
 </table>
 </div>
 
-<footer>Auswertungslogik nach dem Excel-Auswertungsprogramm „Badminton 2er–5er-Begegnung“ von Jochen Wöhlte · HTML-Fassung für Schulsport-Wettbewerbe in Bayern<br><a href="rechtliches.html#impressum">Impressum</a> · <a href="rechtliches.html#datenschutz">Datenschutzhinweis</a></footer>
+<footer>Badminton: aufgebaut nach dem Excel-Auswertungsprogramm „Badminton 2er–5er-Begegnung“ von Jochen Wöhlte · Tischtennis: nach der JtfO-Ausschreibung und dem Spielbogen der Landesstelle · Programmierung: André Dippacher<br><a href="rechtliches.html#impressum">Impressum</a> · <a href="rechtliches.html#datenschutz">Datenschutzhinweis</a></footer>
 </main>
 <script>
 (function(){ const base=location.href.replace(/[#?].*$/,"").replace(/handbuch\.html$/,"");
   const set=(id,v)=>{ const e=document.getElementById(id); if(e) e.textContent=v; };
-  set("u1",base); set("u1b",base); set("u2",base+"zaehler.html"); set("u2b",base+"zaehler.html"); set("u3",base+"betreuer.html"); })();
+  set("u1",base); set("u1b",base); set("u2",base+"zaehler.html"); set("u2b",base+"zaehler.html"); set("u3",base+"betreuer.html");
+  /* Sportart: aus der Adresse (?sport=tt), sonst zuletzt gewählt */
+  const q=new URLSearchParams(location.search).get("sport"); let sp=q||(()=>{ try{ return localStorage.getItem("hb_sport"); }catch(e){ return null; } })()||"bad";
+  const apply=v=>{ sp=v; document.body.classList.toggle("tt",v==="tt"); document.querySelectorAll(".sw button").forEach(b=>b.classList.toggle("on",b.dataset.sp===v)); try{ localStorage.setItem("hb_sport",v); }catch(e){} };
+  document.querySelectorAll(".sw button").forEach(b=>b.onclick=()=>apply(b.dataset.sp)); apply(sp); })();
 </script>
-<h2 id="tischtennis">Tischtennis</h2>
-<p>Die Auswertung kann auch <b>Tischtennis</b> nach der JtfO-Ausschreibung. Beim Anlegen eines Wettkampfs (oder in „1 Rahmendaten“) die <b>Sportart „Tischtennis“</b> wählen, dann die Wettkampfklasse: WK II, III/1, III/2 oder IV, jeweils Jungen oder Mädchen. Die Jahrgänge stellt die App automatisch ein.</p>
-<ul>
-<li><b>Spielfolge</b> wie auf dem Spielbogen der Landesstelle: 9 Spiele (D1, D2, E5, E6, E1–E4, D3), bei WK III/2 und IV Mädchen 7 Spiele (D1, D2, E1–E4, D3).</li>
-<li><b>Sätze</b>: bis 11 Punkte, ab 10:10 zwei Punkte Vorsprung, 3 Gewinnsätze (also bis zu 5 Sätze). Die Eingabe gibt den 4. und 5. Satz erst frei, wenn er gebraucht wird.</li>
-<li><b>Rangliste</b>: Unter „2 Mannschaften“ stehen die Spieler als Nr. 1–7 (bzw. 1–5) in Ranglisten-Reihenfolge – so kommen sie auch aus dem Meldebogen.</li>
-<li><b>Aufstellung je Begegnung</b>: Im Spielbogen einer Begegnung oben die Einzel-Positionen 1–6 (bzw. 1–4) und die drei Doppel eintragen – oder die Betreuer geben sie mit der Betreuer-App ab („gegen Schule …“), du scannst nur den Code. Die App prüft die Regeln: Einzel in Ranglisten-Reihenfolge, Positionen 1–4 im 1. oder 2. Doppel, im 3. Doppel nur Spieler ab Position 5, jeder nur ein Doppel (Mädchen-7er: D3 frei, aber nicht gleich D1/D2 und Summe der Ranglistenplätze mindestens 5).</li>
-<li><b>Schluss bei 5 Punkten</b> (bzw. 4 bei 7 Spielen): in „1 Rahmendaten“ einstellbar. Mit Haken endet eine Begegnung, sobald eine Schule die Mehrheit hat; die restlichen Spiele entfallen und werden nicht mehr vorgeschlagen. Ohne Haken wird alles ausgespielt (Turniere, Landesfinale).</li>
-<li><b>Tische</b> statt Felder: Reiter „4 Tische“, Tischschilder zum Aufstellen, Vorschläge und Zeitplan wie beim Badminton.</li>
-<li><b>Laufzettel</b> mit fünf Satzkästchen je Seite und QR-Code für die Ergebnis-App. Die Handschrift-Erkennung gibt es nur beim Badminton – bei Tischtennis öffnet der Scan des Laufzettels ein Eingabefeld zum Abtippen.</li>
-<li><b>Spielbogen</b>: Das Original-Formular „Tischtennis – Spielbogen“ der Landesstelle wird ausgefüllt (Aufstellung, Doppel, Sätze, Sätze- und Punktestand, Sieger, Klarnamen an den Unterschriften). Entfallene Spiele sind als „entfällt“ markiert.</li>
-<li><b>Wertung</b> der Tabelle: Punkte, Spiel-, Satz-, Balldifferenz.</li>
-</ul>
+
 </body>
 </html>

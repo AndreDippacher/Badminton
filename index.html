@@ -297,8 +297,8 @@ video#scv{width:100%;max-height:50vh;border-radius:12px;background:#000;transfor
 <div class="app">
 <header class="top">
   <div class="top-row">
-    <div class="brand"><span id="brandT">🏸 Badminton-Wettkampf</span> <small id="hdrSub"></small> <span title="Programmstand – nach einem Update muss hier die neue Nummer stehen" style="font-size:10px;opacity:.55;font-weight:400">Stand 67</span></div>
-    <a class="tbtn" href="handbuch.html" target="_blank" rel="noopener" style="text-decoration:none">📖 Handbuch</a>
+    <div class="brand"><span id="brandT">🏸 Badminton-Wettkampf</span> <small id="hdrSub"></small> <span id="appv" title="Programmstand – nach einem Update muss hier die neue Nummer stehen" style="font-size:10px;opacity:.55;font-weight:400"></span></div>
+    <a class="tbtn" id="hbLink" href="handbuch.html" target="_blank" rel="noopener" style="text-decoration:none">📖 Handbuch</a>
     <button class="tbtn" id="bSave" title="Als Datei speichern">💾 Speichern</button>
     <button class="tbtn" id="bLoad" title="Datei öffnen">📂 Öffnen</button>
     <button class="tbtn" id="bPrint">🖨 Drucken</button>
@@ -324,6 +324,7 @@ video#scv{width:100%;max-height:50vh;border-radius:12px;background:#000;transfor
 <input type="file" id="xlsIn" accept=".xlsx" class="hide">
 <input type="file" id="meldIn" accept=".json,.txt,.csv" multiple class="hide">
 
+<script src="version.js"></script>
 <script src="lib/qrcode.min.js"></script>
 <script src="lib/jsQR.min.js"></script>
 <script src="lib/ziffern-modell.js"></script>
@@ -618,7 +619,8 @@ function render(){
   if(view.match!=null && !(C&&C.matches[view.match])) view.match=null;
   $("#hdrSub").textContent = DB.list.length===1&&isBlank(C) ? "" : compTitle(C);
   { const S=SPORT(C); $("#brandT").textContent=`${S.icon} ${S.n}-Wettkampf`; document.title=`${S.n}-Wettkampf · Auswertung`;
-    const tb=document.querySelector('#tabs [data-t="courts"]'); if(tb) tb.textContent="4 "+S.felder; }
+    const tb=document.querySelector('#tabs [data-t="courts"]'); if(tb) tb.textContent="4 "+S.felder;
+    document.querySelectorAll('a[href^="handbuch.html"]').forEach(a=>{ const h=a.getAttribute("href").replace(/\?sport=\w+/,""); a.setAttribute("href",h.replace("handbuch.html","handbuch.html?sport="+(isTT(C)?"tt":"bad"))); }); }
   renderCompBar();
   document.querySelectorAll("#tabs button").forEach(b=>b.classList.toggle("on", b.dataset.t===view.tab));
   const M=$("#main");
@@ -2223,7 +2225,7 @@ function prSlipsTT(mi, withRes){
 function prSlips(mi, withRes){
   if(isTT(C)) return prSlipsTT(mi,withRes);
   const m=C.matches[mi], Z=window.Zettel&&Zettel.G;
-  let h=`<div class="pg"><div class="ph"><h1 style="font-size:11.5pt">Laufzettel ${esc(roundLabel(m))}: ${LET[m.a]} ${esc(kurzName(m.a))} – ${LET[m.b]} ${esc(kurzName(m.b))}</h1><div class="r small">${esc(C.meta.wk)} · ${esc(C.meta.ebene)} ${deDate(C.meta.datum)} <span style="font-size:7pt;color:#888">(Stand 67)</span></div></div>`;
+  let h=`<div class="pg"><div class="ph"><h1 style="font-size:11.5pt">Laufzettel ${esc(roundLabel(m))}: ${LET[m.a]} ${esc(kurzName(m.a))} – ${LET[m.b]} ${esc(kurzName(m.b))}</h1><div class="r small">${esc(C.meta.wk)} · ${esc(C.meta.ebene)} ${deDate(C.meta.datum)} <span style="font-size:7pt;color:#888">(${esc(window.APPV||"")})</span></div></div>`;
   m.games.forEach((g,gi)=>{ const u=slipURL(mi,gi), gr=gameRes(g);
     const dig=(si,side,pos)=>{ if(!withRes) return ""; const v=String(g.s[si][side]||""); if(!v) return ""; const t=v.padStart(2," "); return esc(t[pos].trim()); };
     const R=Z?Z.qr:26, B=Z?Z.box:7.5, GY=Z?Z.gapY:1.75, CO=Z?Z.colon:4.5, TQ=Z?Z.toQR:5, BW=4*B+CO;
@@ -2308,5 +2310,6 @@ window.addEventListener("beforeunload", saveNow);
 if("serviceWorker" in navigator && location.protocol==="https:") navigator.serviceWorker.register("sw.js").catch(()=>{});
 window.BM={table,matchRes,gameRes,fromExcel,readXlsx,get C(){return C;}, DB:()=>DB};
 </script>
+<script>(function(){const e=document.getElementById("appv"); if(e) e.textContent=window.APPV||"";})();</script>
 </body>
 </html>
