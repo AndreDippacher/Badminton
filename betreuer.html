@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0f6b4a">
 <meta name="color-scheme" content="only light">
-<title>Badminton – Betreuer: Aufstellung</title>
+<title>Betreuer: Mannschaft und Aufstellung</title>
 <style>
 :root{--a:#1f5fbf;--aBg:#e9f0fb;--acc:#0f6b4a;--acc2:#e8f3ee;--ink:#18231c;--muted:#5d6b62;--line:#d9e0db;--err:#b42318;--warn:#8a5a00;--warnBg:#fff6dc}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -74,7 +74,7 @@ function b64u(str){ const b=new TextEncoder().encode(str); let s=""; b.forEach(x
 function chk(s){ let h=0; for(const c of s) h=(h*31+c.charCodeAt(0))%1679616; return h.toString(36); }
 const LS={ get(k){ try{ return JSON.parse(localStorage.getItem(k)); }catch(e){ return null; } }, set(k,v){ try{ localStorage.setItem(k,JSON.stringify(v)); }catch(e){} } };
 
-let D=null,S=null,KEY="",cur="std";
+let D=null,S=null,KEY="",cur="std",REG=false;
 /* Datensparsamkeit: Namen nicht in der Adresszeile/im Verlauf stehen lassen, Daten nach 3 Tagen automatisch löschen */
 const TTL=3*864e5;
 function cleanup(){ try{ Object.keys(localStorage).forEach(k=>{ if(!k.startsWith("bmb:")) return; let v=null; try{ v=JSON.parse(localStorage.getItem(k)); }catch(_){}
@@ -90,15 +90,17 @@ function init(){
   else { const c=LS.get("bmb:cur"); h=c&&c.h||""; }
   const m=/[#&]d=([^&]+)/.exec(h); D=null;
   if(m){ try{ D=JSON.parse(unb64u(m[1])); }catch(e){} }
-  if(!D) return msg("Aufstellung abgeben","Bitte den <b>Betreuer-QR-Code</b> der Turnierleitung mit der Kamera-App scannen. Dann öffnet sich diese Seite mit eurer Mannschaft.");
+  if(!D) return msg("Mannschaft und Aufstellung","Bitte den <b>Betreuer-QR-Code</b> der Turnierleitung mit der Kamera-App scannen. Dann öffnet sich diese Seite mit eurer Mannschaft.");
   if(D.v!==2) return msg("Neuer Zettel nötig","Dieser Betreuer-QR stammt aus einer älteren Version. Bitte bei der Turnierleitung einen neuen Betreuer-Zettel holen.");
   if(/^T[79]$/.test(D.f||"")){ TT=true; SPORT="Tischtennis"; PIDS=Object.keys(D.p).sort(); GAMES=TTG[D.f]; }
   else if(D.f==="S"){ // WK III/S: 4 Einzel, 2 Doppel, bis 5 Spieler eines Geschlechts
     FMT_S=true; PIDS=Object.keys(D.p); const x=(PIDS[0]||"J1")[0];
     GAMES=(D.g||[]).map(([s,d],i)=>({s,l:s.replace(/(\d)\. ([JM])E/,(_,n,g)=>`${n}. ${g==="J"?"Jungen":"Mädchen"}einzel`).replace(/(\d)\. ([JM])D/,(_,n,g)=>`${n}. ${g==="J"?"Jungen":"Mädchen"}doppel`),d:d?1:0,g:x,
       def: d ? (i===4?[x+"1",x+"2"]:[x+"3",x+"4"]) : [x+(i+1)]})); }
+  REG=!!D.r;                                             // leerer Platz: Mannschaft wird hier gemeldet
   KEY=`bmb:${D.id}:${D.tid}`;
   S=LS.get(KEY) || {b:D.b||"", p:{...D.p}, l:{}};
+  if(REG){ if(S.s==null) S.s=D.s||""; if(!Array.isArray(S.x)) S.x=["",""]; }
   PIDS.forEach(k=>{ if(S.p[k]==null) S.p[k]=D.p[k]||""; });
   if(!S.l.std && D.std) S.l.std=str2l(D.std);           // Standard-Aufstellung aus dem Meldebogen übernehmen
   save(); draw();
@@ -123,6 +125,21 @@ function ttWarn(L){ const w=[], N=D.f==="T7"?4:6, pos={}, dp={};
     const sum=dp[3].reduce((s,p)=>s+rk(p),0); if(sum<5) w.push(`3. Doppel: Summe der Ranglistenplätze muss mindestens 5 sein (jetzt ${sum}).`); }
   P.concat(dp[1],dp[2],dp[3]).filter(Boolean).forEach(p=>{ if(!nm(p)) w.push(`${PLAB[p]} hat keinen Namen.`); });
   return [...new Set(w)]; }
+/* Meldung am Wettkampftag: Schule, Mindestzahl, doppelte Namen */
+function minP(){ return TT ? (D.f==="T7"?4:6) : FMT_S ? 4 : 3; }
+function regWarn(){ if(!REG) return []; const w=[];
+  if(!(S.s||"").trim()) w.push("Name der Schule fehlt.");
+  if(!(S.b||"").trim()) w.push("Name der Betreuerin / des Betreuers fehlt.");
+  const has=PIDS.filter(p=>nm(p));
+  if(TT||FMT_S){ if(has.length<minP()) w.push(`Mindestens ${minP()} Spieler/innen eintragen (jetzt ${has.length}).`); }
+  else ["J","M"].forEach(x=>{ const n=has.filter(p=>p[0]===x).length; if(n<3) w.push(`Mindestens 3 ${x==="J"?"Jungen":"Mädchen"} eintragen (jetzt ${n}).`); });
+  const order=TT||FMT_S?[PIDS]:[PIDS.filter(p=>p[0]==="J"),PIDS.filter(p=>p[0]==="M")];
+  order.forEach(g=>{ const f=g.map(p=>!!nm(p)); if(f.some((v,i)=>v&&f.slice(0,i).some(x=>!x))) w.push("Bitte die Plätze von oben lückenlos füllen (Platz 1 = stärkste/r)."); });
+  const all=has.map(p=>nm(p).toLowerCase()).concat((S.x||[]).map(n=>n.trim().toLowerCase()).filter(Boolean));
+  if(new Set(all).size<all.length) w.push("Ein Name steht doppelt.");
+  return [...new Set(w)]; }
+function regWarnHTML(){ const r=regWarn(); return r.length?r.map(t=>`<div class="warn">⚠ ${esc(t)}</div>`).join(""):`<div class="okmsg">✓ Mannschaft vollständig</div>`; }
+function updReg(){ const e=document.getElementById("regw"); if(e) e.innerHTML=regWarnHTML(); }
 function warnings(L){
   if(TT) return ttWarn(L);
   const w=[], cnt={}, sing={};
@@ -153,12 +170,15 @@ function ttForm(L){ const N=D.f==="T7"?4:6; let h=`<p class="small muted" style=
 function draw(){
   const L=lineup(cur); const W=warnings(L); const x=(D.x||[]).filter(Boolean);
   const tabs=[["std","Standard – für alle"],...D.o.map(o=>[o[0],"gegen "+o[1]])];
-  document.getElementById("app").innerHTML=`<div class="bar"><div class="k">${SPORT} · Betreuer · ${esc(D.w||"")}</div><h1>${esc(D.s)}</h1><p>${esc((D.e||[]).filter(Boolean).join(" · "))}</p></div><main>
+  document.getElementById("app").innerHTML=`<div class="bar"><div class="k">${SPORT} · Betreuer · ${esc(D.w||"")}</div><h1>${REG?(esc((S.s||"").trim())||"Mannschaft melden"):esc(D.s)}</h1><p>${esc((D.e||[]).filter(Boolean).join(" · "))}</p></div><main>
+  ${REG?`<div class="card" style="border-color:var(--acc)"><b>Mannschaft melden</b><p class="small muted" style="margin:4px 0 0">Eure Mannschaft ist bei der Turnierleitung noch nicht eingetragen. Tragt hier Schule, Betreuer/in und die Spieler/innen ein und zeigt der Turnierleitung dann den QR-Code. Die Aufstellung (Schritt 3) könnt ihr gleich mit abgeben oder später.</p>
+  <label class="small" style="display:block;margin-top:10px;font-weight:700">Schule</label><input type="text" id="sn" value="${esc(S.s||"")}" placeholder="z. B. Frieden-Mittelschule Schweinfurt"></div>`:""}
   <div class="card"><h2><span class="nr">1</span>Betreuer/in</h2><input type="text" id="bn" value="${esc(S.b)}" placeholder="Vor- und Nachname"></div>
   <div class="card"><h2><span class="nr">2</span>Mannschaft</h2>
-  <p class="small muted" style="margin-top:0">Ist jemand krank? Einfach den Namen überschreiben – die Ersatzperson übernimmt diesen Platz.${x.length?` Gemeldete Ersatzspieler: ${x.map(n=>`<span class="chip">${esc(n)}</span>`).join(" ")}`:""}</p>
+  ${REG?`<p class="small muted" style="margin-top:0">${TT?"Als <b>Rangliste</b>: Nr. 1 = stärkste/r, dann absteigend. Mindestens "+minP()+" Spieler/innen.":FMT_S?"Nach Spielstärke: Platz 1 = stärkste/r. 4 oder 5 Spieler/innen.":"Nach Spielstärke: 1.J = stärkster Junge, 1.M = stärkstes Mädchen. Je 3 oder 4 Jungen und Mädchen."} Bitte „Nachname Vorname“.</p>`:`<p class="small muted" style="margin-top:0">Ist jemand krank? Einfach den Namen überschreiben – die Ersatzperson übernimmt diesen Platz.${x.length?` Gemeldete Ersatzspieler: ${x.map(n=>`<span class="chip">${esc(n)}</span>`).join(" ")}`:""}</p>`}
   <datalist id="ers">${x.map(n=>`<option value="${esc(n)}">`).join("")}</datalist>
-  <div class="roster">${PIDS.map(p=>{ const chg=(S.p[p]||"")!==(D.p[p]||""); return `<span class="pl">${PLAB[p]}</span><input type="text" list="ers" data-p="${p}" value="${esc(S.p[p]||"")}" class="${chg?"chg":""}" placeholder="Nachname Vorname"><span>${chg?`<button class="btn sm" data-undo="${p}" title="Gemeldeten Namen wiederherstellen">↺</button>`:""}</span>`; }).join("")}</div>
+  <div class="roster">${PIDS.map(p=>{ const chg=(S.p[p]||"")!==(D.p[p]||""); return `<span class="pl">${PLAB[p]}</span><input type="text" list="ers" data-p="${p}" value="${esc(S.p[p]||"")}" class="${chg&&!REG?"chg":""}" placeholder="Nachname Vorname"><span>${chg&&!REG?`<button class="btn sm" data-undo="${p}" title="Gemeldeten Namen wiederherstellen">↺</button>`:""}</span>`; }).join("")}${REG&&!TT&&!FMT_S?[0,1].map(i=>`<span class="pl">Ers. ${i+1}</span><input type="text" data-x="${i}" value="${esc(S.x[i]||"")}" placeholder="Ersatz (freiwillig)"><span></span>`).join(""):""}</div>
+  ${REG?`<div id="regw">${regWarnHTML()}</div>`:""}
   </div>
   <div class="card"><h2><span class="nr">3</span>Aufstellung</h2>
   <p class="small muted" style="margin-top:0">Die <b>Standard-Aufstellung</b> gilt für alle Begegnungen. Nur wenn ihr gegen eine bestimmte Schule anders spielen wollt, dort eine eigene Aufstellung eintragen.</p>
@@ -169,35 +189,44 @@ function draw(){
   ${W.length?W.map(t=>`<div class="warn">⚠ ${esc(t)}</div>`).join(""):`<div class="okmsg">✓ Aufstellung vollständig</div>`}
   </div>
   <button class="btn pri big" data-act="qr">QR für die Turnierleitung zeigen</button>
-  <p class="small muted" style="text-align:center">Die Turnierleitung scannt den Code ein. Übernommen werden Betreuername, Ersatzspieler und die Aufstellung „${esc(cur==="std"?"Standard":"gegen "+oppName(cur))}“. Für jede Aufstellung einen eigenen Code zeigen.</p>
+  <p class="small muted" style="text-align:center">Die Turnierleitung scannt den Code ein. Übernommen werden ${REG?"Schule, Spieler/innen, ":""}Betreuername, Ersatzspieler und die Aufstellung „${esc(cur==="std"?"Standard":"gegen "+oppName(cur))}“. Für jede Aufstellung einen eigenen Code zeigen.</p>
   <div class="card small muted" style="margin-top:18px"><b>Datenschutz:</b> Die Namen bleiben nur auf diesem Handy und werden nach 3 Tagen automatisch gelöscht. Übertragen wird nur über den QR-Code an die Turnierleitung – nichts geht ins Internet. <a href="rechtliches.html#datenschutz">Datenschutzhinweis</a> · <a href="rechtliches.html#impressum">Impressum</a>
   <div style="margin-top:8px"><button class="btn sm" data-act="wipe">Daten auf diesem Handy jetzt löschen</button></div></div>
   </main>`;
 }
 function payload(){
   const changed={}; PIDS.forEach(k=>{ if((S.p[k]||"")!==(D.p[k]||"")) changed[k]=(S.p[k]||"").trim(); });
-  const body=`BMA2|${D.id}|${D.tid}|${cur}|${b64u(JSON.stringify({b:S.b.trim(),p:changed,l:l2str(lineup(cur))}))}`;
+  const o={b:S.b.trim(),p:changed,l:l2str(lineup(cur))};
+  if(REG){ o.s=(S.s||"").trim(); const x=(S.x||[]).map(n=>n.trim()).filter(Boolean); if(x.length) o.x=x; if(!lineup(cur).some(ps=>ps[0])) o.l=""; }
+  // Klartext (UTF-8) statt Base64: rund ein Viertel kürzer, der QR-Code wird gröber und lässt sich leichter scannen
+  const body=`BMA2|${D.id}|${D.tid}|${cur}|${JSON.stringify(o,(k,v)=>typeof v==="string"?v.replace(/\|/g,"/"):v)}`;
   return body+"|"+chk(body);
 }
 function showQR(){
-  const L=lineup(cur), W=warnings(L);
+  const L=lineup(cur), noL=REG&&!L.some(ps=>ps[0]), W=regWarn().concat(noL?[]:warnings(L));
+  qrcode.stringToBytes=qrcode.stringToBytesFuncs["UTF-8"];
   const q=qrcode(0,"L"); q.addData(payload()); q.make();
   const d=document.createElement("div"); d.className="ov";
-  d.innerHTML=`<div class="box"><button class="x" data-act="close" aria-label="Schließen">✕</button><h2 style="margin:0 44px 4px">${cur==="std"?"Standard-Aufstellung":"Aufstellung gegen "+esc(oppName(cur))}</h2><div class="small muted">${esc(D.s)}</div>
+  d.innerHTML=`<div class="box"><button class="x" data-act="close" aria-label="Schließen">✕</button><h2 style="margin:0 44px 4px">${REG?"Mannschaftsmeldung"+(noL?"":" + "+(cur==="std"?"Standard-Aufstellung":"Aufstellung gegen "+esc(oppName(cur)))):cur==="std"?"Standard-Aufstellung":"Aufstellung gegen "+esc(oppName(cur))}</h2><div class="small muted">${esc(REG?S.s:D.s)}</div>
   ${W.length?`<div class="warn" style="text-align:left">Noch nicht vollständig: ${W.map(esc).join(" ")}</div>`:""}
-  <div class="qr" style="margin:10px 0" title="Antippen = größer"><img alt="QR-Code" src="${q.createDataURL(8,32)}"></div>
+  <div class="qr${REG?" big":""}" style="margin:10px 0" title="Antippen = größer/kleiner"><img alt="QR-Code" src="${q.createDataURL(8,32)}"></div>
   <p class="small">Diesen Code der <b>Turnierleitung</b> zeigen. <span class="muted">Antippen = größer.</span></p>
-  <table class="sum">${GAMES.map((g,gi)=>`<tr><td><b>${g.s}</b></td><td>${L[gi].slice(0,g.d?2:1).filter(Boolean).map(p=>esc(nm(p))).join(" / ")||"–"}</td></tr>`).join("")}</table>
+  ${REG?`<table class="sum">${PIDS.filter(p=>nm(p)).map(p=>`<tr><td><b>${PLAB[p]}</b></td><td>${esc(nm(p))}</td></tr>`).join("")}${(S.x||[]).filter(n=>n.trim()).map((n,i)=>`<tr><td><b>Ers. ${i+1}</b></td><td>${esc(n)}</td></tr>`).join("")}</table>`:""}
+  ${noL?`<p class="small muted">Ohne Aufstellung – die kann später mit einem eigenen Code abgegeben werden.</p>`:`<table class="sum">${GAMES.map((g,gi)=>`<tr><td><b>${g.s}</b></td><td>${L[gi].slice(0,g.d?2:1).filter(Boolean).map(p=>esc(nm(p))).join(" / ")||"–"}</td></tr>`).join("")}</table>`}
   <button class="btn pri" style="margin-top:12px;width:100%" data-act="close">← Zurück zur Aufstellung</button></div>`;
   d.addEventListener("click",e=>{ if(e.target===d) d.remove(); });
   d.querySelector(".qr").onclick=e=>e.currentTarget.classList.toggle("big");
   document.body.appendChild(d);
 }
 document.addEventListener("input",e=>{ const t=e.target;
-  if(t.id==="bn"){ S.b=t.value; save(); return; }
-  if(t.dataset.p){ S.p[t.dataset.p]=t.value; t.classList.toggle("chg",t.value!==(D.p[t.dataset.p]||"")); save(); } });
+  if(t.id==="bn"){ S.b=t.value; save(); updReg(); return; }
+  if(t.id==="sn"){ S.s=t.value; save(); updReg(); const h=document.querySelector(".bar h1"); if(h) h.textContent=t.value.trim()||"Mannschaft melden"; return; }
+  if(t.dataset.x!=null){ S.x[+t.dataset.x]=t.value; save(); updReg(); return; }
+  if(t.dataset.p){ S.p[t.dataset.p]=t.value; if(!REG) t.classList.toggle("chg",t.value!==(D.p[t.dataset.p]||"")); save(); updReg(); } });
 document.addEventListener("change",e=>{ const t=e.target;
-  if(t.dataset.p){ save(); draw(); return; }
+  if(t.dataset.p){ save(); if(!REG){ draw(); return; }
+    const k=t.dataset.p; document.querySelectorAll(`option[value="${k}"]`).forEach(o=>o.textContent=TT?`${k.slice(1)}. ${nm(k)}`:`${PLAB[k]} ${nm(k)}`); return; }        // im Meldemodus nicht neu zeichnen (sonst springt der Cursor)
+  if(t.dataset.x!=null||t.id==="sn"||t.id==="bn") return;
   if(t.dataset.g!=null){ lineup(cur)[+t.dataset.g][+t.dataset.s]=t.value; save(); const y=scrollY; draw(); scrollTo(0,y); } });
 document.addEventListener("click",e=>{
   const b=e.target.closest("button"); if(!b) return;
