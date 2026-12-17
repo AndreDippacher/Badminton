@@ -1,2 +1,2 @@
 /* Programmstand – bei jeder Änderung zusammen mit CACHE in sw.js hochzählen */
-window.APPV="Beta 69";
+window.APPV="Beta 70";
