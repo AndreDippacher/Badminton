@@ -263,13 +263,19 @@ video#scv{width:100%;max-height:50vh;border-radius:12px;background:#000;transfor
 .bzq{flex:none;width:52mm;height:52mm}
 .pg .meld td{height:9mm}
 .sch2{font-size:11px;font-weight:700;text-transform:none;opacity:.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:4px}
+.hallbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 10px}
+.hchip{display:inline-flex;align-items:center;gap:7px;padding:6px 12px;border-radius:999px;border:2px solid var(--hd);background:#fff;color:var(--hi);cursor:pointer;font-size:14px;user-select:none}
+.hchip input{display:none}.hchip i{width:30px;height:16px;border-radius:9px;background:#ccc;position:relative;flex:none}
+.hchip i::after{content:"";position:absolute;left:2px;top:2px;width:12px;height:12px;border-radius:50%;background:#fff;transition:left .15s}
+.hchip.on{background:var(--hb)}.hchip.on i{background:var(--hd)}.hchip.on i::after{left:16px}
+.hchip span{font-size:12px;opacity:.8}.hchip:not(.on){opacity:.6}
 </style>
 </head>
 <body>
 <div class="app">
 <header class="top">
   <div class="top-row">
-    <div class="brand">🏸 Badminton-Wettkampf <small id="hdrSub"></small> <span title="Programmstand – nach einem Update muss hier die neue Nummer stehen" style="font-size:10px;opacity:.55;font-weight:400">Stand 61</span></div>
+    <div class="brand">🏸 Badminton-Wettkampf <small id="hdrSub"></small> <span title="Programmstand – nach einem Update muss hier die neue Nummer stehen" style="font-size:10px;opacity:.55;font-weight:400">Stand 62</span></div>
     <a class="tbtn" href="handbuch.html" target="_blank" rel="noopener" style="text-decoration:none">📖 Handbuch</a>
     <button class="tbtn" id="bSave" title="Als Datei speichern">💾 Speichern</button>
     <button class="tbtn" id="bLoad" title="Datei öffnen">📂 Öffnen</button>
@@ -517,7 +523,7 @@ function renderCompBar(){
   const list=[...DB.list].filter(c=>!(DB.list.length===1&&isBlank(c))).sort((a,b)=>(b.meta.datum||"").localeCompare(a.meta.datum||"")||(a.created||0)-(b.created||0));
   $("#compBar").innerHTML=`<span class="lbl">Wettkämpfe:</span>`+list.map(c=>{ const p=compProgress(c);
     const st=p.d===0?"noch nicht begonnen":p.d===p.t?"fertig ✓":`${p.d}/${p.t} Spiele`;
-    return `<button class="cchip ${c===C?"on":""}" data-comp="${c.id}" title="${esc(compTitle(c))}${hall.has(c)&&hall.size>1?" – teilt sich die Felder mit den anderen 🔗-Wettkämpfen":""}"><b>${hall.has(c)&&hall.size>1?"🔗 ":""}${esc(c.meta.wk||"Neuer Wettkampf")}</b><span>${c.n} Mannsch. · ${c.meta.datum?deDate(c.meta.datum)+" · ":""}${st}</span></button>`; }).join("")
+    return `<button class="cchip ${c===C?"on":""}" data-comp="${c.id}" title="${esc(compTitle(c))}${hall.has(c)&&hall.size>1?" – teilt sich die Felder mit den anderen 🔗-Wettkämpfen":""}"><b>${hall.size>1&&hall.has(c)?`<i style="display:inline-block;width:10px;height:10px;border-radius:3px;background:${cpal(c).bd};margin-right:5px"></i>🔗 `:""}${esc(c.meta.wk||"Neuer Wettkampf")}</b><span>${c.n} Mannsch. · ${c.meta.datum?deDate(c.meta.datum)+" · ":""}${st}</span></button>`; }).join("")
     +`<button class="cchip add" id="bNew" title="Weiteren Wettkampf anlegen (z. B. zweite Wettkampfklasse am selben Tag)">+ Wettkampf</button>`;
 }
 function switchComp(id){ const c=DB.list.find(x=>x.id===id); if(!c||c===C) return; DB.cur=id; C=c;
@@ -570,6 +576,7 @@ function vStart(){
       <select id="modeSel"><option value="rr" ${!isKO()?"selected":""}>Jeder gegen jeden</option><option value="ko" ${isKO()?"selected":""} ${C.n!==4?"disabled":""}>K.-o.-System (Halbfinale, Finale)${C.n!==4?" – nur bei 4 Mannschaften":""}</option></select></label>
     <label class="f">Anzahl Spielfelder<input type="number" min="1" max="12" data-meta="felder" value="${esc(m.felder)}"></label>
     <label class="f">Wettkampfleitung<input type="text" data-meta="leiter" value="${esc(m.leiter)}" placeholder="Name"></label>
+    <div class="f"><span>Farbprofil <span class="small muted">(für die gemeinsame Ansicht)</span></span><div class="row" style="gap:6px;margin-top:4px">${CPAL.map((p,i)=>`<label title="${p.n}" style="cursor:pointer"><input type="radio" name="farbe" data-farbe value="${i}" ${compCI(C)===i?"checked":""} style="display:none"><span style="display:inline-block;width:30px;height:30px;border-radius:8px;background:${p.bg};border:${compCI(C)===i?"3px solid "+p.ink:"2px solid "+p.bd}"></span></label>`).join("")}</div></div>
   </div>
   ${isKO()?`<label class="chk"><input type="checkbox" id="p3" ${C.p3===false?"":"checked"}><span>Spiel um Platz 3 austragen</span></label>`:""}
   <div class="row" style="margin:6px 0 4px"><button class="btn" id="bDraw">🎲 Auslosung: Wer ist A, B, C …?</button><span class="small muted">${C.meta.auslosung?"ausgelost am "+esc(new Date(C.meta.auslosung.t).toLocaleString("de-DE",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"}))+" Uhr":"noch nicht ausgelost"}</span></div>
@@ -619,8 +626,25 @@ function vTeams(){
   <div class="card small muted"><b>Ablauf:</b> 1. „Meldebogen erstellen“ – die Datei per E-Mail an die Schulen schicken. 2. Die Schulen füllen ihn aus und schicken die gespeicherte <b>.json-Datei</b> zurück. 3. „Meldungen importieren“ – mehrere Dateien auf einmal möglich; jede Mannschaft landet automatisch in ihrer Wettkampfklasse. 4. Am Wettkampftag bekommt jede Betreuerin/jeder Betreuer den <b>Betreuer-QR</b> (auch im Reiter Drucken als Zettel): Damit gibt sie/er Namen, Ersatz für kranke Spieler und die Aufstellung ab – du scannst nur noch ein.</div>`;
 }
 
+function vPlanAll(){ const hc=hallComps().filter(shown); const maxR=Math.max(1,...hc.flatMap(c=>c.matches.map(m=>m.round)));
+  let h=hallBar()+`<div class="card"><div class="row"><h2 style="margin:0">Begegnungen – alle Wettkämpfe der Halle</h2><span class="sp"></span><label class="small" style="display:flex;gap:6px;align-items:center"><input type="checkbox" data-gesamt checked> Gesamtansicht</label></div>
+    <p class="small muted">Antippen öffnet den Spielbogen des jeweiligen Wettkampfs. Farben wie in „Spielfelder“ und „Zeitplan“; mit den Schaltern oben blendest du Wettkämpfe aus.</p>`;
+  if(!hc.length) return h+`<p class="muted">Alle Wettkämpfe sind ausgeblendet.</p></div>`;
+  for(let rd=1;rd<=maxR;rd++){ const L=hc.flatMap(c=>c.matches.map((m,mi)=>({c,m,mi})).filter(x=>x.m.round===rd)); if(!L.length) continue;
+    h+=`<div class="round"><h3>${rd}. Runde</h3><div class="mlist">`;
+    L.forEach(({c,m,mi})=>{ const p=cpal(c); withC(c,()=>{ const r=matchRes(m), open=m.a!=null, live=m.games.filter(g=>g.st==="live").length;
+      h+=`<div class="mcard" ${open?`data-goto="${c.id}|${mi}"`:'style="cursor:default;opacity:.7"'} style="border-left:6px solid ${p.bd};background:${p.bg}">
+        <div class="small" style="font-weight:800;color:${p.ink}">${esc(c.meta.wk||"Wettkampf")}${m.ko?" · "+KOLAB[m.ko]:""}</div>
+        <div class="vs"><span class="pill a">${mLet(m,"a")}</span><span class="n">${esc(open?kurzName(m.a):mName(m,"a"))}</span>
+        <span class="score">${r.played?`${r.ga}:${r.gb}`:"–:–"}</span>
+        <span class="n r">${esc(open?kurzName(m.b):mName(m,"b"))}</span><span class="pill b">${mLet(m,"b")}</span></div>
+        <div class="prog"><i style="width:${Math.round(r.doneN/m.games.length*100)}%"></i></div>
+        <div class="row small muted"><span>${open?r.doneN+"/"+m.games.length+" Spiele beendet":"wartet"}</span>${live?`<span class="pill live">${live} läuft</span>`:""}<span class="sp"></span>${r.complete?`<span class="pill done">${winText(m,r).draw?"Unentschieden":"Sieger: "+esc(kurzName(r.win==="a"?m.a:m.b))}</span>`:""}</div></div>`; }); });
+    h+=`</div></div>`; }
+  return h+`</div>`; }
 function vPlan(){
-  let h=`<div class="card"><h2>Begegnungen ${isKO()?'<span class="pill">K.-o.-System</span>':""}</h2><p class="small muted">Antippen öffnet den Spielbogen. Jede Begegnung hat 7 Spiele: 4 Einzel, 2 Doppel, 1 Mixed.${isKO()?" Finale und Spiel um Platz 3 werden automatisch besetzt, sobald beide Halbfinals entschieden sind.":""}</p>`;
+  if(hallComps().length>1 && view.gesamt!==false) return vPlanAll();
+  let h=(hallComps().length>1?`<div class="row" style="justify-content:flex-end;margin-bottom:6px"><label class="small" style="display:flex;gap:6px;align-items:center"><input type="checkbox" data-gesamt> Gesamtansicht aller Wettkämpfe der Halle</label></div>`:"")+`<div class="card"><h2>Begegnungen ${isKO()?'<span class="pill">K.-o.-System</span>':""}</h2><p class="small muted">Antippen öffnet den Spielbogen. Jede Begegnung hat 7 Spiele: 4 Einzel, 2 Doppel, 1 Mixed.${isKO()?" Finale und Spiel um Platz 3 werden automatisch besetzt, sobald beide Halbfinals entschieden sind.":""}</p>`;
   const rounds=[...new Set(C.matches.map(m=>m.round))];
   rounds.forEach(rd=>{ const ms=C.matches.map((m,mi)=>({m,mi})).filter(x=>x.m.round===rd);
     const title=isKO()?(rd===1?"Halbfinale":"Finale"+(ms.length>1?" & Spiel um Platz 3":"")):(rounds.length>1?rd+". Runde":"Begegnung");
@@ -777,7 +801,18 @@ const qid=x=>`${x.c.id}|${x.mi}|${x.gi}`;
 /* ===== Zeitplan (Vorschau) =====
    Spielt den Rest mit denselben Feldvorschlägen durch – auf Kopien, ohne etwas zu verändern.
    Spieldauer = Minuten je Satz (gemessen, sonst aus Ø Spieldauer) × erwartete Sätze (2 + Wahrscheinlichkeit 3. Satz). */
-const HCOL=["#e3f1ea","#e4ecfb","#fbeee0","#f3e6f6"], HINK=["#1a6b4a","#2a55a8","#9a5a10","#7a3a8a"];
+/* Farbprofile je Wettkampf (Hintergrund, Schrift, Rand) */
+const CPAL=[{n:"Grün",bg:"#e3f1ea",ink:"#1a6b4a",bd:"#2f9a6c"},{n:"Blau",bg:"#e4ecfb",ink:"#2a55a8",bd:"#4a7be0"},{n:"Orange",bg:"#fbeee0",ink:"#9a5a10",bd:"#e0902a"},
+  {n:"Lila",bg:"#f3e6f6",ink:"#7a3a8a",bd:"#a95cbc"},{n:"Türkis",bg:"#dff3f4",ink:"#13707a",bd:"#25a1ad"},{n:"Rot",bg:"#fbe6e6",ink:"#a12b2b",bd:"#d65151"}];
+const HCOL=CPAL.map(x=>x.bg), HINK=CPAL.map(x=>x.ink);
+function compCI(c){ if(c.meta.farbe!=null&&c.meta.farbe!=="") return (+c.meta.farbe)%CPAL.length; const L=DB.list.filter(x=>x.meta.farbe==null||x.meta.farbe==="");
+  const used=new Set(DB.list.filter(x=>x.meta.farbe!=null&&x.meta.farbe!=="").map(x=>+x.meta.farbe)); const free=CPAL.map((_,i)=>i).filter(i=>!used.has(i)); return (free[L.indexOf(c)%Math.max(1,free.length)] ?? 0); }
+const cpal=c=>CPAL[compCI(c)];
+/* An/Aus-Schalter je Wettkampf für die gemeinsame Ansicht (nur Anzeige – Vorschläge berücksichtigen immer alle) */
+const shown=c=>!(view.hide&&view.hide[c.id]);
+function hallBar(){ const hc=hallComps(); if(hc.length<2) return "";
+  return `<div class="hallbar"><span class="small muted">Gemeinsame Halle – anzeigen:</span>${hc.map(c=>{ const p=cpal(c), on=shown(c), pr=compProgress(c);
+    return `<label class="hchip ${on?"on":""}" style="--hb:${p.bg};--hi:${p.ink};--hd:${p.bd}" title="${on?"ausblenden":"einblenden"} (nur die Anzeige)"><input type="checkbox" data-hshow="${c.id}" ${on?"checked":""}><i></i><b>${esc(c.meta.wk||"Wettkampf")}</b><span>${pr.d}/${pr.t}</span></label>`; }).join("")}</div>`; }
 const median=a=>{ if(!a.length) return null; const b=[...a].sort((x,y)=>x-y), k=b.length>>1; return b.length%2?b[k]:(b[k-1]+b[k])/2; };
 function durStats(){
   let nG=0,n3=0; const share={}, tsh={}, per=[], add=(o,k,w,l)=>{ const v=o[k]||(o[k]=[0,0]); v[0]+=w; v[1]+=l; };
@@ -805,7 +840,7 @@ function gameEst(S,x){ const sa=strength(S,x.c,x.m,x.g,"a"), sb=strength(S,x.c,x
 function rng(seed){ return ()=>{ seed|=0; seed=seed+0x6D2B79F5|0; let t=Math.imul(seed^seed>>>15,1|seed); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; }
 function forecast(rand){
   const hc=hallComps(), S=durStats(), now=Date.now(); const keepL=DB.list, keepC=C;
-  const clones=hc.map(c=>JSON.parse(JSON.stringify(c))); const ci=new Map(clones.map((c,i)=>[c.id,i]));
+  const clones=hc.map(c=>JSON.parse(JSON.stringify(c))); const ci=new Map(hc.map(c=>[c.id,compCI(c)]));
   const dur=e=> rand ? e.setMin*(rand()<e.p3?3:2)*(0.8+0.4*rand()) : e.exp;
   const slots=[], fin={}, live=[]; let t=0;
   try{ DB.list=clones; C=clones[hc.indexOf(keepC)];
@@ -835,20 +870,20 @@ function fcRange(hc){ const R={}; hc.forEach(c=>R[c.id]=[]);
 function vZeitTable(forPrint,F0){
   const F=F0||forecast(), {hc,S,slots,fin}=F, NF=hallCourts(), base=fcBase(), multi=hc.length>1; const rg=forPrint?null:fcRange(hc);
   let h=`<div class="row" style="gap:8px;margin:6px 0 10px">${hc.map((c,i)=>{ const f=fin[c.id], p=compProgress(c), r=rg&&rg[c.id];
-      return `<div style="background:${HCOL[i%4]};color:${HINK[i%4]};border-radius:9px;padding:6px 10px"><b>${esc(c.meta.wk||"Wettkampf")}</b>: ${p.d===p.t&&p.t?"fertig ✓":f==null?"–":`fertig ca. <b>${hhmm(base+f)} Uhr</b>${r&&r[1]-r[0]>=5?` <span class="small">(wahrscheinlich ${hhmm(base+r[0])}–${hhmm(base+r[1])})</span>`:""}`}</div>`; }).join("")}
+      return `<div style="background:${cpal(c).bg};color:${cpal(c).ink};border-left:5px solid ${cpal(c).bd};border-radius:9px;padding:6px 10px;${shown(c)?"":"opacity:.4"}"><b>${esc(c.meta.wk||"Wettkampf")}</b>: ${p.d===p.t&&p.t?"fertig ✓":f==null?"–":`fertig ca. <b>${hhmm(base+f)} Uhr</b>${r&&r[1]-r[0]>=5?` <span class="small">(wahrscheinlich ${hhmm(base+r[0])}–${hhmm(base+r[1])})</span>`:""}`}</div>`; }).join("")}
     ${multi&&hc.every(c=>fin[c.id]!=null)?`<div class="small muted" style="align-self:center">Abstand der Siegerehrungen ca. ${Math.round(Math.max(...hc.map(c=>fin[c.id]))-Math.min(...hc.map(c=>fin[c.id])))} Min.</div>`:""}</div>`;
   if(!slots.length) return h+`<p class="muted">Keine offenen Spiele mehr.</p>`;
   const rows=new Map(); slots.forEach(s=>{ const b=Math.round((base+s.t)/5)*5; if(!rows.has(b)) rows.set(b,[]); rows.get(b).push(s); });
   h+=`<div class="${forPrint?"":"tscroll"}"><table class="t fct"><thead><tr><th>ca.</th>${Array.from({length:NF},(_,k)=>`<th>Feld ${k+1}</th>`).join("")}</tr></thead><tbody>`;
   [...rows.keys()].sort((a,b)=>a-b).forEach(b=>{ const row=rows.get(b);
     h+=`<tr><td><b>${hhmm(b)}</b></td>${Array.from({length:NF},(_,k)=>{ const L=row.filter(s=>s.k===k+1); if(!L.length) return `<td></td>`;
-      return `<td style="background:${HCOL[L[0].ci%4]};color:${HINK[L[0].ci%4]}">${L.map(s=>`${multi?`<div style="font-size:11px;font-weight:700">${esc(s.wk)}</div>`:""}<b>${esc(s.g)}</b>${s.known&&s.p3>=0.4?` <span title="ausgeglichen – 3. Satz zu ${Math.round(s.p3*100)} % wahrscheinlich">⚖</span>`:""}<div style="font-size:11.5px">${esc(s.r)} · ${s.ab}${s.full?"":" ·?"} · ~${Math.round(s.d)}′</div>`).join("<hr style='margin:3px 0;border:0;border-top:1px solid #0002'>")}</td>`; }).join("")}</tr>`; });
+      const off=L.every(s=>view.hide&&view.hide[s.id.split("|")[0]]); return `<td style="background:${off?"#f4f4f4":HCOL[L[0].ci]};color:${off?"#aaa":HINK[L[0].ci]};${off?"":`border-left:4px solid ${CPAL[L[0].ci].bd}`}">${L.map(s=>`${multi?`<div style="font-size:11px;font-weight:700">${esc(s.wk)}</div>`:""}<b>${esc(s.g)}</b>${s.known&&s.p3>=0.4?` <span title="ausgeglichen – 3. Satz zu ${Math.round(s.p3*100)} % wahrscheinlich">⚖</span>`:""}<div style="font-size:11.5px">${esc(s.r)} · ${s.ab}${s.full?"":" ·?"} · ~${Math.round(s.d)}′</div>`).join("<hr style='margin:3px 0;border:0;border-top:1px solid #0002'>")}</td>`; }).join("")}</tr>`; });
   return h+`</tbody></table></div><p class="small muted">Uhrzeiten auf 5 Minuten gerundet · ~12′ = erwartete Spieldauer · ⚖ = ausgeglichene Paarung, ein 3. Satz ist wahrscheinlich · „?“ = Aufstellung fehlt noch · leere Zellen = Feld frei (Spieler noch im Einsatz${multi&&hallPace()?" oder Wettkampf wartet wegen „Gleichzeitig fertig werden“":""}).</p>`;
 }
 function vZeit(){
   const hc=hallComps(), F=forecast(), S=F.S, multi=hc.length>1;
   const fm=v=>`${Math.floor(v)}:${String(Math.round((v%1)*60)).padStart(2,"0")}`;
-  return `<div class="card"><div class="row"><h2 style="margin:0">${multi?"Gemeinsamer Zeitplan":"Zeitplan"} (Vorschau)${multi?`: ${hc.map(c=>esc(c.meta.wk||"Wettkampf")).join(" + ")}`:""}</h2><span class="sp"></span>
+  return hallBar()+`<div class="card"><div class="row"><h2 style="margin:0">${multi?"Gemeinsamer Zeitplan":"Zeitplan"} (Vorschau)${multi?`: ${hc.map(c=>esc(c.meta.wk||"Wettkampf")).join(" + ")}`:""}</h2><span class="sp"></span>
     <label class="small">Beginn <input type="time" data-hm="beginn" value="${esc(C.meta.beginn||"")}" style="width:110px"></label>
     <label class="small">Ø Spieldauer <input type="number" min="5" max="60" data-hm="dauer" value="${esc(C.meta.dauer||15)}" style="width:64px"> Min.</label>
     <button class="btn sm" data-prt="plan">🖨 Zeitplan drucken</button></div>
@@ -862,13 +897,14 @@ function vCourts(){
   const {F,busy,onCourt,free,busyAt:BA}=courtState(); const sug=suggestions(); const cand0=candidates(); const comps=hallComps(); const multi=comps.length>1;
   const sideH=(x,sd)=>{ const ti=sd==="a"?x.m.a:x.m.b; const n=gamePlayers(x.m,x.g,sd,x.c);
     return `<div class="sch2" style="color:var(--${sd})">${LET[ti]} · ${esc(kurzName(ti,x.c))}</div><div class="who" style="color:var(--${sd})">${esc(n||"Aufstellung fehlt")}</div>`; };
-  const wk=x=> multi?`<span class="pill" style="background:#eef0ef;color:#333">${esc(x.c.meta.wk||"Wettkampf")}</span> `:"";
-  let h=`<div class="card"><div class="row"><h2 style="margin:0">Spielfelder</h2><span class="sp"></span><button class="btn pri" id="bScan2">📷 Ergebnisse scannen</button></div>
+  const wk=x=> multi?`<span class="pill" style="background:${cpal(x.c).bg};color:${cpal(x.c).ink};border:1px solid ${cpal(x.c).bd};font-weight:700">${esc(x.c.meta.wk||"Wettkampf")}</span> `:"";
+  const cbd=x=> multi?`border-left:6px solid ${cpal(x.c).bd};${shown(x.c)?"":"opacity:.35"}`:"";
+  let h=hallBar()+`<div class="card"><div class="row"><h2 style="margin:0">Spielfelder</h2><span class="sp"></span><button class="btn pri" id="bScan2">📷 Ergebnisse scannen</button></div>
   <p class="small muted">Freie Felder bekommen automatisch einen Vorschlag. Vorgeschlagen werden nur Spiele, deren Spieler gerade frei sind – Spieler mit vielen noch offenen Spielen kommen zuerst dran, damit das Turnier zügig durchläuft. <b>▶ Spiel starten</b> setzt das Spiel aufs Feld (die Spieler bekommen ihren Laufzettel); <b>📱 QR</b> nur, wenn ein Tablet/Handy am Feld den Code am Bildschirm scannen soll.</p>
   ${!multi&&DB.list.length>1?`<p class="note">Hier läuft nur <b>${esc(C.meta.wk||"dieser Wettkampf")}</b>. Sollen weitere Wettkämpfe gleichzeitig auf denselben Feldern laufen: Reiter <b>1 Rahmendaten</b> → „Gemeinsam auf den Feldern mit“ anhaken.</p>`:""}
   ${multi?`<p class="note info">Gemeinsame Halle: ${comps.map(c=>`<b>${esc(c.meta.wk||"Wettkampf")}</b>`).join(" + ")} teilen sich ${F} Felder.${hallPace()?" Die Spiele werden so verteilt, dass alle Wettkämpfe ungefähr gleichzeitig fertig werden.":""}</p>`:""}<div class="courts">`;
   for(let k=1;k<=F;k++){ const list=onCourt[k]||[];
-    h+=`<div class="court ${list.length?"busy":""}"><div class="cn">FELD ${k} · ${list.length?"belegt":"frei"}</div>`;
+    const cx=list[0]||sug[k]; h+=`<div class="court ${list.length?"busy":""}" style="${cx?cbd(cx):""}"><div class="cn">FELD ${k} · ${list.length?"belegt":"frei"}</div>`;
     if(!list.length){ const c=sug[k];
       if(c){ h+=`<div class="small muted">Vorschlag:</div><div>${wk(c)}${gPill(c)}</div>
         ${sideH(c,"a")}<div class="small muted">gegen</div>${sideH(c,"b")}
@@ -891,11 +927,12 @@ function vCourts(){
   cand.sort((a,b)=>tOf(a)-tOf(b));
   /* offene (nicht beendete) Spiele je Spieler – für „Spiel wäre schon möglich“ */
   const openBy={}; allGames().forEach(y=>{ if(gameRes(y.g).done) return; pKeys(y).forEach(k=>(openBy[k]=openBy[k]||[]).push(y)); });
-  cand.forEach(x=>{ const blocked=pKeys(x).some(p=>busy.has(p)); const sl=at.get(qid(x));
+  const hid=cand.filter(x=>!shown(x.c)).length;
+  cand.forEach(x=>{ if(!shown(x.c)) return; const blocked=pKeys(x).some(p=>busy.has(p)); const sl=at.get(qid(x));
     // Spieler, die in einer früheren Begegnung noch ein offenes Spiel haben (laufend oder wartend)
     const pend=x.wait.length ? pKeys(x).map(k=>({k,g:(openBy[k]||[]).find(y=>y.c===x.c&&y.m!==x.m&&y.m.round<x.m.round)})).filter(o=>o.g) : [];
     const vorz=x.wait.length&&!blocked&&!pend.length;
-    h+=`<div class="qi ${vorz?"vorz":blocked||x.hold||pend.length?"blocked":""}"><div class="qh">${wk(x)}${gPill(x)}${x.wait.length?`<span class="pill ${vorz?"vorz":""}" title="Die Begegnung beginnt laut Plan erst, wenn ${x.wait.map(ti=>esc(tName(ti,x.c))).join(" und ")} die vorige Begegnung fertig gespielt ${x.wait.length>1?"haben":"hat"}${vorz?". Die Spieler sind aber frei – das Spiel kann vorgezogen werden.":""}">⏸ wartet auf ${x.wait.map(ti=>esc(kurzName(ti,x.c))).join(" + ")}${vorz?" · <b>Spiel wäre schon möglich</b>":""}</span>`:x.hold?`<span class="pill" title="Wartet, damit die Wettkämpfe gleichzeitig fertig werden">⏸ später</span>`:""}${sl?`<span class="pill" style="background:#fff;border:1px solid var(--line);color:var(--ink)" title="voraussichtlicher Beginn laut Zeitplan">ca. ${hhmm(base+sl.t)} · F${sl.k}</span>`:""}</div>
+    h+=`<div class="qi ${vorz?"vorz":blocked||x.hold||pend.length?"blocked":""}" style="${multi&&!vorz?`border-left:5px solid ${cpal(x.c).bd};padding-left:8px`:""}"><div class="qh">${wk(x)}${gPill(x)}${x.wait.length?`<span class="pill ${vorz?"vorz":""}" title="Die Begegnung beginnt laut Plan erst, wenn ${x.wait.map(ti=>esc(tName(ti,x.c))).join(" und ")} die vorige Begegnung fertig gespielt ${x.wait.length>1?"haben":"hat"}${vorz?". Die Spieler sind aber frei – das Spiel kann vorgezogen werden.":""}">⏸ wartet auf ${x.wait.map(ti=>esc(kurzName(ti,x.c))).join(" + ")}${vorz?" · <b>Spiel wäre schon möglich</b>":""}</span>`:x.hold?`<span class="pill" title="Wartet, damit die Wettkämpfe gleichzeitig fertig werden">⏸ später</span>`:""}${sl?`<span class="pill" style="background:#fff;border:1px solid var(--line);color:var(--ink)" title="voraussichtlicher Beginn laut Zeitplan">ca. ${hhmm(base+sl.t)} · F${sl.k}</span>`:""}</div>
       <div class="tx"><div class="qr2"><span class="qs" style="color:var(--a)">${LET[x.m.a]} · ${esc(kurzName(x.m.a,x.c))}</span> <b class="qn" style="color:var(--a)">${esc(gamePlayers(x.m,x.g,"a",x.c)||"Aufstellung fehlt")}</b></div><div class="qr2"><span class="qs" style="color:var(--b)">${LET[x.m.b]} · ${esc(kurzName(x.m.b,x.c))}</span> <b class="qn" style="color:var(--b)">${esc(gamePlayers(x.m,x.g,"b",x.c)||"Aufstellung fehlt")}</b></div>${!blocked&&pend.length?`<span class="small" style="display:block;color:#9a5a10">⏳ noch offen in der vorigen Begegnung: ${pend.map(o=>{ const [,ti,pid]=o.k.split(":"); return esc(pName(+ti,pid,x.c))+` (${esc(String(gamesOf(x.c)[o.g.gi].l).split("/").pop().trim())})`; }).join(", ")}</span>`:""}${blocked?`<span class="small" style="display:block;color:#9a5a10">⏳ spielt gerade: ${playersOf(x.m,x.g,x.c).filter(p=>busy.has(x.c.id+":"+p)).map(p=>{ const [ti,pid]=p.split(":"); const b=BA[x.c.id+":"+p]||{}; return esc(pName(+ti,pid,x.c))+(b.court?` (${esc(b.g)}, Feld ${esc(b.court)})`:""); }).join(", ")}</span>`:""}</div>
       <div class="qa"><select data-startsel="${qid(x)}" title="Spiel starten: Feld wählen"><option value="">▶ Starten auf Feld …</option>${Array.from({length:F},(_,i)=>i+1).map(k=>`<option value="${k}" ${free.includes(k)?"":"disabled"}>Feld ${k}${free.includes(k)?"":" (belegt)"}</option>`).join("")}</select>
       <button class="btn sm" data-qr="${qid(x)}">📱 QR</button></div></div>`; });
@@ -1646,7 +1683,10 @@ document.addEventListener("click",e=>{
     else if(b.dataset.pp==="end") title="Endergebnis "+title; else if(b.dataset.pp==="slips") title="Laufzettel "+title; else if(b.dataset.pp==="bz") title="Betreuer-Zettel "+title; else if(b.dataset.pp==="meld") title="Meldebogen leer "+title; else title="Spielboegen "+title;
     doPrint(h,title); setTimeout(()=>render(),800); }
 });
-document.addEventListener("change",e=>{ if(e.target.id==="pAll"){ view.printAll=e.target.checked; render(); } if(e.target.id==="protSel"){ view.protSel=e.target.value; } if(e.target.id==="pFalt"){ view.falt=e.target.checked; } });
+document.addEventListener("change",e=>{ if(e.target.dataset&&e.target.dataset.hshow){ view.hide=view.hide||{}; view.hide[e.target.dataset.hshow]=!e.target.checked; render(); return; }
+  if(e.target.dataset&&e.target.dataset.gesamt!=null){ view.gesamt=e.target.checked; render(); return; }
+  if(e.target.dataset&&e.target.dataset.farbe!=null){ C.meta.farbe=e.target.value; save(); render(); return; }
+  if(e.target.id==="pAll"){ view.printAll=e.target.checked; render(); } if(e.target.id==="protSel"){ view.protSel=e.target.value; } if(e.target.id==="pFalt"){ view.falt=e.target.checked; } });
 
 /* ================== Meldebogen erstellen (Datei per E-Mail an die Schulen) ================== */
 function meldebogenDialog(){
@@ -2008,7 +2048,7 @@ function prBogen(mi){
    Maße in mm müssen zu lib/zettel.js (Zettel.G) passen. */
 function prSlips(mi, withRes){
   const m=C.matches[mi], Z=window.Zettel&&Zettel.G;
-  let h=`<div class="pg"><div class="ph"><h1 style="font-size:11.5pt">Laufzettel ${esc(roundLabel(m))}: ${LET[m.a]} ${esc(kurzName(m.a))} – ${LET[m.b]} ${esc(kurzName(m.b))}</h1><div class="r small">${esc(C.meta.wk)} · ${esc(C.meta.ebene)} ${deDate(C.meta.datum)} <span style="font-size:7pt;color:#888">(Stand 61)</span></div></div>`;
+  let h=`<div class="pg"><div class="ph"><h1 style="font-size:11.5pt">Laufzettel ${esc(roundLabel(m))}: ${LET[m.a]} ${esc(kurzName(m.a))} – ${LET[m.b]} ${esc(kurzName(m.b))}</h1><div class="r small">${esc(C.meta.wk)} · ${esc(C.meta.ebene)} ${deDate(C.meta.datum)} <span style="font-size:7pt;color:#888">(Stand 62)</span></div></div>`;
   m.games.forEach((g,gi)=>{ const u=slipURL(mi,gi), gr=gameRes(g);
     const dig=(si,side,pos)=>{ if(!withRes) return ""; const v=String(g.s[si][side]||""); if(!v) return ""; const t=v.padStart(2," "); return esc(t[pos].trim()); };
     const R=Z?Z.qr:26, B=Z?Z.box:7.5, GY=Z?Z.gapY:1.75, CO=Z?Z.colon:4.5, TQ=Z?Z.toQR:5, BW=4*B+CO;
