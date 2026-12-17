@@ -297,7 +297,7 @@ video#scv{width:100%;max-height:50vh;border-radius:12px;background:#000;transfor
 <div class="app">
 <header class="top">
   <div class="top-row">
-    <div class="brand"><span id="brandT">🏸 Badminton-Wettkampf</span> <small id="hdrSub"></small> <span title="Programmstand – nach einem Update muss hier die neue Nummer stehen" style="font-size:10px;opacity:.55;font-weight:400">Stand 65</span></div>
+    <div class="brand"><span id="brandT">🏸 Badminton-Wettkampf</span> <small id="hdrSub"></small> <span title="Programmstand – nach einem Update muss hier die neue Nummer stehen" style="font-size:10px;opacity:.55;font-weight:400">Stand 66</span></div>
     <a class="tbtn" href="handbuch.html" target="_blank" rel="noopener" style="text-decoration:none">📖 Handbuch</a>
     <button class="tbtn" id="bSave" title="Als Datei speichern">💾 Speichern</button>
     <button class="tbtn" id="bLoad" title="Datei öffnen">📂 Öffnen</button>
@@ -1868,7 +1868,7 @@ function meldebogenDialog(){
   d.querySelector("#mgOk").onclick=async()=>{
     const ids=[...d.querySelectorAll(".mgK:checked")].map(x=>x.value); if(!ids.length){ toast("Bitte mindestens eine Wettkampfklasse wählen"); return; }
     const klassen=ids.map(id=>{ const c=compById(id); const jt=(d.querySelector(`.mgJ[data-id="${id}"]`).value||"").match(/(\d{4})\D*(\d{4})?/);
-      const k={wk:c.meta.wk||SPORT(c).n,text:"",fmt:isTT(c)?"T":isS(c)?"S":"",t7:isTT7(c),sex:isS(c)||isTT(c)?(c.sex==="M"?"M":"J"):"",las:{wk:d.querySelector(`.mgL[data-id="${id}"]`).value,j:d.querySelector(`.mgJu[data-id="${id}"]`).checked,m:d.querySelector(`.mgMa[data-id="${id}"]`).checked}}; if(jt){ const a=+jt[1], b=jt[2]?+jt[2]:null; k.jgVon=b?Math.min(a,b):a; k.jgBis=b?Math.max(a,b):null; k.text=b?`Jg. ${k.jgVon}–${k.jgBis}`:`Jg. ${a} und jünger`; } return k; });
+      const k={wk:c.meta.wk||SPORT(c).n,text:"",fmt:isTT(c)?"T":isS(c)?"S":"",t7:isTT7(c),mg:isTT(c)&&c.sex==="J"&&/III\/2|IV/.test(c.meta.wk||""),sex:isS(c)||isTT(c)?(c.sex==="M"?"M":"J"):"",las:{wk:d.querySelector(`.mgL[data-id="${id}"]`).value,j:d.querySelector(`.mgJu[data-id="${id}"]`).checked,m:d.querySelector(`.mgMa[data-id="${id}"]`).checked}}; if(jt){ const a=+jt[1], b=jt[2]?+jt[2]:null; k.jgVon=b?Math.min(a,b):a; k.jgBis=b?Math.max(a,b):null; k.text=b?`Jg. ${k.jgVon}–${k.jgBis}`:`Jg. ${a} und jünger`; } return k; });
     const cfg={format:"badminton-meldebogen",version:1,id:uid(),sport:isTT(C)?"tt":"badminton",veranstaltung:{name:d.querySelector("#mgN").value.trim()||SPORT(C).n,datum:C.meta.datum||"",ort:C.meta.ort||""},
       meldeschluss:d.querySelector("#mgS").value||"",email:d.querySelector("#mgE").value.trim(),hinweis:d.querySelector("#mgH").value.trim(),erstellt:new Date().toISOString(),klassen,
       ebene:C.meta.ebene||"",datenschutzUrl:/^https?:/.test(location.protocol)?new URL("rechtliches.html#datenschutz",location.href).href:"",lasVeranstaltung:d.querySelector("#mgV").value==="bitte wählen"?"":d.querySelector("#mgV").value};
@@ -2110,7 +2110,7 @@ async function copyText(txt,what){
   toast(what+" kopiert – in Excel einfügen (Strg/⌘ + V)");
 }
 function vExcelCard(){
-  const m=C.meta;
+  if(isTT(C)) return ""; const m=C.meta;
   return `<div class="card small" style="background:#fafbfa"><b>Für das alte Excel-Programm</b> <span class="muted">(Badminton 2er–5er-Begegnung, Blatt „Rahmendaten“)</span>
   <div class="row" style="margin-top:6px">
     <button class="btn sm" data-xc="names">📋 1. Schulnamen → Zelle C14</button>
@@ -2221,7 +2221,7 @@ function prSlipsTT(mi, withRes){
 function prSlips(mi, withRes){
   if(isTT(C)) return prSlipsTT(mi,withRes);
   const m=C.matches[mi], Z=window.Zettel&&Zettel.G;
-  let h=`<div class="pg"><div class="ph"><h1 style="font-size:11.5pt">Laufzettel ${esc(roundLabel(m))}: ${LET[m.a]} ${esc(kurzName(m.a))} – ${LET[m.b]} ${esc(kurzName(m.b))}</h1><div class="r small">${esc(C.meta.wk)} · ${esc(C.meta.ebene)} ${deDate(C.meta.datum)} <span style="font-size:7pt;color:#888">(Stand 65)</span></div></div>`;
+  let h=`<div class="pg"><div class="ph"><h1 style="font-size:11.5pt">Laufzettel ${esc(roundLabel(m))}: ${LET[m.a]} ${esc(kurzName(m.a))} – ${LET[m.b]} ${esc(kurzName(m.b))}</h1><div class="r small">${esc(C.meta.wk)} · ${esc(C.meta.ebene)} ${deDate(C.meta.datum)} <span style="font-size:7pt;color:#888">(Stand 66)</span></div></div>`;
   m.games.forEach((g,gi)=>{ const u=slipURL(mi,gi), gr=gameRes(g);
     const dig=(si,side,pos)=>{ if(!withRes) return ""; const v=String(g.s[si][side]||""); if(!v) return ""; const t=v.padStart(2," "); return esc(t[pos].trim()); };
     const R=Z?Z.qr:26, B=Z?Z.box:7.5, GY=Z?Z.gapY:1.75, CO=Z?Z.colon:4.5, TQ=Z?Z.toQR:5, BW=4*B+CO;

@@ -81,6 +81,8 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-s
   var istS=function(t){ var k=(typeof KL!=="undefined"&&KL[t.wk])||{}; return k.fmt==="S"; };
   /* Tischtennis: Rangliste Nr. 1–7 (WK III/2 und IV Mädchen: 1–5), keine Standard-Aufstellung (wird je Begegnung abgegeben) */
   var istT=function(t){ var k=(typeof KL!=="undefined"&&KL[t.wk])||{}; return k.fmt==="T"; };
+  /* WK III/2 und IV Jungen: bis zu 3 Mädchen erlaubt – je Spieler ankreuzbar */
+  var mgT=function(t){ var k=KL[t.wk]||{}; return istT(t)&&!!k.mg; };
   var maxT=function(t){ var k=KL[t.wk]||{}; return k.t7?5:7; }, minT=function(t){ var k=KL[t.wk]||{}; return k.t7?4:6; };
   var SPORT=CFG.sport==="tt"?"Tischtennis":"Badminton";
   var sexOf=function(t){ var k=KL[t.wk]||{}; return k.sex==="M"?"M":"J"; };
@@ -141,13 +143,13 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-s
     var box=document.getElementById("teams");
     if(!daten.mannschaften.length){ box.innerHTML='<p class="leer">Noch keine Mannschaft angelegt.</p>'; pruefen(); return; }
     box.innerHTML=daten.mannschaften.map(function(t,ti){ var k=KL[t.wk]||{}; sicher(t);
-      var rows= istT(t) ? '<tr class="grp"><td colspan="5">Rangliste (mindestens '+minT(t)+', höchstens '+maxT(t)+' – Nr. 1 = stärkste/r)</td></tr>'+spielerOf(t).map(function(p){ return zeile(p[0],p[1],t.spieler[p[0]]); }).join("") : istS(t) ? '<tr class="grp"><td colspan="5">'+(sexOf(t)==="J"?"Jungen":"Mädchen")+' (WK III/S: mindestens 4, höchstens 5 – nach Spielstärke)</td></tr>'+spielerOf(t).map(function(p){ return zeile(p[0],p[1],t.spieler[p[0]]); }).join("") :
+      var rows= istT(t) ? '<tr class="grp"><td colspan="'+(mgT(t)?6:5)+'">Rangliste (mindestens '+minT(t)+', höchstens '+maxT(t)+' – Nr. 1 = stärkste/r)'+(mgT(t)?' · bis zu 3 Mädchen dürfen mitspielen – bitte ankreuzen':'')+'</td></tr>'+spielerOf(t).map(function(p){ var z=t.spieler[p[0]]; var h=zeile(p[0],p[1],z); return mgT(t)?h.replace(/<\/tr>$/,'<td style="text-align:center"><input type="checkbox" data-mg="'+p[0]+'" '+(z.maedchen?"checked":"")+' aria-label="Mädchen" style="width:22px;height:22px"></td></tr>'):h; }).join("") : istS(t) ? '<tr class="grp"><td colspan="5">'+(sexOf(t)==="J"?"Jungen":"Mädchen")+' (WK III/S: mindestens 4, höchstens 5 – nach Spielstärke)</td></tr>'+spielerOf(t).map(function(p){ return zeile(p[0],p[1],t.spieler[p[0]]); }).join("") :
         '<tr class="grp"><td colspan="5">Jungen</td></tr>'+PL.slice(0,4).map(function(p){ return zeile(p[0],p[1],t.spieler[p[0]]); }).join("")+
         '<tr class="grp"><td colspan="5">Mädchen</td></tr>'+PL.slice(4,8).map(function(p){ return zeile(p[0],p[1],t.spieler[p[0]]); }).join("")+
         '<tr class="grp"><td colspan="5">Ersatz (freiwillig)</td></tr>'+PL.slice(8).map(function(p){ return zeile(p[0],p[1],t.spieler[p[0]],"ers"); }).join("");
       return '<div class="team" data-t="'+ti+'"><div class="team-kopf"><h3>'+esc(teamName(t))+'</h3><span class="regeln">'+esc(k.text||"")+'</span><button class="btn klein gefahr nicht-drucken" data-act="team-weg">Mannschaft entfernen</button></div>'+
         '<div class="bt"><div class="feld"><label>Betreuer:in am Wettkampftag</label><input data-tf="betreuer" value="'+esc(t.betreuer)+'" placeholder="Vor- und Nachname"></div><div class="feld"><label>Handy am Wettkampftag (freiwillig)</label><input data-tf="handy" value="'+esc(t.handy)+'"></div><div class="feld"><label>E-Mail Betreuer:in (für die Schülerliste)</label><input data-tf="bmail" value="'+esc(t.bmail||"")+'"></div></div>'+
-        '<div class="tab-wrap"><table class="tab"><thead><tr><th>Platz</th><th>Nachname</th><th>Vorname</th><th>Jahrgang</th><th>Klasse</th></tr></thead><tbody>'+rows+'</tbody></table></div>'+aufstHTML(t)+(RLPDF?rlHTML(t,ti):"")+'<ul class="probleme"></ul></div>';
+        '<div class="tab-wrap"><table class="tab"><thead><tr><th>Platz</th><th>Nachname</th><th>Vorname</th><th>Jahrgang</th><th>Klasse</th>'+(mgT(t)?'<th>Mädchen</th>':'')+'</tr></thead><tbody>'+rows+'</tbody></table></div>'+aufstHTML(t)+(RLPDF?rlHTML(t,ti):"")+'<ul class="probleme"></ul></div>';
     }).join("");
     pruefen();
   }
@@ -194,7 +196,8 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-s
         }
         if(tr) tr.classList.toggle("fehler",bad);
       });
-      if(istT(t)){ var nT=spielerOf(t).filter(function(pp){ return voll(t.spieler[pp[0]]); }).length; if(nT<minT(t)) p.push({w:1,t:"Erst "+nT+" eingetragen – mindestens "+minT(t)+", höchstens "+maxT(t)+"."}); }
+      if(istT(t)){ var nT=spielerOf(t).filter(function(pp){ return voll(t.spieler[pp[0]]); }).length; if(nT<minT(t)) p.push({w:1,t:"Erst "+nT+" eingetragen – mindestens "+minT(t)+", höchstens "+maxT(t)+"."});
+        if(mgT(t)){ var nM=spielerOf(t).filter(function(pp){ var z=t.spieler[pp[0]]; return voll(z)&&z.maedchen; }).length; if(nM>3) p.push({w:1,t:nM+" Mädchen angekreuzt – in einer Jungenmannschaft dürfen höchstens 3 Mädchen spielen."}); } }
       else if(istS(t)){ var n=j+m; if(n<4) p.push({f:n<1?0:0,w:1,t:"Erst "+n+" eingetragen – WK III/S braucht mindestens 4 (höchstens 5)."}); }
       else { if(j<4) p.push({w:1,t:"Erst "+j+" von 4 Jungen eingetragen"+(j<3?" (mindestens 3 nötig)":"")+"."});
         if(m<4) p.push({w:1,t:"Erst "+m+" von 4 Mädchen eingetragen"+(m<3?" (mindestens 3 nötig)":"")+"."}); }
@@ -210,7 +213,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-s
   }
   function jgText(k){ return k.jgBis?"Jg. "+k.jgVon+"–"+k.jgBis:"Jg. "+k.jgVon+" und jünger"; }
   function alsMeldung(){
-    var s=daten.schule, clean=function(z){ return {nachname:z.nachname.trim(),vorname:z.vorname.trim(),jahrgang:String(z.jahrgang).trim()?parseInt(z.jahrgang,10):""}; };
+    var s=daten.schule, clean=function(z){ var o={nachname:z.nachname.trim(),vorname:z.vorname.trim(),jahrgang:String(z.jahrgang).trim()?parseInt(z.jahrgang,10):""}; if(z.maedchen) o.maedchen=true; return o; };
     return {format:"badminton-meldung",version:1,meldebogenId:CFG.id,veranstaltung:{name:CFG.veranstaltung.name,datum:CFG.veranstaltung.datum},gespeichert:new Date().toISOString(),
       schule:{name:s.name.trim(),ort:s.ort.trim(),schulnummer:s.schulnummer.trim(),ansprechpartner:s.ansprechpartner.trim(),email:s.email.trim(),telefon:s.telefon.trim()},
       mannschaften:daten.mannschaften.map(function(t){ sicher(t); var sp={}, SPx=spOf(t); spielerOf(t).forEach(function(p){ if(!leerZ(t.spieler[p[0]])) sp[p[0]]=clean(t.spieler[p[0]]); });
@@ -407,6 +410,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-s
     if(el.getAttribute&&el.getAttribute("data-act")==="laden"){ if(el.files[0]) laden(el.files[0]); el.value=""; return; }
     if(el.getAttribute&&el.getAttribute("data-rlg")!=null){ daten.mannschaften[+el.getAttribute("data-rlg")].rlG=el.value; merke(); pruefen(); return; }
     if(el.getAttribute&&el.getAttribute("data-rlan")!=null){ var Tr=daten.mannschaften[+el.getAttribute("data-rlan")]; Tr.rlAn=el.checked; if(el.checked&&!Tr.rl) rlFuellen(Tr); merke(); var y1=window.scrollY; zeichneTeams(); window.scrollTo(0,y1); return; }
+    if(el.getAttribute&&el.getAttribute("data-mg")){ var tm=el.closest(".team"); var TM=daten.mannschaften[parseInt(tm.getAttribute("data-t"),10)]; TM.spieler[el.getAttribute("data-mg")].maedchen=el.checked; merke(); pruefen(); return; }
     if(el.getAttribute&&el.getAttribute("data-a")!=null){ var te=el.closest(".team"); var T=daten.mannschaften[parseInt(te.getAttribute("data-t"),10)]; if(!T.aufst) T.aufst=leereAufst();
       T.aufst[+el.getAttribute("data-a")][+el.getAttribute("data-s")]=el.value; merke(); pruefen(); }
   });
