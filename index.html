@@ -2305,7 +2305,9 @@ function prSlipsTT(mi, withRes){ return prSlipsCards(mi,withRes); }
 function prSlipsCards(mi, withRes){
   const m=C.matches[mi], rows=Math.ceil(m.games.length/2), H=Math.floor(240/rows), NS=isTT(C)?5:3;   // ganze Seite nutzen (240 mm passen auch bei breiteren Druckrändern auf eine Seite)
   let h=`<div class="pg"><div class="ph"><h1 style="font-size:11.5pt">Laufzettel ${esc(roundLabel(m))}: ${LET[m.a]} ${esc(kurzName(m.a))} – ${LET[m.b]} ${esc(kurzName(m.b))}</h1><div class="r small">${esc(C.meta.wk)} · ${esc(C.meta.ebene)} ${deDate(C.meta.datum)} <span style="font-size:7pt;color:#888">(${esc(window.APPV||"")})</span></div></div><div class="ttgrid">`;
-  m.games.forEach((g,gi)=>{ const d=GAMES[gi], lab=String(d.l).split("/").pop().trim();
+  /* Tischtennis: Kärtchen in Spielreihenfolge D1, D2, E1, E2, … , D3 (Einzel nach Nummer statt Spielbogen-Reihenfolge E5, E6, E1 …) */
+  const ord=m.games.map((g,gi)=>gi); if(isTT(C)){ const key=gi=>{ const d=GAMES[gi]; return d.d ? (d.dn<3?d.dn:100) : 10+d.e; }; ord.sort((x,y)=>key(x)-key(y)); }
+  ord.forEach(gi=>{ const g=m.games[gi], d=GAMES[gi], lab=String(d.l).split("/").pop().trim();
     const v=(si,k)=>withRes&&g.s[si]&&g.s[si][k]!==""?esc(g.s[si][k]):"";
     h+=`<div class="slipC ${NS===5?"s5":""} ${H>=56?"lg":""}" style="height:${H}mm">
       <div class="st"><span class="gk">${esc(d.s)}</span> ${esc(lab)} ${d.pos?`<span class="pos">${d.pos.replace(":"," : ")}</span>`:""}<span class="ti">${FELD()}: <b>${g.court?esc(g.court):"___"}</b></span></div>
