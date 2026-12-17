@@ -786,7 +786,7 @@ function vPlanAll(){ const hc=hallComps().filter(shown); const maxR=Math.max(1,.
   if(!hc.length) return h+`<p class="muted">Alle Wettkämpfe sind ausgeblendet.</p></div>`;
   for(let rd=1;rd<=maxR;rd++){ const L=hc.flatMap(c=>c.matches.map((m,mi)=>({c,m,mi})).filter(x=>x.m.round===rd)); if(!L.length) continue;
     h+=`<div class="round"><h3>${rd}. Runde</h3><div class="mlist">`;
-    L.forEach(({c,m,mi})=>{ const p=cpal(c); withC(c,()=>{ const r=matchRes(m), open=m.a!=null, live=m.games.filter(g=>g.st==="live").length;
+    L.forEach(({c,m,mi})=>{ const p=cpal(c); withC(c,()=>{ const r=matchRes(m), open=m.a!=null||m.b!=null, live=m.games.filter(g=>g.st==="live").length;
       h+=`<div class="mcard" ${open?`data-goto="${c.id}|${mi}"`:'style="cursor:default;opacity:.7"'} style="border-left:6px solid ${p.bd};background:${p.bg}">
         <div class="small" style="font-weight:800;color:${p.ink}">${esc(c.meta.wk||"Wettkampf")}${m.ko?" · "+KOLAB[m.ko]:""}</div>
         <div class="vs"><span class="pill a">${mLet(m,"a")}</span><span class="n">${esc(open?kurzName(m.a):mName(m,"a"))}</span>
@@ -803,15 +803,15 @@ function vPlan(){
   rounds.forEach(rd=>{ const ms=C.matches.map((m,mi)=>({m,mi})).filter(x=>x.m.round===rd);
     const title=isKO()?(rd===1?"Halbfinale":"Finale"+(ms.length>1?" & Spiel um Platz 3":"")):(rounds.length>1?rd+". Runde":"Begegnung");
     h+=`<div class="round"><h3>${title}</h3><div class="mlist">`;
-    ms.forEach(({m,mi})=>{ const r=matchRes(m); const open=m.a!=null;
+    ms.forEach(({m,mi})=>{ const r=matchRes(m); const open=m.a!=null&&m.b!=null, half=!open&&(m.a!=null||m.b!=null);
       const live=m.games.filter(g=>g.st==="live").length;
-      h+=`<div class="mcard" ${open?`data-open="${mi}"`:'style="cursor:default;opacity:.7"'}>
+      h+=`<div class="mcard" ${open||half?`data-open="${mi}"`:'style="cursor:default;opacity:.7"'}>
         ${m.ko?`<div class="small muted" style="font-weight:700">${KOLAB[m.ko]}</div>`:""}
         <div class="vs"><span class="pill a">${mLet(m,"a")}</span><span class="n">${esc(mName(m,"a"))}</span>
         <span class="score">${r.played?`${r.ga}:${r.gb}`:"–:–"}</span>
         <span class="n r">${esc(mName(m,"b"))}</span><span class="pill b">${mLet(m,"b")}</span></div>
         <div class="prog"><i style="width:${Math.round(r.complete?100:r.doneN/m.games.length*100)}%"></i></div>
-        <div class="row small muted"><span>${open?r.doneN+"/"+m.games.length+" Spiele beendet":"wartet auf die Halbfinals"}</span>${live?`<span class="pill live">${live} läuft</span>`:""}<span class="sp"></span>
+        <div class="row small muted"><span>${open?r.doneN+"/"+m.games.length+" Spiele beendet":half?"Gegner steht noch nicht fest – Aufstellung schon möglich":"wartet auf die Halbfinals"}</span>${live?`<span class="pill live">${live} läuft</span>`:""}<span class="sp"></span>
         ${r.complete?`<span class="pill done">${winText(m,r).draw?"Unentschieden":"Sieger: "+esc(tName(r.win==="a"?m.a:m.b))}</span>`:""}</div>
       </div>`; });
     h+=`</div></div>`;
@@ -831,7 +831,19 @@ function courtTaken(k,g){ const st=courtState(g); const L=st.onCourt[String(k)]|
 function courtOpts(val,g){ let h=`<option value="">${FELD()} –</option>`; const st=courtState(g);
   for(let k=1;k<=hallCourts();k++){ const busy=(st.onCourt[k]||[]).length&&String(val)!==String(k), tg=courtTag(C,k); h+=`<option value="${k}" ${String(val)===String(k)?"selected":""} ${busy||(!tg.ok&&String(val)!==String(k))?"disabled":""}>${FELD()} ${k}${busy?" (belegt)":tg.t}</option>`; } return h; }
 
+/* K.-o.: nur eine Seite steht fest – Aufstellung dieser Schule vorab eintragen */
+function vMatchHalf(mi){ const m=C.matches[mi], sd=m.a!=null?"a":"b", ti=m[sd], key="p"+sd;
+  const w=isTT(C)?ttWarnings(m,ti,key):[];
+  let h=`<div class="card"><div class="row" style="margin-bottom:8px"><button class="btn sm" id="bBack">← Alle Begegnungen</button><span class="sp"></span></div>
+  <div class="mhead"><div class="tn a">${mLet(m,"a")}: ${esc(mName(m,"a"))}</div><div class="big">–:–</div><div class="tn b">${mLet(m,"b")}: ${esc(mName(m,"b"))}</div></div>
+  <p class="note info"><b>${esc(tName(ti))}</b> steht im ${esc(KOLAB[m.ko])} fest, der Gegner (${esc(koSlot(m,sd==="a"?"b":"a"))}) noch nicht. Die Aufstellung von ${esc(tName(ti))} kann schon eingetragen werden. Ergebnisse und Spielstart gehen erst, wenn beide Schulen feststehen.</p>
+  <div class="row small"><button class="btn sm" data-fill="${sd}">Aufstellung ${LET[ti]} vorschlagen</button></div>
+  ${isTT(C)?ttLineupHTML(m):`<div class="games">${m.games.map((g,gi)=>{ const def=GAMES[gi]; return `<div class="game" style="grid-template-columns:110px 1fr"><div class="gl">${def.s}<small>${def.l}</small></div><div class="side ${sd}">${playerSelect(ti,sd,gi,0,g[key][0])}${def.d?playerSelect(ti,sd,gi,1,g[key][1]):""}</div></div>`; }).join("")}</div>`}
+  ${w.map(x=>`<div class="note">⚠ ${esc(x)}</div>`).join("")}</div>`;
+  return h; }
 function vMatch(mi){
+  if(C.matches[mi].a==null&&C.matches[mi].b==null){ view.match=null; return vPlan(); }
+  if(C.matches[mi].a==null||C.matches[mi].b==null) return vMatchHalf(mi);
   const m=C.matches[mi], r=matchRes(m), w=usageWarnings(m);
   let h=`<div class="card"><div class="row" style="margin-bottom:8px"><button class="btn sm" id="bBack">← Alle Begegnungen</button><span class="sp"></span>
     <button class="btn sm" data-prt="bogen">🖨 Spielbogen</button><button class="btn sm" data-prt="auf">🖨 Aufstellung</button><button class="btn sm" data-prt="prot" title="abgegebene und gespielte Aufstellung">🖨 Protokoll</button><button class="btn sm" data-prt="slips">🖨 Laufzettel</button></div>
@@ -873,7 +885,7 @@ function ttLineupHTML(m){ const N=nEinzel(C);
     h+=`</div><div class="small muted" style="margin:8px 0 6px">Doppel${sd==="a"?" (Schule A trägt zuerst ein – darf verdeckt bleiben)":""}</div><div class="tlg">`;
     [1,2,3].forEach(n=>{ const d=dp[n]||["",""]; h+=`<span class="small">D${n}</span><div class="dd">${sel(`data-ttd="${sd}|${n}|0"`,d[0])}${sel(`data-ttd="${sd}|${n}|1"`,d[1])}</div>`; });
     return h+`</div></div>`; };
-  return `<div class="ttl">${side("a",m.a,"pa")}${side("b",m.b,"pb")}</div>`; }
+  return `<div class="ttl">${m.a!=null?side("a",m.a,"pa"):""}${m.b!=null?side("b",m.b,"pb"):""}</div>`; }
 function gresHTML(gr){ return gr.any ? `<b>${gr.sa}:${gr.sb}</b> Sätze<br><span class="muted">${gr.ba}:${gr.bb} Bälle</span>` : `<span class="muted">–</span>`; }
 function sumHTML(r){ return `<span>Spiele <b>${r.ga}:${r.gb}</b></span><span>Sätze <b>${r.sa}:${r.sb}</b></span><span>Bälle <b>${r.ba}:${r.bb}</b></span><span>Punkte <b>${r.played?r.pa+":"+r.pb:"–"}</b></span>`; }
 /* Sieger-Text: bei III/S ist 3:3 möglich – im Turnier Unentschieden (1:1 Punkte), im K.-o.-System entscheiden Sätze, dann Bälle */
@@ -2139,12 +2151,13 @@ function isKO(c=C){ return c.mode==="ko" && c.n===4; }
 function resolveKO(c){
   if(!isKO(c)) return;
   const h1=c.matches.find(m=>m.ko==="hf1"), h2=c.matches.find(m=>m.ko==="hf2"); if(!h1||!h2) return;
-  const r1=matchRes(h1), r2=matchRes(h2); const ok=r1.complete&&r1.win&&r2.complete&&r2.win;
+  const r1=matchRes(h1), r2=matchRes(h2); const ok1=r1.complete&&r1.win, ok2=r2.complete&&r2.win;
   const W=(m,r)=>r.win==="a"?m.a:m.b, Lz=(m,r)=>r.win==="a"?m.b:m.a;
+  /* Jede Seite wird besetzt, sobald ihr Halbfinale entschieden ist – so kann eine Schule ihre Aufstellung schon eintragen */
   c.matches.forEach(m=>{ if(m.ko!=="final"&&m.ko!=="p3") return;
     if(m.games.some(g=>gameRes(g).any)) return;            // schon gespielt: nicht mehr umsetzen
-    if(!ok){ m.a=null; m.b=null; return; }
-    if(m.ko==="final"){ m.a=W(h1,r1); m.b=W(h2,r2); } else { m.a=Lz(h1,r1); m.b=Lz(h2,r2); } });
+    const na = ok1 ? (m.ko==="final"?W(h1,r1):Lz(h1,r1)) : null, nb = ok2 ? (m.ko==="final"?W(h2,r2):Lz(h2,r2)) : null;
+    [["a","pa",na],["b","pb",nb]].forEach(([sd,key,nv])=>{ if(m[sd]!==nv){ if(m[sd]!=null) m.games.forEach(g=>{ g[key]=["",""]; }); m[sd]=nv; } }); });
 }
 function shortRound(m){ return m.ko?{hf1:"HF 1",hf2:"HF 2",final:"Finale",p3:"Platz 3"}[m.ko]:m.round+". R"; }
 function koSlot(m,side){ return m.ko==="final" ? `Sieger ${side==="a"?"HF 1":"HF 2"}` : `Verlierer ${side==="a"?"HF 1":"HF 2"}`; }
