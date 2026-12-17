@@ -248,6 +248,18 @@ video#scv{width:100%;max-height:50vh;border-radius:12px;background:#000;transfor
 .pg .slipC table.tts2{border-collapse:collapse;width:auto;margin-top:auto}
 .pg .slipC .tts2 th{font-size:6.5pt;font-weight:600;padding:0 0 0.4mm;border:0;text-align:center}
 .pg .slipC .tts2 td{width:13mm;height:5.6mm;border:0.35mm solid #000;text-align:center;font-size:12pt;font-weight:700;padding:0}
+.slipC .bd{display:flex;gap:3mm;align-items:flex-start;flex:1;min-height:0}
+.slipC .nm{flex:1;min-width:0;display:flex;flex-direction:column;gap:1.5mm}
+.slipC .nm .pn{line-height:1.15;white-space:normal;overflow-wrap:anywhere}
+.pg .slipC table.tsv{border-collapse:collapse;width:auto;flex:none}
+.pg .slipC .tsv th{font-size:8pt;font-weight:800;padding:0 0 0.4mm;border:0;text-align:center}
+.pg .slipC .tsv th.sl{font-size:7.5pt;font-weight:600;text-align:right;padding:0 1.5mm 0 0;white-space:nowrap}
+.pg .slipC .tsv td{width:11mm;height:6.4mm;border:0.35mm solid #000;text-align:center;font-size:12pt;font-weight:700;padding:0}
+.pg .slipC .tsv td.co{width:3mm;border:0;font-weight:800}
+.pg .slipC.s5 .tsv td{height:5.3mm;font-size:11pt}
+.pg .slipC.lg .tsv td{width:14mm;height:9mm;font-size:14pt}.pg .slipC.lg .tsv td.co{width:4mm}
+.pg .slipC.lg .tsv th.sl{font-size:9pt}.pg .slipC.lg .tsv th{font-size:9.5pt}
+.slipC.lg .st{font-size:12.5pt}.slipC.lg .tm.st2 .sk{font-size:8.5pt}.slipC.lg .nm{gap:3mm}.slipC.lg .us{font-size:8.5pt}
 .pg .slipC .tts2 td.w3{width:20mm;height:6.5mm}
 .pg .slipC .tts2 tr>th:first-child{width:5mm;font-size:9pt;font-weight:800}
 .slipC .us{font-size:7.5pt;margin-top:1mm}
@@ -2281,27 +2293,28 @@ function prBogen(mi){
   return h;
 }
 /* Ältere Laufzettel mit QR und Ziffernkästchen (Handschrift-Erkennung) werden beim Scannen weiterhin erkannt. */
-/* Namen auf dem TT-Laufzettel: vollständig, im Doppel untereinander */
+/* Namen auf dem Laufzettel: vollständig, im Doppel untereinander; Schrift passt sich der Länge an */
 function ttNames(m,g,side){ const key=side==="a"?"pa":"pb", ti=side==="a"?m.a:m.b; const ids=g[key].slice(0,gamesOf(C)[m.games.indexOf(g)].d?2:1).filter(Boolean);
   if(!ids.length) return `<span class="pn">________________</span>`;
-  const t=ids.map(p=>pName(ti,p)).join(" / "), n=t.length;          // Schrift wird kleiner, damit der volle Name in eine Zeile passt
-  const fs = n<=32?11 : n<=38?10 : n<=44?9 : n<=48?8 : 7.5;
-  return `<span class="pn" style="font-size:${fs}pt;${n>48?"white-space:normal":""}">${esc(t)}</span>`; }
+  const L=ids.map(p=>pName(ti,p)), n=Math.max(...L.map(x=>x.length));
+  const fs = (isTT(C)?0:1) + (n<=20?11 : n<=24?10 : n<=28?9 : 8);
+  return `<span class="pn" style="font-size:${fs}pt">${L.map(esc).join("<br>")}</span>`; }
 function prSlipsTT(mi, withRes){ return prSlipsCards(mi,withRes); }
 /* Laufzettel (beide Sportarten): Ergebnisse werden vom Zettel abgelesen und eingetippt – kein QR-Code,
-   zwei Spalten, alle Spiele einer Begegnung auf einer Seite */
+   zwei Spalten, alle Spiele einer Begegnung auf einer Seite. Sätze untereinander, A : B nebeneinander (wie beim alten Zettel) */
 function prSlipsCards(mi, withRes){
-  const m=C.matches[mi], rows=Math.ceil(m.games.length/2), H=Math.min(56,Math.floor(235/rows)), NS=isTT(C)?5:3;
+  const m=C.matches[mi], rows=Math.ceil(m.games.length/2), H=Math.floor(240/rows), NS=isTT(C)?5:3;   // ganze Seite nutzen (240 mm passen auch bei breiteren Druckrändern auf eine Seite)
   let h=`<div class="pg"><div class="ph"><h1 style="font-size:11.5pt">Laufzettel ${esc(roundLabel(m))}: ${LET[m.a]} ${esc(kurzName(m.a))} – ${LET[m.b]} ${esc(kurzName(m.b))}</h1><div class="r small">${esc(C.meta.wk)} · ${esc(C.meta.ebene)} ${deDate(C.meta.datum)} <span style="font-size:7pt;color:#888">(${esc(window.APPV||"")})</span></div></div><div class="ttgrid">`;
   m.games.forEach((g,gi)=>{ const d=GAMES[gi], lab=String(d.l).split("/").pop().trim();
-    const cell=(si,k)=>`<td class="${NS===3?"w3":""}">${withRes&&g.s[si]&&g.s[si][k]!==""?esc(g.s[si][k]):""}</td>`, SI=[...Array(NS).keys()];
-    h+=`<div class="slipC" style="height:${H}mm">
+    const v=(si,k)=>withRes&&g.s[si]&&g.s[si][k]!==""?esc(g.s[si][k]):"";
+    h+=`<div class="slipC ${NS===5?"s5":""} ${H>=56?"lg":""}" style="height:${H}mm">
       <div class="st"><span class="gk">${esc(d.s)}</span> ${esc(lab)} ${d.pos?`<span class="pos">${d.pos.replace(":"," : ")}</span>`:""}<span class="ti">${FELD()}: <b>${g.court?esc(g.court):"___"}</b></span></div>
-      <div class="tm st2"><span class="sk">${LET[m.a]} · ${esc(kurzName(m.a))}</span>${ttNames(m,g,"a")}</div>
-      <div class="tm st2"><span class="sk">${LET[m.b]} · ${esc(kurzName(m.b))}</span>${ttNames(m,g,"b")}</div>
-      <table class="tts2"><tr><th></th>${SI.map(k=>`<th>${k+1}. Satz</th>`).join("")}</tr>
-        <tr><th>${LET[m.a]}</th>${SI.map(si=>cell(si,0)).join("")}</tr><tr><th>${LET[m.b]}</th>${SI.map(si=>cell(si,1)).join("")}</tr></table>
-      <div class="us">${NS===3?"3. Satz nur bei 1:1 · ":""}Unterschrift Sieger: ____________________</div></div>`; });
+      <div class="bd"><div class="nm">
+        <div class="tm st2"><span class="sk">${LET[m.a]} · ${esc(kurzName(m.a))}</span>${ttNames(m,g,"a")}</div>
+        <div class="tm st2"><span class="sk">${LET[m.b]} · ${esc(kurzName(m.b))}</span>${ttNames(m,g,"b")}</div></div>
+        <table class="tsv"><tr><th></th><th>${LET[m.a]}</th><th></th><th>${LET[m.b]}</th></tr>
+        ${[...Array(NS).keys()].map(si=>`<tr><th class="sl">${si+1}. Satz</th><td>${v(si,0)}</td><td class="co">:</td><td>${v(si,1)}</td></tr>`).join("")}</table></div>
+      <div class="us">${NS===3?"3. Satz nur bei 1:1 · ":""}Unterschrift Sieger: ${H>=56?"_______________":"____________________"}</div></div>`; });
   return h+`</div></div>`;
 }
 function prSlips(mi, withRes){ return prSlipsCards(mi,withRes); }
