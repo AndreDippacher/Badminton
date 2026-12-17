@@ -294,7 +294,7 @@ video#scv{width:100%;max-height:50vh;border-radius:12px;background:#000;transfor
 <div class="app">
 <header class="top">
   <div class="top-row">
-    <div class="brand"><span id="brandT">🏸 Badminton-Wettkampf</span> <small id="hdrSub"></small> <span title="Programmstand – nach einem Update muss hier die neue Nummer stehen" style="font-size:10px;opacity:.55;font-weight:400">Stand 63</span></div>
+    <div class="brand"><span id="brandT">🏸 Badminton-Wettkampf</span> <small id="hdrSub"></small> <span title="Programmstand – nach einem Update muss hier die neue Nummer stehen" style="font-size:10px;opacity:.55;font-weight:400">Stand 64</span></div>
     <a class="tbtn" href="handbuch.html" target="_blank" rel="noopener" style="text-decoration:none">📖 Handbuch</a>
     <button class="tbtn" id="bSave" title="Als Datei speichern">💾 Speichern</button>
     <button class="tbtn" id="bLoad" title="Datei öffnen">📂 Öffnen</button>
@@ -395,6 +395,7 @@ const WKS = KLASSEN.map(k=>k.wk);
 /* Klasse eines Wettkampfs (auch bei älteren Namen wie „WK III/1 gemischt“) */
 function klasseOf(c){ const w=String(c&&c.meta?c.meta.wk:c||"");
   if(c&&c.meta&&isTT(c)) return KLASSEN_TT.find(k=>normS(k.wk)===normS(w))||null;
+  { const t=KLASSEN_TT.find(k=>normS(k.wk)===normS(w)); if(t && !(c&&c.meta)) return t; }
   const k=KLASSEN.find(k=>normS(k.wk)===normS(w)); if(k) return k;
   if(/\/\s*S\b/i.test(w)||(c&&isS(c))) return KLASSEN[(c&&c.sex==="M")||/mädchen|maedchen/i.test(w)?4:3];
   if(/\bIV\b/i.test(w)) return KLASSEN[2]; if(/\bIII\b/i.test(w)) return KLASSEN[1]; if(/\bII\b/i.test(w)) return KLASSEN[0]; return null; }
@@ -1629,7 +1630,7 @@ function vPrint(){
     <button class="btn" data-pp="bz">🖨 Betreuer-Zettel (QR je Schule)</button>
     <button class="btn" data-pp="auf">🖨 Aufstellungen aller Begegnungen (Aushang)</button>
     <button class="btn" data-pp="prot" title="Abgegebene und tatsächlich gespielte Aufstellungen aller Begegnungen – im Druckdialog „Als PDF sichern“">🖨 Aufstellungsprotokoll (abgegeben / gespielt)</button>
-    <button class="btn" data-pp="felder" title="Je Feld eine A4-Seite, obere Nummer auf dem Kopf: in der Mitte falten und übers Netz hängen">🖨 Feldschilder 1–${hallCourts()} (zum Falten übers Netz)</button>
+    <button class="btn" data-pp="felder" title="Je ${FELD()} eine A4-Seite, obere Nummer auf dem Kopf: in der Mitte falten und ${isTT(C)?"als Aufsteller auf den Tisch stellen":"übers Netz hängen"}">🖨 ${isTT(C)?"Tischschilder":"Feldschilder"} 1–${hallCourts()} (zum Falten ${isTT(C)?"als Aufsteller":"übers Netz"})</button>
     <button class="btn" data-pp="meld">🖨 Leere Mannschaftsmeldebögen</button>
   </div></div>
   <div class="card"><h3>Einzelne Begegnungen</h3><div class="tscroll"><table class="t"><thead><tr><th></th>${all&&comps.length>1?"<th class=\"l\">WK</th>":""}<th>Runde</th><th class="l">Paarung</th><th>Stand</th><th>gedruckt</th><th></th></tr></thead><tbody>`;
@@ -1835,12 +1836,12 @@ document.addEventListener("change",e=>{ if(e.target.dataset&&e.target.dataset.hs
 
 /* ================== Meldebogen erstellen (Datei per E-Mail an die Schulen) ================== */
 function meldebogenDialog(){
-  const comps=hallComps(); const m=C.meta;
+  const comps=hallComps().filter(c=>isTT(c)===isTT(C)); const m=C.meta;
   const d=modal(`<h2>Meldebogen für die Schulen erstellen</h2>
   <p class="note info" style="margin-top:0">Das machst <b>du als Wettkampfleitung</b> – einmal vor dem Wettkampf. Die Schulen bekommen nur die fertige Datei.</p>
   <p class="small muted">Es entsteht eine <b>ZIP-Datei</b> (Meldebogen + Anleitung als Text), die du per E-Mail an die Schulen schickst. Die Schulen füllen sie im Browser aus, speichern ihre Meldung als <b>.json-Datei</b> und schicken diese zurück. Du liest sie hier mit „Meldungen importieren“ ein.</p>
   <div class="grid g2">
-    <label class="f">Titel der Veranstaltung<input type="text" id="mgN" value="${esc([m.ebene,"Badminton",(m.datum||"").slice(0,4)].filter(Boolean).join(" "))}"></label>
+    <label class="f">Titel der Veranstaltung<input type="text" id="mgN" value="${esc([m.ebene,SPORT(C).n,(m.datum||"").slice(0,4)].filter(Boolean).join(" "))}"></label>
     <label class="f">Meldeschluss<input type="date" id="mgS"></label>
     <label class="f">Meldung an (E-Mail)<input type="text" id="mgE" placeholder="deine@schule.de"></label>
     <label class="f">Hinweis (freiwillig)<input type="text" id="mgH" placeholder="z. B. Treffpunkt 8:30 Uhr, Beginn 9:00 Uhr"></label>
@@ -1848,7 +1849,7 @@ function meldebogenDialog(){
   <p style="margin:12px 0 4px"><b>Offizielle Schülerliste</b> <span class="small muted">(der Meldebogen füllt das Formular der Landesstelle automatisch aus)</span></p>
   <label class="f">Veranstaltung laut Formular<select id="mgV">${LAS_V.map(o=>`<option ${o===lasVeranst(m.ebene)?"selected":""}>${esc(o)}</option>`).join("")}</select></label>
   <p style="margin:12px 0 4px"><b>Wettkampfklassen im Meldebogen</b></p>
-  ${comps.map(c=>{ const g=lasWK(c.meta.wk), K=klasseOf(c), jg=jgFor(K,c.meta.datum||C.meta.datum); if(K){ g.wk=K.las; g.j=!isS(c)||c.sex!=="M"; g.m=!isS(c)||c.sex==="M"; } return `<div class="chk" style="flex-wrap:wrap;border-bottom:1px solid var(--line);padding-bottom:8px"><label style="display:flex;gap:8px;align-items:center;flex:1;min-width:200px"><input type="checkbox" class="mgK" value="${c.id}" ${c===C?"checked":""}><span>${esc(c.meta.wk||"(ohne Wettkampfklasse)")}</span></label>
+  ${comps.map(c=>{ const g=lasWK(c.meta.wk), K=klasseOf(c), jg=jgFor(K,c.meta.datum||C.meta.datum); if(K){ g.wk=K.las; g.j=!(isS(c)||isTT(c))||c.sex!=="M"; g.m=!(isS(c)||isTT(c))||c.sex==="M"; } return `<div class="chk" style="flex-wrap:wrap;border-bottom:1px solid var(--line);padding-bottom:8px"><label style="display:flex;gap:8px;align-items:center;flex:1;min-width:200px"><input type="checkbox" class="mgK" value="${c.id}" ${c===C?"checked":""}><span>${esc(c.meta.wk||"(ohne Wettkampfklasse)")}</span></label>
     <span class="small muted">Jahrgänge <input type="text" class="mgJ" data-id="${c.id}" style="width:130px;min-height:30px" value="${jg?jg+" und jünger":""}" placeholder="z. B. 2012 und jünger"></span>
     <span class="small muted">Formular-WK <select class="mgL" data-id="${c.id}" style="min-height:30px">${LAS_WK.map(o=>`<option ${o===g.wk?"selected":""}>${esc(o)}</option>`).join("")}</select></span>
     <input type="checkbox" class="mgJu hide" data-id="${c.id}" ${g.j?"checked":""}><input type="checkbox" class="mgMa hide" data-id="${c.id}" ${g.m?"checked":""}><span class="small"><b>${g.j&&g.m?"Jungen und Mädchen (Mixed)":g.j?"nur Jungen":"nur Mädchen"}</b></span></div>`; }).join("")}
@@ -1857,8 +1858,8 @@ function meldebogenDialog(){
   d.querySelector("#mgOk").onclick=async()=>{
     const ids=[...d.querySelectorAll(".mgK:checked")].map(x=>x.value); if(!ids.length){ toast("Bitte mindestens eine Wettkampfklasse wählen"); return; }
     const klassen=ids.map(id=>{ const c=compById(id); const jt=(d.querySelector(`.mgJ[data-id="${id}"]`).value||"").match(/(\d{4})\D*(\d{4})?/);
-      const k={wk:c.meta.wk||"Badminton",text:"",fmt:isS(c)?"S":"",sex:isS(c)?(c.sex==="M"?"M":"J"):"",las:{wk:d.querySelector(`.mgL[data-id="${id}"]`).value,j:d.querySelector(`.mgJu[data-id="${id}"]`).checked,m:d.querySelector(`.mgMa[data-id="${id}"]`).checked}}; if(jt){ const a=+jt[1], b=jt[2]?+jt[2]:null; k.jgVon=b?Math.min(a,b):a; k.jgBis=b?Math.max(a,b):null; k.text=b?`Jg. ${k.jgVon}–${k.jgBis}`:`Jg. ${a} und jünger`; } return k; });
-    const cfg={format:"badminton-meldebogen",version:1,id:uid(),veranstaltung:{name:d.querySelector("#mgN").value.trim()||"Badminton",datum:C.meta.datum||"",ort:C.meta.ort||""},
+      const k={wk:c.meta.wk||SPORT(c).n,text:"",fmt:isTT(c)?"T":isS(c)?"S":"",t7:isTT7(c),sex:isS(c)||isTT(c)?(c.sex==="M"?"M":"J"):"",las:{wk:d.querySelector(`.mgL[data-id="${id}"]`).value,j:d.querySelector(`.mgJu[data-id="${id}"]`).checked,m:d.querySelector(`.mgMa[data-id="${id}"]`).checked}}; if(jt){ const a=+jt[1], b=jt[2]?+jt[2]:null; k.jgVon=b?Math.min(a,b):a; k.jgBis=b?Math.max(a,b):null; k.text=b?`Jg. ${k.jgVon}–${k.jgBis}`:`Jg. ${a} und jünger`; } return k; });
+    const cfg={format:"badminton-meldebogen",version:1,id:uid(),sport:isTT(C)?"tt":"badminton",veranstaltung:{name:d.querySelector("#mgN").value.trim()||SPORT(C).n,datum:C.meta.datum||"",ort:C.meta.ort||""},
       meldeschluss:d.querySelector("#mgS").value||"",email:d.querySelector("#mgE").value.trim(),hinweis:d.querySelector("#mgH").value.trim(),erstellt:new Date().toISOString(),klassen,
       ebene:C.meta.ebene||"",datenschutzUrl:/^https?:/.test(location.protocol)?new URL("rechtliches.html#datenschutz",location.href).href:"",lasVeranstaltung:d.querySelector("#mgV").value==="bitte wählen"?"":d.querySelector("#mgV").value};
     let tpl, lib="", pdf="", rlpdf="";
@@ -1866,7 +1867,7 @@ function meldebogenDialog(){
     catch(e){ alert("Die Vorlage konnte nicht geladen werden. Bitte die Auswertung über die GitHub-Adresse öffnen (mit Internet)."); return; }
     const b64=async r=>{ const u8=new Uint8Array(await r.arrayBuffer()); let bin=""; for(let i=0;i<u8.length;i+=8192) bin+=String.fromCharCode.apply(null,u8.subarray(i,i+8192)); return btoa(bin); };
     try{ const [a,b,c]=await Promise.all([fetch("lib/pdf-lib.min.js"),fetch("lib/schuelerliste.pdf"),fetch("lib/rangliste.pdf")]); if(!a.ok||!b.ok) throw 0;
-      lib=(await a.text()).replace(/<\/script/gi,"<\\/script"); pdf=await b64(b); if(c.ok) rlpdf=await b64(c); }
+      lib=(await a.text()).replace(/<\/script/gi,"<\\/script"); pdf=await b64(b); if(c.ok&&!isTT(C)) rlpdf=await b64(c); }
     catch(e){ if(!confirm("Das Formular für die offizielle Schülerliste konnte nicht geladen werden. Meldebogen trotzdem ohne Schülerliste erstellen?")) return; }
     const json=JSON.stringify(cfg).replace(/</g,"\\u003c");
     const html=tpl.replace("/*CFG*/null",()=>json).replace("/*PDFLIB*/",()=>lib).replace("/*SLPDF*/null",()=>pdf?JSON.stringify(pdf):"null").replace("/*RLPDF*/null",()=>rlpdf?JSON.stringify(rlpdf):"null").replace("<title>Meldebogen Badminton</title>",`<title>Meldebogen ${esc(cfg.veranstaltung.name)}</title>`);
@@ -1928,7 +1929,7 @@ function importMeldung(md,report){
     PP.forEach(p=>{ const z=(mt.spieler||{})[p]; t.p[p]= z ? nameOf(z) : ""; });
     t.ersatz=[0,1].map(i=>mt.ersatz&&mt.ersatz[i]?nameOf(mt.ersatz[i]):"");
     t.kontakt={ansprechpartner:sch.ansprechpartner||"",email:sch.email||"",telefon:sch.telefon||"",handy:mt.handy||""};
-    if(mt.aufstellung && /[JM][1-5]/.test(mt.aufstellung)){ t.std=l2str(str2l(mt.aufstellung,c),c); t.stdSrc="Meldebogen"; c.matches.forEach(m=>{ ["pa","pb"].forEach(k=>{ if((k==="pa"?m.a:m.b)===ti && !sideHasRes(m)) m.games.forEach(g=>g[k]=["",""]); }); }); }
+    if(mt.aufstellung && /[JM][1-5]|P[1-7]/.test(mt.aufstellung)){ t.std=l2str(str2l(mt.aufstellung,c),c); t.stdSrc="Meldebogen"; c.matches.forEach(m=>{ ["pa","pb"].forEach(k=>{ if((k==="pa"?m.a:m.b)===ti && !sideHasRes(m)) m.games.forEach(g=>g[k]=["",""]); }); }); }
     report.push({ok:1,t:`${label} → ${c.meta.wk}, Platz ${LET[ti]}${neu?"":" (aktualisiert)"}: ${PP.filter(p=>t.p[p]).length} Spieler, ${t.ersatz.filter(Boolean).length} Ersatz${t.std?", Standard-Aufstellung":""}`});
   });
 }
@@ -1961,7 +1962,7 @@ function betreuerURL(c,ti){ const b=bBase(); if(!b) return "";
   const o=c.teams.map((u,i)=>i===ti?null:[u.id||(u.id=uid()),tName(i,c)]).filter(Boolean);
   const P={}; pidsOf(c).forEach(k=>P[k]=t.p[k]||"");
   const d={v:2,id:compKey(c),tid:t.id,w:c.meta.wk||"",e:[c.meta.ebene,deDate(c.meta.datum),c.meta.ort],s:tName(ti,c),b:t.betreuer||"",p:P,x:(t.ersatz||[]).filter(Boolean),o,std:t.std||""};
-  if(isS(c)){ d.f="S"; d.g=gamesOf(c).map(g=>[g.s,g.d?1:0]); }
+  if(isTT(c)) d.f=c.fmt; else if(isS(c)){ d.f="S"; d.g=gamesOf(c).map(g=>[g.s,g.d?1:0]); }
   return b+"#d="+b64u(JSON.stringify(d)); }
 function prBetreuer(c){ let h=""; let k=0; c.teams.forEach((t,ti)=>{ if(!t.name.trim()&&!ALLP.some(p=>t.p[p])) return; const u=betreuerURL(c,ti); if(!u) return;
   if(k%2===0) h+=`<div class="pg">`;
@@ -2202,15 +2203,15 @@ function prSlipsTT(mi, withRes){
         <div class="tm"><span class="sk">${LET[m.a]} · ${esc(kurzName(m.a))}</span><span class="pn" style="${d.d?"font-size:10.5pt":""}">${esc(gamePlayers(m,g,"a")||"________________")}</span></div>
         <div class="tm"><span class="sk">${LET[m.b]} · ${esc(kurzName(m.b))}</span><span class="pn" style="${d.d?"font-size:10.5pt":""}">${esc(gamePlayers(m,g,"b")||"________________")}</span></div></div>
       <table class="tts"><tr><th></th>${[1,2,3,4,5].map(k=>`<th>${k}. Satz</th>`).join("")}</tr>
-        <tr><th>${LET[m.a]}</th>${[0,1,2,3,4].map(si=>cell(si,0)).join("")}</tr><tr><th>${LET[m.b]}</th>${[0,1,2,3,4].map(si=>cell(si,1)).join("")}</tr>
-        <tr><td colspan="6" class="small" style="border:0;text-align:left;padding-top:1mm">Sieger: ________________ Sätze ___ : ___</td></tr></table>
+        <tr><th>${LET[m.a]}</th>${[0,1,2,3,4].map(si=>cell(si,0)).join("")}</tr><tr><th>${LET[m.b]}</th>${[0,1,2,3,4].map(si=>cell(si,1)).join("")}</tr></table>
+      <div class="small" style="position:absolute;right:27mm;top:${Math.min(H-6,21.5)}mm;font-size:7.5pt">Unterschrift Sieger: ______________</div>
       ${u?`<div class="zqrT">${qrSVG(u,"L",0)}</div>`:""}</div>`; });
   return h+`</div>`;
 }
 function prSlips(mi, withRes){
   if(isTT(C)) return prSlipsTT(mi,withRes);
   const m=C.matches[mi], Z=window.Zettel&&Zettel.G;
-  let h=`<div class="pg"><div class="ph"><h1 style="font-size:11.5pt">Laufzettel ${esc(roundLabel(m))}: ${LET[m.a]} ${esc(kurzName(m.a))} – ${LET[m.b]} ${esc(kurzName(m.b))}</h1><div class="r small">${esc(C.meta.wk)} · ${esc(C.meta.ebene)} ${deDate(C.meta.datum)} <span style="font-size:7pt;color:#888">(Stand 63)</span></div></div>`;
+  let h=`<div class="pg"><div class="ph"><h1 style="font-size:11.5pt">Laufzettel ${esc(roundLabel(m))}: ${LET[m.a]} ${esc(kurzName(m.a))} – ${LET[m.b]} ${esc(kurzName(m.b))}</h1><div class="r small">${esc(C.meta.wk)} · ${esc(C.meta.ebene)} ${deDate(C.meta.datum)} <span style="font-size:7pt;color:#888">(Stand 64)</span></div></div>`;
   m.games.forEach((g,gi)=>{ const u=slipURL(mi,gi), gr=gameRes(g);
     const dig=(si,side,pos)=>{ if(!withRes) return ""; const v=String(g.s[si][side]||""); if(!v) return ""; const t=v.padStart(2," "); return esc(t[pos].trim()); };
     const R=Z?Z.qr:26, B=Z?Z.box:7.5, GY=Z?Z.gapY:1.75, CO=Z?Z.colon:4.5, TQ=Z?Z.toQR:5, BW=4*B+CO;

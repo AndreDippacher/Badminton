@@ -62,8 +62,11 @@ table.sum td{border-top:1px solid var(--line);padding:4px 6px}
 "use strict";
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 let PIDS=["J1","J2","J3","J4","M1","M2","M3","M4"];
-const PLAB={J1:"1.J",J2:"2.J",J3:"3.J",J4:"4.J",J5:"5.J",M1:"1.M",M2:"2.M",M3:"3.M",M4:"4.M",M5:"5.M"};
-let FMT_S=false;
+const PLAB={J1:"1.J",J2:"2.J",J3:"3.J",J4:"4.J",J5:"5.J",M1:"1.M",M2:"2.M",M3:"3.M",M4:"4.M",M5:"5.M",P1:"Nr. 1",P2:"Nr. 2",P3:"Nr. 3",P4:"Nr. 4",P5:"Nr. 5",P6:"Nr. 6",P7:"Nr. 7"};
+let FMT_S=false, TT=false, SPORT="Badminton";
+/* Tischtennis: Spielfolge laut Spielbogen; Aufstellung = Einzel-Positionen + 3 Doppel */
+const TTD=(n,a,b)=>({s:"D"+n,l:n+". Doppel",d:1,g:"T",dn:n,def:[a,b]}), TTE=n=>({s:"E"+n,l:n+". Einzel",d:0,g:"T",e:n,def:["P"+n]});
+const TTG={T9:[TTD(1,"P1","P2"),TTD(2,"P3","P4"),TTE(5),TTE(6),TTE(1),TTE(2),TTE(3),TTE(4),TTD(3,"P5","P6")],T7:[TTD(1,"P1","P2"),TTD(2,"P3","P4"),TTE(1),TTE(2),TTE(3),TTE(4),TTD(3,"P1","P4")]};
 let GAMES=[{s:"1. JE",l:"1. Jungeneinzel",d:0,g:"J",def:["J1"]},{s:"1. ME",l:"1. Mädcheneinzel",d:0,g:"M",def:["M1"]},{s:"2. JE",l:"2. Jungeneinzel",d:0,g:"J",def:["J2"]},{s:"2. ME",l:"2. Mädcheneinzel",d:0,g:"M",def:["M2"]},
   {s:"JD",l:"Jungendoppel",d:1,g:"J",def:["J1","J2"]},{s:"MD",l:"Mädchendoppel",d:1,g:"M",def:["M1","M2"]},{s:"Mixed",l:"Mixed",d:1,g:"X",def:["J3","M3"]}];
 function unb64u(s){ s=s.replace(/-/g,"+").replace(/_/g,"/"); while(s.length%4) s+="="; const bin=atob(s); const u=new Uint8Array(bin.length); for(let i=0;i<bin.length;i++) u[i]=bin.charCodeAt(i); return new TextDecoder().decode(u); }
@@ -77,9 +80,9 @@ const TTL=3*864e5;
 function cleanup(){ try{ Object.keys(localStorage).forEach(k=>{ if(!k.startsWith("bmb:")) return; let v=null; try{ v=JSON.parse(localStorage.getItem(k)); }catch(_){}
   if(!v||!v.ts||Date.now()-v.ts>TTL) localStorage.removeItem(k); }); }catch(e){} }
 function wipe(){ try{ Object.keys(localStorage).filter(k=>k.startsWith("bmb:")).forEach(k=>localStorage.removeItem(k)); }catch(e){} }
-const str2l=s=>{ const g=String(s||"").split(","); return GAMES.map((_,i)=>{ const ids=(g[i]||"").match(/[JM][1-5]/g)||[]; return [ids[0]||"",ids[1]||""]; }); };
+const str2l=s=>{ const g=String(s||"").split(","); return GAMES.map((_,i)=>{ const ids=(g[i]||"").match(/[JM][1-5]|P[1-7]/g)||[]; return [ids[0]||"",ids[1]||""]; }); };
 const l2str=L=>L.map((ps,gi)=>ps.slice(0,GAMES[gi].d?2:1).join("")).join(",");
-function msg(title,text){ document.getElementById("app").innerHTML=`<div class="bar"><div class="k">Badminton · Betreuer</div><h1>${title}</h1></div><main><div class="card">${text}</div></main>`; }
+function msg(title,text){ document.getElementById("app").innerHTML=`<div class="bar"><div class="k">${SPORT} · Betreuer</div><h1>${title}</h1></div><main><div class="card">${text}</div></main>`; }
 function init(){
   cleanup();
   let h=location.hash;
@@ -89,7 +92,8 @@ function init(){
   if(m){ try{ D=JSON.parse(unb64u(m[1])); }catch(e){} }
   if(!D) return msg("Aufstellung abgeben","Bitte den <b>Betreuer-QR-Code</b> der Turnierleitung mit der Kamera-App scannen. Dann öffnet sich diese Seite mit eurer Mannschaft.");
   if(D.v!==2) return msg("Neuer Zettel nötig","Dieser Betreuer-QR stammt aus einer älteren Version. Bitte bei der Turnierleitung einen neuen Betreuer-Zettel holen.");
-  if(D.f==="S"){ // WK III/S: 4 Einzel, 2 Doppel, bis 5 Spieler eines Geschlechts
+  if(/^T[79]$/.test(D.f||"")){ TT=true; SPORT="Tischtennis"; PIDS=Object.keys(D.p).sort(); GAMES=TTG[D.f]; }
+  else if(D.f==="S"){ // WK III/S: 4 Einzel, 2 Doppel, bis 5 Spieler eines Geschlechts
     FMT_S=true; PIDS=Object.keys(D.p); const x=(PIDS[0]||"J1")[0];
     GAMES=(D.g||[]).map(([s,d],i)=>({s,l:s.replace(/(\d)\. ([JM])E/,(_,n,g)=>`${n}. ${g==="J"?"Jungen":"Mädchen"}einzel`).replace(/(\d)\. ([JM])D/,(_,n,g)=>`${n}. ${g==="J"?"Jungen":"Mädchen"}doppel`),d:d?1:0,g:x,
       def: d ? (i===4?[x+"1",x+"2"]:[x+"3",x+"4"]) : [x+(i+1)]})); }
@@ -104,7 +108,23 @@ const nm=k=>(S.p[k]||"").trim();
 const oppName=t=>t==="std"?"Standard":((D.o.find(o=>o[0]===t)||[])[1]||"?");
 function lineup(t){ if(!S.l[t]) S.l[t]=GAMES.map(()=>["",""]); return S.l[t]; }
 function hasLineup(t){ return S.l[t] && S.l[t].some(ps=>ps[0]); }
+const rk=p=>+String(p).slice(1);
+function ttWarn(L){ const w=[], N=D.f==="T7"?4:6, pos={}, dp={};
+  L.forEach((ps,gi)=>{ const g=GAMES[gi]; if(g.e) pos[g.e]=ps[0]; if(g.dn) dp[g.dn]=ps.slice(0,2).filter(Boolean); });
+  const P=[]; for(let k=1;k<=N;k++){ P.push(pos[k]); if(!pos[k]) w.push(`Einzel-Position ${k}: Spieler fehlt.`); }
+  [1,2,3].forEach(n=>{ if((dp[n]||[]).length<2) w.push(`${n}. Doppel: Spieler fehlt.`); else if(dp[n][0]===dp[n][1]) w.push(`${n}. Doppel: zweimal dieselbe Person.`); });
+  if(w.length) return w;
+  if(new Set(P).size<N) w.push("Ein Spieler steht in zwei Einzel-Positionen.");
+  const R=P.map(rk); if(R.some((v,i)=>i>0&&v<R[i-1])) w.push(`Einzel bitte in Ranglisten-Reihenfolge (jetzt: Nr. ${R.join(", ")}).`);
+  const top=new Set(P.slice(0,4)), u=new Set([...dp[1],...dp[2]]);
+  if(u.size!==4||[...top].some(p=>!u.has(p))) w.push("Die Spieler auf den Einzel-Positionen 1–4 müssen im 1. oder 2. Doppel spielen.");
+  if(D.f==="T9"){ if(dp[3].some(p=>top.has(p))) w.push("Im 3. Doppel dürfen nur Spieler ab Position 5 spielen."); if(dp[3].some(p=>u.has(p))) w.push("Jeder darf nur einmal im Doppel spielen."); }
+  else { const k=d=>[...d].sort().join(); if(k(dp[3])===k(dp[1])||k(dp[3])===k(dp[2])) w.push("Das 3. Doppel darf nicht mit dem 1. oder 2. Doppel identisch sein.");
+    const sum=dp[3].reduce((s,p)=>s+rk(p),0); if(sum<5) w.push(`3. Doppel: Summe der Ranglistenplätze muss mindestens 5 sein (jetzt ${sum}).`); }
+  P.concat(dp[1],dp[2],dp[3]).filter(Boolean).forEach(p=>{ if(!nm(p)) w.push(`${PLAB[p]} hat keinen Namen.`); });
+  return [...new Set(w)]; }
 function warnings(L){
+  if(TT) return ttWarn(L);
   const w=[], cnt={}, sing={};
   L.forEach((ps,gi)=>{ const g=GAMES[gi]; const sel=ps.slice(0,g.d?2:1);
     if(sel.some(x=>!x)) w.push(`${g.s}: Spieler fehlt.`);
@@ -123,10 +143,17 @@ function warnings(L){
 function sel(gi,slot,val){ const g=GAMES[gi];
   const order=g.g==="M"?["M","J"]:g.g==="J"?["J","M"]:(slot===0?["J","M"]:["M","J"]);
   return `<select data-g="${gi}" data-s="${slot}"><option value="">– Spieler wählen –</option>${order.map(x=>`<optgroup label="${x==="J"?"Jungen":"Mädchen"}">${PIDS.filter(p=>p[0]===x).map(p=>`<option value="${p}" ${val===p?"selected":""}>${PLAB[p]} ${esc(nm(p))}</option>`).join("")}</optgroup>`).join("")}</select>`; }
+/* Tischtennis: Aufstellung als Einzel-Positionen und Doppel (gespeichert je Spiel in Spielbogen-Reihenfolge) */
+function ttSel(attr,val){ return `<select ${attr}><option value="">– wählen –</option>${PIDS.map(p=>`<option value="${p}" ${val===p?"selected":""}>${p.slice(1)}. ${esc(nm(p))}</option>`).join("")}</select>`; }
+function ttForm(L){ const N=D.f==="T7"?4:6; let h=`<p class="small muted" style="margin:0 0 6px"><b>Einzel</b>: ${N} Spieler aus der Rangliste, in Ranglisten-Reihenfolge (Position 1 = stärkste/r).</p><div class="games">`;
+  for(let k=1;k<=N;k++){ const gi=GAMES.findIndex(g=>g.e===k); h+=`<div class="game"><div class="gl">Pos. ${k}<small>${k}. Einzel</small></div><div class="sel">${ttSel(`data-g="${gi}" data-s="0"`,L[gi][0])}</div></div>`; }
+  h+=`</div><p class="small muted" style="margin:10px 0 6px"><b>Doppel</b>: Positionen 1–4 spielen im 1. oder 2. Doppel${D.f==="T7"?"; das 3. Doppel ist frei wählbar (nicht gleich D1/D2, Summe der Ranglistenplätze mindestens 5)":", das 3. Doppel nur Spieler ab Position 5"}.</p><div class="games">`;
+  [1,2,3].forEach(n=>{ const gi=GAMES.findIndex(g=>g.dn===n); h+=`<div class="game"><div class="gl">D${n}<small>${n}. Doppel</small></div><div class="sel">${ttSel(`data-g="${gi}" data-s="0"`,L[gi][0])}${ttSel(`data-g="${gi}" data-s="1"`,L[gi][1])}</div></div>`; });
+  return h+`</div>`; }
 function draw(){
   const L=lineup(cur); const W=warnings(L); const x=(D.x||[]).filter(Boolean);
   const tabs=[["std","Standard – für alle"],...D.o.map(o=>[o[0],"gegen "+o[1]])];
-  document.getElementById("app").innerHTML=`<div class="bar"><div class="k">Badminton · Betreuer · ${esc(D.w||"")}</div><h1>${esc(D.s)}</h1><p>${esc((D.e||[]).filter(Boolean).join(" · "))}</p></div><main>
+  document.getElementById("app").innerHTML=`<div class="bar"><div class="k">${SPORT} · Betreuer · ${esc(D.w||"")}</div><h1>${esc(D.s)}</h1><p>${esc((D.e||[]).filter(Boolean).join(" · "))}</p></div><main>
   <div class="card"><h2><span class="nr">1</span>Betreuer/in</h2><input type="text" id="bn" value="${esc(S.b)}" placeholder="Vor- und Nachname"></div>
   <div class="card"><h2><span class="nr">2</span>Mannschaft</h2>
   <p class="small muted" style="margin-top:0">Ist jemand krank? Einfach den Namen überschreiben – die Ersatzperson übernimmt diesen Platz.${x.length?` Gemeldete Ersatzspieler: ${x.map(n=>`<span class="chip">${esc(n)}</span>`).join(" ")}`:""}</p>
@@ -137,8 +164,8 @@ function draw(){
   <p class="small muted" style="margin-top:0">Die <b>Standard-Aufstellung</b> gilt für alle Begegnungen. Nur wenn ihr gegen eine bestimmte Schule anders spielen wollt, dort eine eigene Aufstellung eintragen.</p>
   <div class="tabs">${tabs.map(([t,lab])=>`<button data-m="${esc(t)}" class="${t===cur?"on":""}">${esc(lab)}${hasLineup(t)&&!warnings(S.l[t]).length?'<span class="ok">✓</span>':""}</button>`).join("")}</div>
   ${cur!=="std"&&!hasLineup(cur)?`<p class="small" style="margin:0 0 6px">Noch keine eigene Aufstellung gegen ${esc(oppName(cur))} – es gilt die Standard-Aufstellung.</p>`:""}
-  <div class="row" style="margin-bottom:6px"><button class="btn sm" data-act="vor">Vorschlag nach Platzziffer</button>${cur!=="std"?`<button class="btn sm" data-act="copy">Standard übernehmen</button>`:""}<button class="btn sm" data-act="leer">leeren</button></div>
-  <div class="games">${GAMES.map((g,gi)=>`<div class="game"><div class="gl">${g.s}<small>${g.l}</small></div><div class="sel">${sel(gi,0,L[gi][0])}${g.d?sel(gi,1,L[gi][1]):""}</div></div>`).join("")}</div>
+  <div class="row" style="margin-bottom:6px"><button class="btn sm" data-act="vor">Vorschlag nach ${TT?"Rangliste":"Platzziffer"}</button>${cur!=="std"?`<button class="btn sm" data-act="copy">Standard übernehmen</button>`:""}<button class="btn sm" data-act="leer">leeren</button></div>
+  ${TT?ttForm(L):`<div class="games">${GAMES.map((g,gi)=>`<div class="game"><div class="gl">${g.s}<small>${g.l}</small></div><div class="sel">${sel(gi,0,L[gi][0])}${g.d?sel(gi,1,L[gi][1]):""}</div></div>`).join("")}</div>`}
   ${W.length?W.map(t=>`<div class="warn">⚠ ${esc(t)}</div>`).join(""):`<div class="okmsg">✓ Aufstellung vollständig</div>`}
   </div>
   <button class="btn pri big" data-act="qr">QR für die Turnierleitung zeigen</button>
