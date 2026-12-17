@@ -758,7 +758,7 @@ function vTeams(){
   </div>
   ${(()=>{ const ok=C.teams.map((t,i)=>({t,i})).filter(x=>x.t.name.trim()&&PIDS.some(p=>x.t.p[p])), leer=C.teams.map((t,i)=>({t,i})).filter(x=>teamEmpty(x.t,C));
     return (leer.length?`<div class="note info" style="margin:12px 0 0"><b>Ohne Meldebogen – Mannschaft am Wettkampftag melden:</b> Für ${leer.length===1?"den leeren Platz":`die ${leer.length} leeren Plätze`} gibt es einen <b>Melde-QR</b>. Die Betreuerin/der Betreuer scannt ihn mit dem Handy, trägt Schule, eigenen Namen und Spieler/innen ein (auf Wunsch auch die Aufstellung) und zeigt dir den Code – du scannst ihn mit „📷 Scannen“ ein. Du musst nichts abtippen. Ein Melde-QR gilt für genau eine Schule.
-    <div class="row" style="margin-top:8px"><button class="btn pri" id="bBz">🖨 Melde- und Betreuer-Zettel drucken (${C.teams.length})</button>${leer.map((x,k)=>`<button class="btn sm" data-bqr="${x.i}">📱 Melde-QR ${k+1}</button>`).join("")}</div></div>`:"")+(ok.length?`<div class="note info" style="margin:12px 0 0"><b>Schritt 3 – Betreuer:</b> Jede Schule bekommt einen Betreuer-Zettel mit QR-Code. Damit geben die Betreuer am Handy Ersatzspieler und Aufstellung ab – das geht <b>schon vor der Auslosung</b> (Standard-Aufstellung), auf Wunsch auch gegen einzelne Gegner. Du scannst den Aufstellungs-QR nur noch ein.
+    <div class="row" style="margin-top:8px"><button class="btn pri" id="bBz">🖨 Melde- und Betreuer-Zettel drucken (${C.teams.length})</button>${leer.map((x,k)=>`<button class="btn sm" data-bqr="${x.i}">📱 Melde-QR ${k+1}</button>`).join("")}</div></div>`:"")+(ok.length?`<div class="note info" style="margin:12px 0 0"><b>Schritt 3 – Betreuer:</b> Jede Schule bekommt einen Betreuer-Zettel mit QR-Code. Damit geben die Betreuer am Handy Ersatzspieler und Aufstellung ab – das geht <b>schon vor der Auslosung</b> (Standard-Aufstellung), auf Wunsch auch gegen einzelne Gegner${isKO(C)?" – im K.-o.-System auch schon für „Finale“ und „Spiel um Platz 3“, bevor der Gegner feststeht":""}. Du scannst den Aufstellungs-QR nur noch ein.
     <div class="row" style="margin-top:8px">${leer.length?"":`<button class="btn pri" id="bBz">🖨 Betreuer-Zettel drucken (${ok.length})</button>`}${ok.map(x=>`<button class="btn sm" data-bqr="${x.i}">📱 ${esc(x.t.name)}${x.t.std?" ✓":""}</button>`).join("")}</div>
     <div class="small muted" style="margin-top:4px">✓ = Standard-Aufstellung liegt vor</div></div>`:""); })()}
   </div>
@@ -836,7 +836,7 @@ function vMatchHalf(mi){ const m=C.matches[mi], sd=m.a!=null?"a":"b", ti=m[sd], 
   const w=isTT(C)?ttWarnings(m,ti,key):[];
   let h=`<div class="card"><div class="row" style="margin-bottom:8px"><button class="btn sm" id="bBack">← Alle Begegnungen</button><span class="sp"></span></div>
   <div class="mhead"><div class="tn a">${mLet(m,"a")}: ${esc(mName(m,"a"))}</div><div class="big">–:–</div><div class="tn b">${mLet(m,"b")}: ${esc(mName(m,"b"))}</div></div>
-  <p class="note info"><b>${esc(tName(ti))}</b> steht im ${esc(KOLAB[m.ko])} fest, der Gegner (${esc(koSlot(m,sd==="a"?"b":"a"))}) noch nicht. Die Aufstellung von ${esc(tName(ti))} kann schon eingetragen werden. Ergebnisse und Spielstart gehen erst, wenn beide Schulen feststehen.</p>
+  <p class="note info"><b>${esc(tName(ti))}</b> steht im ${esc(KOLAB[m.ko])} fest, der Gegner (${esc(koSlot(m,sd==="a"?"b":"a"))}) noch nicht. Die Aufstellung von ${esc(tName(ti))} kann schon eingetragen werden. Ergebnisse und Spielstart gehen erst, wenn beide Schulen feststehen.<br>Oder die Betreuerin/der Betreuer gibt sie am Handy im Betreuer-Bereich unter „${esc(KOLAB[m.ko])}“ ab und zeigt dir den Code – einfach mit „📷 Scannen“ einlesen.</p>
   <div class="row small"><button class="btn sm" data-fill="${sd}">Aufstellung ${LET[ti]} vorschlagen</button></div>
   ${isTT(C)?ttLineupHTML(m):`<div class="games">${m.games.map((g,gi)=>{ const def=GAMES[gi]; return `<div class="game" style="grid-template-columns:110px 1fr"><div class="gl">${def.s}<small>${def.l}</small></div><div class="side ${sd}">${playerSelect(ti,sd,gi,0,g[key][0])}${def.d?playerSelect(ti,sd,gi,1,g[key][1]):""}</div></div>`; }).join("")}</div>`}
   ${w.map(x=>`<div class="note">⚠ ${esc(x)}</div>`).join("")}</div>`;
@@ -2061,9 +2061,12 @@ const sideEmpty=(m,key)=>m.games.every(g=>!g[key][0]&&!g[key][1]);
 const sideHasRes=m=>m.games.some(g=>gameRes(g).any);
 /* Gespeicherte Aufstellungen in alle Begegnungen eintragen, deren Seite noch leer ist */
 function applyStoredLineups(c){
-  c.matches.forEach(m=>{ if(m.a==null||m.b==null) return;
-    [["pa",m.a,m.b],["pb",m.b,m.a]].forEach(([key,ti,oi])=>{ const t=c.teams[ti], o=c.teams[oi]; if(!t) return;
+  c.matches.forEach(m=>{ if(m.a==null&&m.b==null) return;
+    [["pa",m.a,m.b],["pb",m.b,m.a]].forEach(([key,ti,oi])=>{ const t=c.teams[ti], o=oi!=null?c.teams[oi]:null; if(!t) return;
       if(!sideEmpty(m,key)) return;
+      const kl=m.ko&&t.koL&&t.koL[m.ko];
+      if(kl){ const L=str2l(kl,c); m.games.forEach((g,gi)=>g[key]=(L[gi]||["",""]).slice()); setLsrc(m,key==="pa"?"a":"b",`Betreuer-QR (Aufstellung für ${m.ko==="final"?"das Finale":"das Spiel um Platz 3"})`,true); return; }
+      if(m.a==null||m.b==null) return;                       // Gegner noch offen: Standard erst eintragen, wenn er feststeht
       const s=(t.lineups&&o&&t.lineups[o.id]) || t.std; if(!s) return;
       const L=str2l(s,c); m.games.forEach((g,gi)=>g[key]=(L[gi]||["",""]).slice());
       setLsrc(m,key==="pa"?"a":"b", (t.lineups&&o&&t.lineups[o.id]) ? "Betreuer-QR (Aufstellung gegen diese Schule)" : "Standard-Aufstellung"+(t.stdSrc?" ("+t.stdSrc+")":""), true); }); });
@@ -2079,6 +2082,8 @@ function betreuerURL(c,ti){ const b=bBase(); if(!b) return "";
   const reg=teamEmpty(t,c);
   const d={v:2,id:compKey(c),tid:t.id,w:c.meta.wk||"",e:[c.meta.ebene,deDate(c.meta.datum),c.meta.ort],s:reg?"":tName(ti,c),b:t.betreuer||"",p:P,x:(t.ersatz||[]).filter(Boolean),o,std:t.std||""};
   if(reg) d.r=1;
+  if(isKO(c)){ const hf=c.matches.find(m=>(m.ko==="hf1"||m.ko==="hf2")&&(m.a===ti||m.b===ti)); const oi=hf?(hf.a===ti?hf.b:hf.a):null;
+    d.ko={hf:oi!=null&&c.teams[oi]&&c.teams[oi].name.trim()?c.teams[oi].id:"", p3:c.p3!==false?1:0}; }
   if(isTT(c)) d.f=c.fmt; else if(isS(c)){ d.f="S"; d.g=gamesOf(c).map(g=>[g.s,g.d?1:0]); }
   return b+"#d="+b64u(JSON.stringify(d)); }
 function prBetreuer(c){ let h=""; let k=0; c.teams.forEach((t,ti)=>{ const u=betreuerURL(c,ti); if(!u) return;
@@ -2091,7 +2096,7 @@ function prBetreuer(c){ let h=""; let k=0; c.teams.forEach((t,ti)=>{ const u=bet
     <div class="bzq">${qrSVG(u,"M").replace("<svg ",'<svg style="width:44mm;height:44mm" ')}</div></div>`;
   else h+=`<div class="bzs">
     <div><div class="small">${SPORT(c).n} · ${esc(c.meta.ebene)} ${esc(deDate(c.meta.datum))} · ${esc(c.meta.wk)}</div><h1 style="font-size:13.5pt;margin:1px 0 4px">${esc(t.name||tName(ti,c))}</h1>
-    <p style="margin:0 0 2px"><b>Für die Betreuerin / den Betreuer</b></p><ol style="padding-left:18px;margin:0;line-height:1.3"><li>QR-Code mit der Kamera-App des Handys scannen.</li><li>Eigenen Namen eintragen; kranke Spieler durch Ersatz ersetzen.</li><li><b>Standard-Aufstellung</b> wählen (gilt für alle Begegnungen) – bei Bedarf eine eigene Aufstellung gegen einzelne Schulen.</li><li>„QR für die Turnierleitung zeigen“ – an der Turnierleitung scannen lassen.</li></ol>
+    <p style="margin:0 0 2px"><b>Für die Betreuerin / den Betreuer</b></p><ol style="padding-left:18px;margin:0;line-height:1.3"><li>QR-Code mit der Kamera-App des Handys scannen.</li><li>Eigenen Namen eintragen; kranke Spieler durch Ersatz ersetzen.</li><li><b>Standard-Aufstellung</b> wählen (gilt für alle Begegnungen) – bei Bedarf eine eigene Aufstellung gegen einzelne Schulen.</li><li>„QR für die Turnierleitung zeigen“ – an der Turnierleitung scannen lassen.</li>${isKO(c)?`<li>K.-o.: Unter <b>„Finale“</b> und <b>„Spiel um Platz 3“</b> die Aufstellung schon vorab wählen und den Code zeigen.</li>`:""}</ol>
     <p style="margin:5px 0 0;font-size:8.5pt">Gegner in dieser Wettkampfklasse: ${c.teams.map((u,i)=>i===ti||!u.name.trim()?"":esc(u.name)).filter(Boolean).join(" · ")}</p></div>
     <div class="bzq">${qrSVG(u,"M").replace("<svg ",'<svg style="width:44mm;height:44mm" ')}</div></div>`;
   if(k%4===3) h+=`</div>`; k++; });
@@ -2103,8 +2108,8 @@ function showLineup(txt,out,resume,discard){
   if(p.length!==6 || chk(p.slice(0,5).join("|"))!==p[5]) return bad("Aufstellungs-QR unvollständig gelesen – bitte noch einmal scannen.");
   const c=DB.list.find(x=>compKey(x)===p[1]); if(!c) return bad("Dieser Wettkampf ist auf diesem Rechner nicht vorhanden.");
   const ti=teamIdx(c,p[2]); if(ti<0) return bad("Schule nicht gefunden.");
-  const t=c.teams[ti]; const target=p[3]; const oi= target==="std" ? -1 : teamIdx(c,target);
-  if(target!=="std" && oi<0) return bad("Gegner nicht gefunden.");
+  const t=c.teams[ti]; const target=p[3]; const isK=target==="final"||target==="p3"; const oi= target==="std"||isK ? -1 : teamIdx(c,target);
+  if(target!=="std" && !isK && oi<0) return bad("Gegner nicht gefunden.");
   let d; try{ d=JSON.parse(p[4][0]==="{"?p[4]:unb64u(p[4])); }catch(e){ return bad("Aufstellung unlesbar."); }
   const L=str2l(d.l,c); const names={...t.p,...(d.p||{})}; const nm=id=>id?(names[id]||PLAB[id]):"";
   const changed=Object.keys(d.p||{}).filter(k=>pidsOf(c).includes(k)&&(t.p[k]||"")!==(d.p[k]||""));
@@ -2114,11 +2119,12 @@ function showLineup(txt,out,resume,discard){
   const dup=reg?c.teams.findIndex((u,i)=>i!==ti&&u.name.trim().toLowerCase()===sName.toLowerCase()):-1;
   const nameChg=reg&&t.name.trim()&&t.name.trim()!==sName;
   // betroffene Begegnungen
-  const mine=c.matches.map((m,mi)=>({m,mi})).filter(x=>x.m.a!=null&&(x.m.a===ti||x.m.b===ti));
-  const targets = target==="std" ? mine.filter(x=>{ const o=c.teams[x.m.a===ti?x.m.b:x.m.a]; return !(t.lineups&&o&&t.lineups[o.id]); })
+  const mine=c.matches.map((m,mi)=>({m,mi})).filter(x=>x.m.a===ti||x.m.b===ti);
+  const targets = isK ? mine.filter(x=>x.m.ko===target)
+    : target==="std" ? mine.filter(x=>{ const o=c.teams[x.m.a===ti?x.m.b:x.m.a]; return !(x.m.ko&&t.koL&&t.koL[x.m.ko]) && !(t.lineups&&o&&t.lineups[o.id]); })
                                  : mine.filter(x=>x.m.a===oi||x.m.b===oi);
   const free=targets.filter(x=>!sideHasRes(x.m)), played=targets.filter(x=>sideHasRes(x.m));
-  const what0 = target==="std" ? "Standard-Aufstellung (für alle Begegnungen ohne eigene Aufstellung)" : `Aufstellung gegen ${tName(oi,c)}`;
+  const what0 = target==="std" ? "Standard-Aufstellung (für alle Begegnungen ohne eigene Aufstellung)" : isK ? `Aufstellung für ${target==="final"?"das Finale":"das Spiel um Platz 3"}` : `Aufstellung gegen ${tName(oi,c)}`;
   const what = reg ? "Mannschaftsmeldung"+(hasL?" + "+what0:"") : what0;
   out.innerHTML=`<div class="card" style="margin:0;border-color:var(--acc)"><b>${esc(c.meta.wk||"")} · ${esc(what)}</b><br>
     <b>${esc(reg?sName:tName(ti,c))}</b>${d.b?` · Betreuer/in: <b>${esc(d.b)}</b>`:""}${reg?` · Platz ${LET[ti]}`:""}
@@ -2127,15 +2133,15 @@ function showLineup(txt,out,resume,discard){
     ${reg?`<table class="t" style="margin-top:6px">${pidsOf(c).filter(k=>names[k]).map(k=>`<tr><td class="l" style="width:70px"><b>${PLAB[k]}</b></td><td class="l">${esc(names[k])}</td></tr>`).join("")}${(d.x||[]).map((n,i)=>`<tr><td class="l"><b>Ers. ${i+1}</b></td><td class="l">${esc(n)}</td></tr>`).join("")}</table>`:""}
     ${!reg&&changed.length?`<p class="note info">Ersetzt: ${changed.map(k=>`${PLAB[k]} ${esc(t.p[k]||"–")} → <b>${esc(d.p[k]||"–")}</b>`).join(", ")}</p>`:""}
     ${hasL?`${reg?`<p class="small" style="margin:8px 0 0"><b>${esc(what0)}</b></p>`:""}<table class="t" style="margin-top:6px">${gamesOf(c).map((g,gi)=>`<tr><td class="l"><b>${g.s}</b></td><td class="l">${L[gi].slice(0,g.d?2:1).map(nm).filter(Boolean).map(esc).join(" / ")||"<span class='muted'>–</span>"}</td></tr>`).join("")}</table>
-    <p class="small muted">Wird eingetragen in: ${free.length?free.map(x=>esc(roundLabel(x.m,c))+" gegen "+esc(tName(x.m.a===ti?x.m.b:x.m.a,c))).join(", "):"– (die Begegnung steht noch nicht fest; wird automatisch eingetragen, sobald sie feststeht)"}</p>
+    <p class="small muted">Wird eingetragen in: ${free.length?free.map(x=>esc(roundLabel(x.m,c))+" gegen "+esc(mName(x.m,x.m.a===ti?"b":"a",c))).join(", "):"– (die Begegnung steht noch nicht fest; wird automatisch eingetragen, sobald sie feststeht)"}</p>
     ${played.length?`<p class="note">Nicht geändert (dort wird schon gespielt): ${played.map(x=>esc(roundLabel(x.m,c))).join(", ")}</p>`:""}`:`<p class="small muted">Ohne Aufstellung – die Betreuer können sie später mit einem eigenen Code abgeben.</p>`}
     ${c!==C?`<p class="note info">Gehört zum Wettkampf „${esc(compTitle(c))}“ – wird dort eingetragen.</p>`:""}
     <div class="row" style="margin-top:8px"><button class="btn" id="laNo">Verwerfen</button><span class="sp"></span><button class="btn pri" id="laOk">Übernehmen</button></div></div>`;
   out.querySelector("#laOk").onclick=()=>{
     changed.forEach(k=>t.p[k]=d.p[k]); if(d.b) t.betreuer=d.b;
     if(reg){ t.name=sName; if(!isTT(c)&&!isS(c)) t.ersatz=[0,1].map(i=>(d.x||[])[i]||""); t.meldSrc="Betreuer-QR"; }
-    if(hasL){ if(target==="std"){ t.std=d.l; t.stdSrc="Betreuer-QR"; } else { t.lineups=t.lineups||{}; t.lineups[target]=d.l; } }
-    if(hasL) free.forEach(x=>{ const key=x.m.a===ti?"pa":"pb"; x.m.games.forEach((g,gi)=>g[key]=L[gi].slice()); setLsrc(x.m,key==="pa"?"a":"b",target==="std"?"Betreuer-QR (Standard-Aufstellung)":"Betreuer-QR (Aufstellung gegen diese Schule)",true); });
+    if(hasL){ if(target==="std"){ t.std=d.l; t.stdSrc="Betreuer-QR"; } else if(isK){ t.koL=t.koL||{}; t.koL[target]=d.l; } else { t.lineups=t.lineups||{}; t.lineups[target]=d.l; } }
+    if(hasL) free.forEach(x=>{ const key=x.m.a===ti?"pa":"pb"; x.m.games.forEach((g,gi)=>g[key]=L[gi].slice()); setLsrc(x.m,key==="pa"?"a":"b",target==="std"?"Betreuer-QR (Standard-Aufstellung)":isK?`Betreuer-QR (Aufstellung für ${target==="final"?"das Finale":"das Spiel um Platz 3"})`:"Betreuer-QR (Aufstellung gegen diese Schule)",true); });
     saveNow();
     const w=[]; (hasL?free:[]).forEach(x=>withC(c,()=>usageWarnings(x.m)).filter(s=>s.startsWith(tName(ti,c))).forEach(s=>w.push(s)));
     out.innerHTML=`<p class="note info">✓ ${esc(what)} für ${esc(tName(ti,c))} übernommen${hasL&&free.length?` (${free.length} Begegnung${free.length>1?"en":""})`:""}.</p>${[...new Set(w)].map(x=>`<p class="note">⚠ ${esc(x)}</p>`).join("")}`;

@@ -107,7 +107,10 @@ function init(){
 }
 function save(){ S.ts=Date.now(); LS.set(KEY,S); }
 const nm=k=>(S.p[k]||"").trim();
-const oppName=t=>t==="std"?"Standard":((D.o.find(o=>o[0]===t)||[])[1]||"?");
+const KOT={final:"Finale",p3:"Spiel um Platz 3"};
+const oppName=t=>t==="std"?"Standard":KOT[t]||((D.o.find(o=>o[0]===t)||[])[1]||"?");
+/* „gegen Schule X“ bzw. „für das Finale“ */
+const tLab=t=>t==="std"?"Standard":KOT[t]?(t==="final"?"für das Finale":"für das Spiel um Platz 3"):"gegen "+oppName(t);
 function lineup(t){ if(!S.l[t]) S.l[t]=GAMES.map(()=>["",""]); return S.l[t]; }
 function hasLineup(t){ return S.l[t] && S.l[t].some(ps=>ps[0]); }
 const rk=p=>+String(p).slice(1);
@@ -169,7 +172,8 @@ function ttForm(L){ const N=D.f==="T7"?4:6; let h=`<p class="small muted" style=
   return h+`</div>`; }
 function draw(){
   const L=lineup(cur); const W=warnings(L); const x=(D.x||[]).filter(Boolean);
-  const tabs=[["std","Standard – für alle"],...D.o.map(o=>[o[0],"gegen "+o[1]])];
+  /* K.-o.-System: Halbfinal-Gegner (falls schon ausgelost), dann Finale und Spiel um Platz 3 – der Gegner dort steht erst später fest */
+  const tabs=[["std","Standard – für alle"],...(D.ko?[...(D.ko.hf?D.o.filter(o=>o[0]===D.ko.hf).map(o=>[o[0],"Halbfinale gegen "+o[1]]):[]),["final","Finale"],...(D.ko.p3?[["p3","Spiel um Platz 3"]]:[])]:D.o.map(o=>[o[0],"gegen "+o[1]]))];
   document.getElementById("app").innerHTML=`<div class="bar"><div class="k">${SPORT} · Betreuer · ${esc(D.w||"")}</div><h1>${REG?(esc((S.s||"").trim())||"Mannschaft melden"):esc(D.s)}</h1><p>${esc((D.e||[]).filter(Boolean).join(" · "))}</p></div><main>
   ${REG?`<div class="card" style="border-color:var(--acc)"><b>Mannschaft melden</b><p class="small muted" style="margin:4px 0 0">Eure Mannschaft ist bei der Turnierleitung noch nicht eingetragen. Tragt hier Schule, Betreuer/in und die Spieler/innen ein und zeigt der Turnierleitung dann den QR-Code. Die Aufstellung (Schritt 3) könnt ihr gleich mit abgeben oder später.</p>
   <label class="small" style="display:block;margin-top:10px;font-weight:700">Schule</label><input type="text" id="sn" value="${esc(S.s||"")}" placeholder="z. B. Frieden-Mittelschule Schweinfurt"></div>`:""}
@@ -183,13 +187,14 @@ function draw(){
   <div class="card"><h2><span class="nr">3</span>Aufstellung</h2>
   <p class="small muted" style="margin-top:0">Die <b>Standard-Aufstellung</b> gilt für alle Begegnungen. Nur wenn ihr gegen eine bestimmte Schule anders spielen wollt, dort eine eigene Aufstellung eintragen.</p>
   <div class="tabs">${tabs.map(([t,lab])=>`<button data-m="${esc(t)}" class="${t===cur?"on":""}">${esc(lab)}${hasLineup(t)&&!warnings(S.l[t]).length?'<span class="ok">✓</span>':""}</button>`).join("")}</div>
-  ${cur!=="std"&&!hasLineup(cur)?`<p class="small" style="margin:0 0 6px">Noch keine eigene Aufstellung gegen ${esc(oppName(cur))} – es gilt die Standard-Aufstellung.</p>`:""}
+  ${cur!=="std"&&!hasLineup(cur)?`<p class="small" style="margin:0 0 6px">Noch keine eigene Aufstellung ${esc(tLab(cur))} – es gilt die Standard-Aufstellung.</p>`:""}
+  ${KOT[cur]?`<p class="small muted" style="margin:0 0 6px">Gilt, sobald eure Schule im ${KOT[cur]} steht – der Gegner ist dabei egal. Ihr könnt den Code schon vorher zeigen.</p>`:""}
   <div class="row" style="margin-bottom:6px"><button class="btn sm" data-act="vor">Vorschlag nach ${TT?"Rangliste":"Platzziffer"}</button>${cur!=="std"?`<button class="btn sm" data-act="copy">Standard übernehmen</button>`:""}<button class="btn sm" data-act="leer">leeren</button></div>
   ${TT?ttForm(L):`<div class="games">${GAMES.map((g,gi)=>`<div class="game"><div class="gl">${g.s}<small>${g.l}</small></div><div class="sel">${sel(gi,0,L[gi][0])}${g.d?sel(gi,1,L[gi][1]):""}</div></div>`).join("")}</div>`}
   ${W.length?W.map(t=>`<div class="warn">⚠ ${esc(t)}</div>`).join(""):`<div class="okmsg">✓ Aufstellung vollständig</div>`}
   </div>
   <button class="btn pri big" data-act="qr">QR für die Turnierleitung zeigen</button>
-  <p class="small muted" style="text-align:center">Die Turnierleitung scannt den Code ein. Übernommen werden ${REG?"Schule, Spieler/innen, ":""}Betreuername, Ersatzspieler und die Aufstellung „${esc(cur==="std"?"Standard":"gegen "+oppName(cur))}“. Für jede Aufstellung einen eigenen Code zeigen.</p>
+  <p class="small muted" style="text-align:center">Die Turnierleitung scannt den Code ein. Übernommen werden ${REG?"Schule, Spieler/innen, ":""}Betreuername, Ersatzspieler und die Aufstellung „${esc(cur==="std"?"Standard":tLab(cur))}“. Für jede Aufstellung einen eigenen Code zeigen.</p>
   <div class="card small muted" style="margin-top:18px"><b>Datenschutz:</b> Die Namen bleiben nur auf diesem Handy und werden nach 3 Tagen automatisch gelöscht. Übertragen wird nur über den QR-Code an die Turnierleitung – nichts geht ins Internet. <a href="rechtliches.html#datenschutz">Datenschutzhinweis</a> · <a href="rechtliches.html#impressum">Impressum</a>
   <div style="margin-top:8px"><button class="btn sm" data-act="wipe">Daten auf diesem Handy jetzt löschen</button></div></div>
   </main>`;
@@ -207,7 +212,7 @@ function showQR(){
   qrcode.stringToBytes=qrcode.stringToBytesFuncs["UTF-8"];
   const q=qrcode(0,"L"); q.addData(payload()); q.make();
   const d=document.createElement("div"); d.className="ov";
-  d.innerHTML=`<div class="box"><button class="x" data-act="close" aria-label="Schließen">✕</button><h2 style="margin:0 44px 4px">${REG?"Mannschaftsmeldung"+(noL?"":" + "+(cur==="std"?"Standard-Aufstellung":"Aufstellung gegen "+esc(oppName(cur)))):cur==="std"?"Standard-Aufstellung":"Aufstellung gegen "+esc(oppName(cur))}</h2><div class="small muted">${esc(REG?S.s:D.s)}</div>
+  d.innerHTML=`<div class="box"><button class="x" data-act="close" aria-label="Schließen">✕</button><h2 style="margin:0 44px 4px">${REG?"Mannschaftsmeldung"+(noL?"":" + "+(cur==="std"?"Standard-Aufstellung":"Aufstellung "+esc(tLab(cur)))):cur==="std"?"Standard-Aufstellung":"Aufstellung "+esc(tLab(cur))}</h2><div class="small muted">${esc(REG?S.s:D.s)}</div>
   ${W.length?`<div class="warn" style="text-align:left">Noch nicht vollständig: ${W.map(esc).join(" ")}</div>`:""}
   <div class="qr${REG?" big":""}" style="margin:10px 0" title="Antippen = größer/kleiner"><img alt="QR-Code" src="${q.createDataURL(8,32)}"></div>
   <p class="small">Diesen Code der <b>Turnierleitung</b> zeigen. <span class="muted">Antippen = größer.</span></p>
