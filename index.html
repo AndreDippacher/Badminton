@@ -282,6 +282,9 @@ video#scv{width:100%;max-height:50vh;border-radius:12px;background:#000;transfor
 .bzq{flex:none;width:52mm;height:52mm}
 .pg .meld td{height:9mm}
 .sch2{font-size:11px;font-weight:700;text-transform:none;opacity:.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:4px}
+#compBar .sport{display:inline-flex;border:1px solid rgba(255,255,255,.45);border-radius:999px;overflow:hidden;margin-right:8px;flex:none}
+#compBar .sport button{background:transparent;color:#fff;border:0;padding:6px 12px;font-weight:700;cursor:pointer;font-size:14px}
+#compBar .sport button.on{background:#fff;color:var(--acc)}
 .hallbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 10px}
 .hchip{display:inline-flex;align-items:center;gap:7px;padding:6px 12px;border-radius:999px;border:2px solid var(--hd);background:#fff;color:var(--hi);cursor:pointer;font-size:14px;user-select:none}
 .hchip input{display:none}.hchip i{width:30px;height:16px;border-radius:9px;background:#ccc;position:relative;flex:none}
@@ -294,7 +297,7 @@ video#scv{width:100%;max-height:50vh;border-radius:12px;background:#000;transfor
 <div class="app">
 <header class="top">
   <div class="top-row">
-    <div class="brand"><span id="brandT">🏸 Badminton-Wettkampf</span> <small id="hdrSub"></small> <span title="Programmstand – nach einem Update muss hier die neue Nummer stehen" style="font-size:10px;opacity:.55;font-weight:400">Stand 64</span></div>
+    <div class="brand"><span id="brandT">🏸 Badminton-Wettkampf</span> <small id="hdrSub"></small> <span title="Programmstand – nach einem Update muss hier die neue Nummer stehen" style="font-size:10px;opacity:.55;font-weight:400">Stand 65</span></div>
     <a class="tbtn" href="handbuch.html" target="_blank" rel="noopener" style="text-decoration:none">📖 Handbuch</a>
     <button class="tbtn" id="bSave" title="Als Datei speichern">💾 Speichern</button>
     <button class="tbtn" id="bLoad" title="Datei öffnen">📂 Öffnen</button>
@@ -372,7 +375,7 @@ const SCHED = {
   4: [[[0,1],[2,3]],[[0,2],[1,3]],[[0,3],[1,2]]],
   5: [[[0,1],[2,3]],[[4,0],[1,2]],[[3,4],[0,2]],[[1,3],[4,2]],[[0,3],[1,4]]]
 };
-const EBENEN = ["Stadtfinale","Kreisfinale","Regionalfinale","Bezirksfinale","Nordbayernfinale","Südbayernfinale","Landesfinale"];
+const EBENEN = ["Stadt-/Kreisfinale","Regionalfinale","Bezirksfinale","Qualifikationsturnier","Landesfinale"];
 /* Wettkampfklassen Badminton laut JtfO-Ausschreibung (Jahrgänge für das Schuljahr 2026/27, verschieben sich jedes Jahr um 1) */
 const KLASSEN = [
   {wk:"WK II",            t:"WK II – Mixed, Jg. 2010 und jünger",            jg:2010, las:"II MIX",  fmt:"mix"},
@@ -599,8 +602,9 @@ function applyStop(c){ c.matches.forEach(m=>{ if(isTT(c)&&c.early) m.stop=Math.f
 function isBlank(c){ return !c.meta.wk && !c.meta.datum && !c.teams.some(t=>t.name.trim()||ALLP.some(p=>t.p[p])) && compProgress(c).d===0; }
 function renderCompBar(){
   const hall=new Set(hallComps());
-  const list=[...DB.list].filter(c=>!(DB.list.length===1&&isBlank(c))).sort((a,b)=>(b.meta.datum||"").localeCompare(a.meta.datum||"")||(a.created||0)-(b.created||0));
-  $("#compBar").innerHTML=`<span class="lbl">Wettkämpfe:</span>`+list.map(c=>{ const p=compProgress(c);
+  const tt=isTT(C), hasO=DB.list.some(c=>isTT(c)!==tt&&!isBlank(c));
+  const list=[...DB.list].filter(c=>isTT(c)===tt).filter(c=>!(DB.list.length===1&&isBlank(c))).sort((a,b)=>(b.meta.datum||"").localeCompare(a.meta.datum||"")||(a.created||0)-(b.created||0));
+  $("#compBar").innerHTML=`<span class="sport"><button class="${tt?"":"on"}" data-sport="bad" title="Badminton-Wettkämpfe">🏸 Badminton</button><button class="${tt?"on":""}" data-sport="tt" title="Tischtennis-Wettkämpfe">🏓 Tischtennis</button></span><span class="lbl">Wettkämpfe:</span>`+list.map(c=>{ const p=compProgress(c);
     const st=p.d===0?"noch nicht begonnen":p.d===p.t?"fertig ✓":`${p.d}/${p.t} Spiele`;
     return `<button class="cchip ${c===C?"on":""}" data-comp="${c.id}" title="${esc(compTitle(c))}${hall.has(c)&&hall.size>1?" – teilt sich die Felder mit den anderen 🔗-Wettkämpfen":""}"><b>${hall.size>1&&hall.has(c)?`<i style="display:inline-block;width:10px;height:10px;border-radius:3px;background:${cpal(c).bd};margin-right:5px"></i>🔗 `:""}${esc(c.meta.wk||"Neuer Wettkampf")}</b><span>${c.n} Mannsch. · ${c.meta.datum?deDate(c.meta.datum)+" · ":""}${st}</span></button>`; }).join("")
     +`<button class="cchip add" id="bNew" title="Weiteren Wettkampf anlegen (z. B. zweite Wettkampfklasse am selben Tag)">+ Wettkampf</button>`;
@@ -630,12 +634,12 @@ function vSteps(){
   const m=C.meta; const filled=C.teams.filter(t=>t.name.trim()&&PIDS.some(p=>t.p[p])).length;
   let tot=0,done=0; C.matches.forEach(x=>x.games.forEach(g=>{ if(x.a==null||gSkip(x,g)) return; tot++; if(gameRes(g).done) done++; }));
   const st=[
-    {ok:!!(m.wk&&m.datum&&m.ort&&m.ebene), t:"Rahmendaten eintragen", d:"Ebene, Wettkampfklasse, Ort, Datum, Anzahl Mannschaften und Felder.", b:`<button class="btn sm${m.wk&&m.datum&&m.ort&&m.ebene?"":" pri"}" id="bRahmen">✏️ Rahmendaten</button>`},
+    {ok:!!(m.wk&&m.datum&&m.ort&&m.ebene), t:"Rahmendaten eintragen", d:`Ebene, Wettkampfklasse, Ort, Datum, Anzahl Mannschaften und ${isTT(C)?"Tische":"Felder"}.`, b:`<button class="btn sm${m.wk&&m.datum&&m.ort&&m.ebene?"":" pri"}" id="bRahmen">✏️ Rahmendaten</button>`},
     {ok:!!m.meldebogen, t:"Meldebogen für die Schulen erstellen (Wettkampfleitung)", d:"Du erzeugst eine Datei und schickst sie per E-Mail an die Schulen. Die Schulen füllen sie aus und schicken eine .json-Datei zurück.", b:`<button class="btn sm pri" id="bMeldGen">📨 Meldebogen erstellen</button>`},
     {ok:filled===C.n, t:`Rückmeldungen der Schulen importieren (${filled}/${C.n})`, d:"Die .json-Dateien der Schulen einlesen – mehrere auf einmal möglich. Alternativ Namen von Hand unter „Mannschaften“ eintragen.", b:`<button class="btn sm" id="bMeld">📥 Meldungen importieren</button>`},
     {ok:!!m.auslosung, t:"Am Wettkampftag: Auslosung", d:"Wer ist Schule A, B, C …? Am besten am Beamer vor den Betreuern.", b:`<button class="btn sm" id="bDraw">🎲 Auslosen</button>`},
     {ok:!!m.bzGedruckt, t:"Betreuer-Zettel ausgeben (vor oder nach der Auslosung)", d:"Jede Schule bekommt einen Zettel mit QR-Code: Damit gibt der Betreuer am Handy Ersatz und Aufstellung ab, du scannst sie ein.", b:`<button class="btn sm" id="bBz">🖨 Betreuer-Zettel drucken</button>`},
-    {ok:tot>0&&done===tot, t:`Spielen: Spiele aufs Feld schicken, Ergebnisse scannen (${done}/${tot})`, d:"Im Reiter „Spielfelder“: „▶ Spiel starten“ – das Tablet/Handy am Feld scannt den Laufzettel; am Spielende den Ergebnis-QR mit „📷 Ergebnisse scannen“ einlesen.", b:`<button class="btn sm" data-tab="courts">→ Spielfelder</button>`},
+    {ok:tot>0&&done===tot, t:`Spielen: Spiele auf ${isTT(C)?"die Tische":"die Felder"} schicken, Ergebnisse scannen (${done}/${tot})`, d:`Im Reiter „${SPORT(C).felder}“: „▶ Spiel starten“ – das Tablet/Handy am ${FELD()} scannt den Laufzettel; am Spielende den Ergebnis-QR mit „📷 Ergebnisse scannen“ einlesen.`, b:`<button class="btn sm" data-tab="courts">→ ${SPORT(C).felder}</button>`},
     {ok:false, t:"Endergebnis und Spielbögen drucken, Wettkampf speichern", d:"Reiter „Drucken“: Komplettpaket. Danach „💾 Speichern“ als Sicherung.", b:`<button class="btn sm" data-tab="print">→ Drucken</button>`}
   ];
   return `<div class="card"><div class="row"><h2 style="margin:0">Ablauf</h2><span class="sp"></span><a class="btn sm" href="handbuch.html" target="_blank" rel="noopener" style="text-decoration:none">📖 Handbuch öffnen</a></div>
@@ -646,7 +650,7 @@ function vStart(){
   const hasRes=C.matches.some(x=>matchRes(x).any);
   return vSteps()+`<div class="card" id="rahmen"><h2>Rahmendaten</h2>
   <div class="grid g2">
-    <label class="f">Ebene<input type="text" list="dlE" data-meta="ebene" value="${esc(m.ebene)}" placeholder="z. B. Stadtfinale, Bezirksfinale"></label>
+    <label class="f">Ebene<select data-meta="ebene"><option value="">– bitte wählen –</option>${EBENEN.map(e=>`<option ${e===m.ebene?"selected":""}>${e}</option>`).join("")}${m.ebene&&!EBENEN.includes(m.ebene)?`<option selected>${esc(m.ebene)}</option>`:""}</select></label>
     <label class="f">Sportart<select id="spSel"><option value="bad" ${isTT(C)?"":"selected"}>🏸 Badminton</option><option value="tt" ${isTT(C)?"selected":""}>🏓 Tischtennis</option></select></label>
     <label class="f">Wettkampfklasse<select id="wkSel"><option value="">– bitte wählen –</option>${klassenFor(C).map(k=>`<option value="${esc(k.wk)}" ${k.wk===m.wk?"selected":""}>${esc(k.t.replace(/, Jg\. \d{4} und jünger/,""))}</option>`).join("")}${m.wk&&!klassenFor(C).some(k=>k.wk===m.wk)?`<option selected value="${esc(m.wk)}">${esc(m.wk)} (alter Name)</option>`:""}</select>
       <span class="small muted">${(()=>{ const k=klasseOf(C); return k?`Jg. ${jgFor(k,m.datum)} und jünger · ${isTT(C)?(isTT7(C)?"7 Spiele (3 Doppel, 4 Einzel), 4–5 Spielerinnen":"9 Spiele (3 Doppel, 6 Einzel), 6–7 "+(C.sex==="M"?"Spielerinnen":"Spieler"+(/III\/2|IV/.test(k.wk)?" (bis 3 Mädchen möglich)":""))):isS(C)?"4 Einzel, 2 Doppel, bis 5 "+(C.sex==="M"?"Mädchen":"Jungen"):"Mixed: 7 Spiele, 4 Jungen + 4 Mädchen"}`:""; })()}</span></label>
@@ -656,15 +660,15 @@ function vStart(){
       <select id="nSel">${[2,3,4,5].map(n=>`<option value="${n}" ${n===C.n?"selected":""}>${n} Mannschaften (${SCHED[n].flat().length} Begegnung${SCHED[n].flat().length>1?"en":""})</option>`).join("")}</select></label>
     <label class="f">Spielmodus
       <select id="modeSel"><option value="rr" ${!isKO()?"selected":""}>Jeder gegen jeden</option><option value="ko" ${isKO()?"selected":""} ${C.n!==4?"disabled":""}>K.-o.-System (Halbfinale, Finale)${C.n!==4?" – nur bei 4 Mannschaften":""}</option></select></label>
-    <label class="f">Anzahl Spielfelder<input type="number" min="1" max="12" data-meta="felder" value="${esc(m.felder)}"></label>
+    <label class="f">Anzahl ${isTT(C)?"Tische":"Spielfelder"}<input type="number" min="1" max="12" data-meta="felder" value="${esc(m.felder)}"></label>
     <label class="f">Wettkampfleitung<input type="text" data-meta="leiter" value="${esc(m.leiter)}" placeholder="Name"></label>
     <div class="f"><span>Farbprofil <span class="small muted">(für die gemeinsame Ansicht)</span></span><div class="row" style="gap:6px;margin-top:4px">${CPAL.map((p,i)=>`<label title="${p.n}" style="cursor:pointer"><input type="radio" name="farbe" data-farbe value="${i}" ${compCI(C)===i?"checked":""} style="display:none"><span style="display:inline-block;width:30px;height:30px;border-radius:8px;background:${p.bg};border:${compCI(C)===i?"3px solid "+p.ink:"2px solid "+p.bd}"></span></label>`).join("")}</div></div>
   </div>
   ${isKO()?`<label class="chk"><input type="checkbox" id="p3" ${C.p3===false?"":"checked"}><span>Spiel um Platz 3 austragen</span></label>`:""}
   ${isTT(C)?`<label class="chk"><input type="checkbox" id="ttEarly" ${C.early?"checked":""}><span><b>Begegnung endet, sobald eine Schule ${Math.floor(GAMES.length/2)+1} Punkte hat</b> – die restlichen Spiele entfallen (laut Ausschreibung bei Zweierbegegnungen). Ohne Haken werden alle Spiele ausgespielt (Turniere, Landesfinale).</span></label>`:""}
   <div class="row" style="margin:6px 0 4px"><button class="btn" id="bDraw">🎲 Auslosung: Wer ist A, B, C …?</button><span class="small muted">${C.meta.auslosung?"ausgelost am "+esc(new Date(C.meta.auslosung.t).toLocaleString("de-DE",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"}))+" Uhr":"noch nicht ausgelost"}</span></div>
-  ${DB.list.length>1?`<div class="note info" style="margin-top:8px"><b>Gemeinsam auf den Feldern mit:</b> <span class="small">(die Spielfeld-Übersicht schlägt dann für alle angehakten Wettkämpfe zusammen vor, was als Nächstes kommt; Feldanzahl = größte eingetragene Zahl)</span>
-    <div class="row" style="gap:14px;margin-top:6px">${DB.list.filter(c=>c!==C).map(c=>`<label class="small" style="display:flex;gap:6px;align-items:center"><input type="checkbox" data-hall="${c.id}" ${sameHall(C,c)?"checked":""}> ${esc(compTitle(c))}</label>`).join("")}</div></div>`:""}
+  ${DB.list.some(c=>c!==C&&isTT(c)===isTT(C))?`<div class="note info" style="margin-top:8px"><b>Gemeinsam auf den ${isTT(C)?"Tischen":"Feldern"} mit:</b> <span class="small">(die Spielfeld-Übersicht schlägt dann für alle angehakten Wettkämpfe zusammen vor, was als Nächstes kommt; Feldanzahl = größte eingetragene Zahl)</span>
+    <div class="row" style="gap:14px;margin-top:6px">${DB.list.filter(c=>c!==C&&isTT(c)===isTT(C)).map(c=>`<label class="small" style="display:flex;gap:6px;align-items:center"><input type="checkbox" data-hall="${c.id}" ${sameHall(C,c)?"checked":""}> ${esc(compTitle(c))}</label>`).join("")}</div></div>`:""}
   <label class="chk"><input type="checkbox" id="gleichFertig" ${C.meta.gleichFertig===false?"":"checked"}><span><b>Gleichzeitig fertig werden:</b> Bei geteilten Feldern hält die App den kleineren Wettkampf (z. B. 3 statt 5 Mannschaften) etwas zurück und verteilt seine Spiele über den Tag, damit beide Siegerehrungen ungefähr zur selben Zeit stattfinden können.</span></label>
   <label class="f" style="margin-top:12px">Adresse der Ergebnis-App (für die QR-Codes)<input type="text" id="zbase" value="${esc(zBase())}" placeholder="https://…/zaehler.html"></label>
   <p class="small muted" style="margin:4px 0 0">${/^https?:/.test(location.protocol)?"Wird automatisch erkannt. Nur ändern, wenn die Ergebnis-App woanders liegt.":"Diese Datei ist lokal geöffnet. QR-Codes und Kamera funktionieren nur, wenn du die Auswertung über die GitHub-Adresse öffnest."}</p>
@@ -839,7 +843,7 @@ function refreshMatchLive(mi){
 function withC(c,fn){ const old=C; C=c; try{ return fn(); } finally{ C=old; } }
 const normS=s=>(s||"").trim().toLowerCase();
 /* Gemeinsam auf den Feldern: ausdrücklich verbunden (meta.hallId) oder – ohne Verbindung – gleicher Tag und Ort */
-function sameHall(a,b){ if(a===b) return true; if(a.meta.halle===false||b.meta.halle===false) return false;
+function sameHall(a,b){ if(a===b) return true; if(isTT(a)!==isTT(b)) return false; if(a.meta.halle===false||b.meta.halle===false) return false;
   if(a.meta.hallId||b.meta.hallId) return !!a.meta.hallId && a.meta.hallId===b.meta.hallId;
   return !!a.meta.datum && a.meta.datum===b.meta.datum && normS(a.meta.ort)===normS(b.meta.ort); }
 function hallComps(c0=C){ return DB.list.filter(c=>sameHall(c0,c)); }
@@ -1076,6 +1080,12 @@ function vResult(){
 /* ================== Ereignisse ================== */
 document.addEventListener("click", e=>{
   const t=e.target.closest("button,[data-open],[data-goto]"); if(!t) return;
+  if(t.dataset.sport){ const tt=t.dataset.sport==="tt"; if(tt===isTT(C)) return;
+    const L=DB.list.filter(c=>isTT(c)===tt).sort((a,b)=>(b.meta.datum||"").localeCompare(a.meta.datum||"")||(b.created||0)-(a.created||0));
+    if(L.length){ switchComp(L[0].id); return; }
+    const c=newComp(3); setKlasse(c,tt?KLASSEN_TT[0]:KLASSEN[2]); c.meta.wk=""; if(tt) c.early=false; c.matches=buildMatches(c.n,"rr",true,c);
+    if(DB.list.length===1&&isBlank(DB.list[0])) DB.list=[]; DB.list.push(c); DB.cur=c.id; C=c; view={tab:"start",match:null}; saveNow(); render();
+    toast(`Neuer ${SPORT(c).n}-Wettkampf – bitte Wettkampfklasse wählen`); return; }
   if(t.closest("#tabs") && t.dataset.t){ view.tab=t.dataset.t; view.match=null; render(); scrollTo(0,0); return; }
   if(t.id==="bNew") return newDialog();
   if(t.dataset&&t.dataset.wo){ const [gi,side]=t.dataset.wo.split("|"); const m=C.matches[view.match], g=m.games[+gi];
@@ -1905,7 +1915,7 @@ function meldeAnleitung(cfg,htmlName){ const v=cfg.veranstaltung, L=[];
 const LAS_V=["bitte wählen","Vorrunde","Stadt-bzw. Landkreisfinale","Regionalausscheidung","Bezirksfinale","Qualifikationswettkampf NORD","Qualifikationswettkampf SÜD","Qualifikationswettkampf","Landesfinale","Landesschulsportfest","Rhein-Main-Donau Schulcup","Internationaler Bodenseeschulcup"];
 const LAS_WK=["bitte wählen","II","III","IV","II MIX","III MIX","IV MIX","III/1","III/2","III/S","IV/1","IV/2"];
 function lasVeranst(e){ e=normS(e); if(/stadt|kreis/.test(e)) return "Stadt-bzw. Landkreisfinale"; if(/regio/.test(e)) return "Regionalausscheidung"; if(/bezirk/.test(e)) return "Bezirksfinale";
-  if(/nord/.test(e)) return "Qualifikationswettkampf NORD"; if(/süd|sued/.test(e)) return "Qualifikationswettkampf SÜD"; if(/landesfinale/.test(e)) return "Landesfinale"; if(/vorrunde/.test(e)) return "Vorrunde"; return "bitte wählen"; }
+  if(/nord/.test(e)) return "Qualifikationswettkampf NORD"; if(/süd|sued/.test(e)) return "Qualifikationswettkampf SÜD"; if(/quali/.test(e)) return "Qualifikationswettkampf"; if(/landesfinale/.test(e)) return "Landesfinale"; if(/vorrunde/.test(e)) return "Vorrunde"; return "bitte wählen"; }
 function lasWK(wk){ const w=String(wk||""); const r=(w.match(/\b(IV|III|II)\b(\/[12S])?/i)||[]); const rom=(r[1]||"").toUpperCase(), sub=(r[2]||"").toUpperCase();
   const mix=/gem|mix/i.test(w), ju=/jungen/i.test(w), ma=/mädchen|maedchen/i.test(w);
   let o="bitte wählen"; if(rom){ o = mix ? rom+" MIX" : (sub && LAS_WK.includes(rom+sub) ? rom+sub : rom); }
@@ -2211,7 +2221,7 @@ function prSlipsTT(mi, withRes){
 function prSlips(mi, withRes){
   if(isTT(C)) return prSlipsTT(mi,withRes);
   const m=C.matches[mi], Z=window.Zettel&&Zettel.G;
-  let h=`<div class="pg"><div class="ph"><h1 style="font-size:11.5pt">Laufzettel ${esc(roundLabel(m))}: ${LET[m.a]} ${esc(kurzName(m.a))} – ${LET[m.b]} ${esc(kurzName(m.b))}</h1><div class="r small">${esc(C.meta.wk)} · ${esc(C.meta.ebene)} ${deDate(C.meta.datum)} <span style="font-size:7pt;color:#888">(Stand 64)</span></div></div>`;
+  let h=`<div class="pg"><div class="ph"><h1 style="font-size:11.5pt">Laufzettel ${esc(roundLabel(m))}: ${LET[m.a]} ${esc(kurzName(m.a))} – ${LET[m.b]} ${esc(kurzName(m.b))}</h1><div class="r small">${esc(C.meta.wk)} · ${esc(C.meta.ebene)} ${deDate(C.meta.datum)} <span style="font-size:7pt;color:#888">(Stand 65)</span></div></div>`;
   m.games.forEach((g,gi)=>{ const u=slipURL(mi,gi), gr=gameRes(g);
     const dig=(si,side,pos)=>{ if(!withRes) return ""; const v=String(g.s[si][side]||""); if(!v) return ""; const t=v.padStart(2," "); return esc(t[pos].trim()); };
     const R=Z?Z.qr:26, B=Z?Z.box:7.5, GY=Z?Z.gapY:1.75, CO=Z?Z.colon:4.5, TQ=Z?Z.toQR:5, BW=4*B+CO;
