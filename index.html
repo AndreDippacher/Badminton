@@ -541,7 +541,7 @@ function gameRes(g){
 }
 function matchRes(m){
   let ga=0,gb=0,sa=0,sb=0,ba=0,bb=0,doneN=0,any=false;
-  m.games.forEach(g=>{ const r=gameRes(g); if(r.any) any=true; if(r.win==="a") ga++; if(r.win==="b") gb++;
+  m.games.forEach(g=>{ const r=gameRes(g); if(r.any) any=true; if(r.done&&r.win==="a") ga++; if(r.done&&r.win==="b") gb++;   // nur beendete Spiele zählen als gewonnen
     sa+=r.sa; sb+=r.sb; ba+=r.ba; bb+=r.bb; if(r.done) doneN++; });
   const played = (ga+gb)>0;
   const decided = !!m.stop && (ga>=m.stop||gb>=m.stop);   // Tischtennis: Begegnung entschieden, restliche Spiele entfallen
@@ -2326,7 +2326,7 @@ function prBogen(mi){
   <table><tr><th>Spiel</th><th class="l">Mannschaft ${LET[m.a]}</th><th class="l">Mannschaft ${LET[m.b]}</th><th>1. Satz</th><th>2. Satz</th><th>3. Satz</th><th>Spiele</th><th>Sätze</th><th>Bälle</th></tr>`;
   m.games.forEach((g,gi)=>{ const gr=gameRes(g); const st=g.s.map(s=>(s[0]!==""||s[1]!=="")?`${s[0]}:${s[1]}`:"&nbsp;:&nbsp;");
     h+=`<tr><td>${GAMES[gi].s}${g.wo?`<br><small>kampflos</small>`:""}</td><td class="l">${esc(gamePlayers(m,g,"a"))}${g.wo==="a"?" <i>(abgegeben)</i>":""}</td><td class="l">${esc(gamePlayers(m,g,"b"))}${g.wo==="b"?" <i>(abgegeben)</i>":""}</td>${st.map(s=>`<td>${s}</td>`).join("")}
-    <td>${gr.any?(gr.win==="a"?1:0)+":"+(gr.win==="b"?1:0):""}</td><td>${gr.any?gr.sa+":"+gr.sb:""}</td><td>${gr.any?gr.ba+":"+gr.bb:""}</td></tr>`; });
+    <td>${gr.done?(gr.win==="a"?1:0)+":"+(gr.win==="b"?1:0):""}</td><td>${gr.any?gr.sa+":"+gr.sb:""}</td><td>${gr.any?gr.ba+":"+gr.bb:""}</td></tr>`; });
   h+=`<tr><td colspan="6" style="text-align:right"><b>Summe</b></td><td><b>${r.ga}:${r.gb}</b></td><td><b>${r.sa}:${r.sb}</b></td><td><b>${r.ba}:${r.bb}</b></td></tr></table>
   <p class="big" style="margin-top:14px">${r.complete? (winText(m,r).draw? esc(winText(m,r).t)+" (je 1 Punkt)" : "Sieger: "+esc(winText(m,r).t)) : "Sieger: ______________________________"}</p>
   <div class="sig"><div>Unterschrift ${esc(tName(m.a))}</div><div>Unterschrift ${esc(tName(m.b))}</div></div>
