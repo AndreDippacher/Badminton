@@ -767,7 +767,7 @@ function vTeams(){
     ${t.kontakt&&(t.kontakt.email||t.kontakt.handy)?`<p class="small muted" style="margin:6px 0 0">${esc([t.kontakt.ansprechpartner,t.kontakt.email,t.kontakt.handy].filter(Boolean).join(" · "))}</p>`:""}
     <div class="row" style="margin-top:8px"><button class="btn sm pri" data-bqr="${i}">📱 Betreuer-QR</button><button class="btn sm ghost" data-paste="${i}">Liste einfügen</button></div>
     ${t.out?`<p class="note" style="margin:8px 0 0">Mannschaft zurückgezogen${t.out.t?" ("+new Date(t.out.t).toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit"})+" Uhr)":""} – alle offenen Spiele kampflos für die Gegner. <button class="btn sm ghost" data-wdr="${i}|-">Rückzug aufheben</button></p>`
-      :`<details class="small muted" style="margin-top:6px"><summary style="cursor:pointer">Mannschaft fällt aus …</summary><p style="margin:6px 0">Kann die Mannschaft nicht weiterspielen, werden alle ihre <b>noch offenen</b> Spiele kampflos (21:0, 21:0) für die Gegner gewertet und nicht mehr vorgeschlagen. Bereits gespielte Ergebnisse bleiben. Einzelne Spieler, die ausfallen: im Spielbogen unter „Spieler fällt aus …“.</p><button class="btn sm ghost danger" data-wdr="${i}|x">Mannschaft zieht zurück</button></details>`}
+      :`<details class="small muted" style="margin-top:6px"><summary style="cursor:pointer">Mannschaft fällt aus …</summary><p style="margin:6px 0">Kann die Mannschaft nicht weiterspielen, werden alle ihre <b>noch offenen</b> Spiele kampflos (${isTT(C)?"11:0, 11:0, 11:0":"21:0, 21:0"}) für die Gegner gewertet und nicht mehr vorgeschlagen. Bereits gespielte Ergebnisse bleiben. Einzelne Spieler, die ausfallen: im Spielbogen unter „Spieler fällt aus …“.</p><button class="btn sm ghost danger" data-wdr="${i}|x">Mannschaft zieht zurück</button></details>`}
   </div>`).join("")}</div></div>
   ${vExcelCard()}
   <div class="card small muted"><b>Ablauf:</b> 1. „Meldebogen erstellen“ – die Datei per E-Mail an die Schulen schicken. 2. Die Schulen füllen ihn aus und schicken die gespeicherte <b>.json-Datei</b> zurück. 3. „Meldungen importieren“ – mehrere Dateien auf einmal möglich; jede Mannschaft landet automatisch in ihrer Wettkampfklasse. 4. Am Wettkampftag bekommt jede Betreuerin/jeder Betreuer den <b>Betreuer-QR</b> (auch im Reiter Drucken als Zettel): Damit gibt sie/er Namen, Ersatz für kranke Spieler und die Aufstellung ab – du scannst nur noch ein.</div>`;
@@ -852,7 +852,7 @@ function vMatch(mi){
   h+=`</div><div class="sumrow" id="mSum">${sumHTML(r)}</div><div id="mWin" class="note info" style="${r.played?"":"display:none"}">${winHTML(m,r)}</div><div id="mDec">${decHTML(m,mi)}</div>`;
   const offen=m.games.map((g,gi)=>({g,gi})).filter(x=>!gameRes(x.g).done||x.g.wo);
   if(offen.length) h+=`<details class="small muted" style="margin-top:10px" ${m.games.some(g=>g.wo)?"open":""}><summary style="cursor:pointer">Spieler fällt aus … (Spiel kampflos abgeben)</summary>
-    <p style="margin:6px 0">Laut Ausschreibung wird je fehlendem Spieler ein Spiel kampflos abgegeben (Wertung 21:0, 21:0). Vorher ggf. Ersatzspieler einsetzen.</p>
+    <p style="margin:6px 0">Laut Ausschreibung wird je fehlendem Spieler ein Spiel kampflos abgegeben (Wertung ${isTT(C)?"11:0, 11:0, 11:0":"21:0, 21:0"}). Vorher ggf. Ersatzspieler einsetzen.</p>
     <table class="t" style="min-width:0">${offen.map(({g,gi})=>`<tr><td class="l"><b>${GAMES[gi].s}</b></td><td class="l">${g.wo?`kampflos – ${esc(tName(g.wo==="a"?m.a:m.b))} gibt ab <button class="btn sm ghost" data-wo="${gi}|-">aufheben</button>`
       :`<button class="btn sm ghost" data-wo="${gi}|a">${esc(tName(m.a))} gibt ab</button> <button class="btn sm ghost" data-wo="${gi}|b">${esc(tName(m.b))} gibt ab</button>`}</td></tr>`).join("")}</table></details>`;
   return h+`</div>`;
@@ -1156,7 +1156,7 @@ document.addEventListener("click", e=>{
     else { if(gameRes(g).any && !confirm("Dort stehen schon Sätze. Trotzdem kampflos werten?")) return; setWO(g,side); }
     saveNow(); render(); return; }
   if(t.dataset&&t.dataset.wdr){ const [i,act]=t.dataset.wdr.split("|"); const tm=C.teams[+i];
-    if(act==="x"){ if(!confirm(`${tName(+i)} zieht zurück: Alle noch offenen Spiele dieser Mannschaft werden kampflos (21:0, 21:0) für die Gegner gewertet. Fortfahren?`)) return; tm.out={t:Date.now()}; }
+    if(act==="x"){ if(!confirm(`${tName(+i)} zieht zurück: Alle noch offenen Spiele dieser Mannschaft werden kampflos (${isTT(C)?"11:0, 11:0, 11:0":"21:0, 21:0"}) für die Gegner gewertet. Fortfahren?`)) return; tm.out={t:Date.now()}; }
     else { delete tm.out; C.matches.forEach(m=>m.games.forEach(g=>{ if(g.woAuto===tm.id) clearWO(g); })); }
     saveNow(); render(); toast(act==="x"?"Rückzug eingetragen":"Rückzug aufgehoben"); return; }
   if(t.id==="bRahmen"){ const r=$("#rahmen"); if(r){ r.scrollIntoView({behavior:"smooth",block:"start"}); r.classList.add("flash"); setTimeout(()=>r.classList.remove("flash"),1400); const f=r.querySelector("input,select"); if(f) setTimeout(()=>f.focus({preventScroll:true}),450); } return; }
