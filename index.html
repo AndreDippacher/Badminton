@@ -282,9 +282,9 @@ video#scv{width:100%;max-height:50vh;border-radius:12px;background:#000;transfor
 .bzq{flex:none;width:52mm;height:52mm}
 .pg .meld td{height:9mm}
 .sch2{font-size:11px;font-weight:700;text-transform:none;opacity:.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:4px}
-#compBar .sport{display:inline-flex;border:1px solid rgba(255,255,255,.45);border-radius:999px;overflow:hidden;margin-right:8px;flex:none}
-#compBar .sport button{background:transparent;color:#fff;border:0;padding:6px 12px;font-weight:700;cursor:pointer;font-size:14px}
-#compBar .sport button.on{background:#fff;color:var(--acc)}
+#sportSw{display:inline-flex;margin-left:6px;border:1px solid rgba(255,255,255,.45);border-radius:999px;overflow:hidden;margin-right:8px;flex:none}
+#sportSw button{background:transparent;color:#fff;border:0;padding:6px 12px;font-weight:700;cursor:pointer;font-size:14px}
+#sportSw button.on{background:#fff;color:var(--acc)}
 .hallbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 10px}
 .hchip{display:inline-flex;align-items:center;gap:7px;padding:6px 12px;border-radius:999px;border:2px solid var(--hd);background:#fff;color:var(--hi);cursor:pointer;font-size:14px;user-select:none}
 .hchip input{display:none}.hchip i{width:30px;height:16px;border-radius:9px;background:#ccc;position:relative;flex:none}
@@ -297,11 +297,12 @@ video#scv{width:100%;max-height:50vh;border-radius:12px;background:#000;transfor
 <div class="app">
 <header class="top">
   <div class="top-row">
-    <div class="brand"><span id="brandT">🏸 Badminton-Wettkampf</span> <small id="hdrSub"></small> <span title="Programmstand – nach einem Update muss hier die neue Nummer stehen" style="font-size:10px;opacity:.55;font-weight:400">Stand 66</span></div>
+    <div class="brand"><span id="brandT">🏸 Badminton-Wettkampf</span> <small id="hdrSub"></small> <span title="Programmstand – nach einem Update muss hier die neue Nummer stehen" style="font-size:10px;opacity:.55;font-weight:400">Stand 67</span></div>
     <a class="tbtn" href="handbuch.html" target="_blank" rel="noopener" style="text-decoration:none">📖 Handbuch</a>
     <button class="tbtn" id="bSave" title="Als Datei speichern">💾 Speichern</button>
     <button class="tbtn" id="bLoad" title="Datei öffnen">📂 Öffnen</button>
     <button class="tbtn" id="bPrint">🖨 Drucken</button>
+    <span class="sport" id="sportSw" title="Sportart wechseln"></span>
   </div>
   <div class="compbar" id="compBar"></div>
   <div class="tabrow"><nav class="tabs" id="tabs">
@@ -604,7 +605,8 @@ function renderCompBar(){
   const hall=new Set(hallComps());
   const tt=isTT(C), hasO=DB.list.some(c=>isTT(c)!==tt&&!isBlank(c));
   const list=[...DB.list].filter(c=>isTT(c)===tt).filter(c=>!(DB.list.length===1&&isBlank(c))).sort((a,b)=>(b.meta.datum||"").localeCompare(a.meta.datum||"")||(a.created||0)-(b.created||0));
-  $("#compBar").innerHTML=`<span class="sport"><button class="${tt?"":"on"}" data-sport="bad" title="Badminton-Wettkämpfe">🏸 Badminton</button><button class="${tt?"on":""}" data-sport="tt" title="Tischtennis-Wettkämpfe">🏓 Tischtennis</button></span><span class="lbl">Wettkämpfe:</span>`+list.map(c=>{ const p=compProgress(c);
+  $("#sportSw").innerHTML=`<button class="${tt?"":"on"}" data-sport="bad" title="Badminton-Wettkämpfe">🏸 Badminton</button><button class="${tt?"on":""}" data-sport="tt" title="Tischtennis-Wettkämpfe">🏓 Tischtennis</button>`;
+  $("#compBar").innerHTML=`<span class="lbl">Wettkämpfe:</span>`+list.map(c=>{ const p=compProgress(c);
     const st=p.d===0?"noch nicht begonnen":p.d===p.t?"fertig ✓":`${p.d}/${p.t} Spiele`;
     return `<button class="cchip ${c===C?"on":""}" data-comp="${c.id}" title="${esc(compTitle(c))}${hall.has(c)&&hall.size>1?" – teilt sich die Felder mit den anderen 🔗-Wettkämpfen":""}"><b>${hall.size>1&&hall.has(c)?`<i style="display:inline-block;width:10px;height:10px;border-radius:3px;background:${cpal(c).bd};margin-right:5px"></i>🔗 `:""}${esc(c.meta.wk||"Neuer Wettkampf")}</b><span>${c.n} Mannsch. · ${c.meta.datum?deDate(c.meta.datum)+" · ":""}${st}</span></button>`; }).join("")
     +`<button class="cchip add" id="bNew" title="Weiteren Wettkampf anlegen (z. B. zweite Wettkampfklasse am selben Tag)">+ Wettkampf</button>`;
@@ -2221,7 +2223,7 @@ function prSlipsTT(mi, withRes){
 function prSlips(mi, withRes){
   if(isTT(C)) return prSlipsTT(mi,withRes);
   const m=C.matches[mi], Z=window.Zettel&&Zettel.G;
-  let h=`<div class="pg"><div class="ph"><h1 style="font-size:11.5pt">Laufzettel ${esc(roundLabel(m))}: ${LET[m.a]} ${esc(kurzName(m.a))} – ${LET[m.b]} ${esc(kurzName(m.b))}</h1><div class="r small">${esc(C.meta.wk)} · ${esc(C.meta.ebene)} ${deDate(C.meta.datum)} <span style="font-size:7pt;color:#888">(Stand 66)</span></div></div>`;
+  let h=`<div class="pg"><div class="ph"><h1 style="font-size:11.5pt">Laufzettel ${esc(roundLabel(m))}: ${LET[m.a]} ${esc(kurzName(m.a))} – ${LET[m.b]} ${esc(kurzName(m.b))}</h1><div class="r small">${esc(C.meta.wk)} · ${esc(C.meta.ebene)} ${deDate(C.meta.datum)} <span style="font-size:7pt;color:#888">(Stand 67)</span></div></div>`;
   m.games.forEach((g,gi)=>{ const u=slipURL(mi,gi), gr=gameRes(g);
     const dig=(si,side,pos)=>{ if(!withRes) return ""; const v=String(g.s[si][side]||""); if(!v) return ""; const t=v.padStart(2," "); return esc(t[pos].trim()); };
     const R=Z?Z.qr:26, B=Z?Z.box:7.5, GY=Z?Z.gapY:1.75, CO=Z?Z.colon:4.5, TQ=Z?Z.toQR:5, BW=4*B+CO;
