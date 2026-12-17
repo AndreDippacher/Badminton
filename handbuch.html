@@ -70,7 +70,7 @@ footer{color:var(--muted);font-size:13px;text-align:center;padding:10px}
 <li><a href="#betreuer">Betreuer: Aufstellung abgeben</a></li>
 <li><a href="#feld">Am <span class="B">Feld</span><span class="T">Tisch</span>: Ergebnis eintragen</a></li>
 <li><a href="#zentrale">An der Zentrale: <span class="B">Felder</span><span class="T">Tische</span> &amp; Scannen</a></li>
-<li><a href="#handschrift"><span class="B">Handschriftliche Ergebnisse einlesen</span><span class="T">Ergebnisse vom Laufzettel eintragen</span></a></li>
+<li><a href="#handschrift">Ergebnisse vom Laufzettel eintragen</a></li>
 <li><a href="#wertung">Spielmodus und Wertung</a></li>
 <li><a href="#parallel">Zwei Wettkampfklassen parallel</a></li>
 <li><a href="#danach">Nach dem Wettkampf</a></li>
@@ -82,12 +82,12 @@ footer{color:var(--muted);font-size:13px;text-align:center;padding:10px}
 <div class="k3">
 <div><b>🖥 Auswertung</b>für die Wettkampfleitung am Mac/PC. Hier wird alles geplant, eingescannt, berechnet und gedruckt.<br><span class="url" id="u1"></span></div>
 <div><b>📨 Meldebogen</b>eine Datei, die die Wettkampfleitung erzeugt und per E-Mail an die Schulen schickt. Rücklauf als .json-Datei.</div>
-<div><b>📱 Ergebnis-App</b>auf den Tablets/Handys an den <span class="B">Feldern</span><span class="T">Tischen</span>. Wird über den Laufzettel-QR geöffnet; nach dem Spiel werden die Sätze eingetragen.<br><span class="url" id="u2"></span></div>
+<div><b>📱 Ergebnis-App</b>auf den Tablets/Handys an den <span class="B">Feldern</span><span class="T">Tischen</span>. Wird über den QR-Code geöffnet, den „📱 QR“ in der Auswertung zeigt; nach dem Spiel werden die Sätze eingetragen.<br><span class="url" id="u2"></span></div>
 <div><b>👤 Betreuer-Seite</b>auf dem Handy der Betreuer. Name, Ersatz für kranke Spieler und Aufstellung abgeben.<br><span class="url" id="u3"></span></div>
 </div>
 <h3>So fließen die Daten</h3>
 <div class="flow"><span>Meldebogen (E-Mail)</span><i>→ .json →</i><span>Auswertung</span><i>→ Betreuer-QR →</i><span>Betreuer-Handy</span><i>→ Aufstellungs-QR →</i><span>Auswertung</span></div>
-<div class="flow"><span>Auswertung</span><i>→ Laufzettel-QR →</i><span>Gerät am <span class="B">Feld</span><span class="T">Tisch</span></span><i>→ Ergebnis-QR →</i><span>Auswertung</span></div>
+<div class="flow"><span>Auswertung</span><i>→ Spiel-QR (Bildschirm) →</i><span>Gerät am <span class="B">Feld</span><span class="T">Tisch</span></span><i>→ Ergebnis-QR →</i><span>Auswertung</span></div>
 <p>Alle QR-Codes werden <b>mit der Kamera direkt von Gerät zu Gerät</b> übertragen. In der Halle braucht es dafür kein Internet und kein WLAN.</p>
 </div>
 
@@ -100,7 +100,7 @@ footer{color:var(--muted);font-size:13px;text-align:center;padding:10px}
 <li><b>Rahmendaten</b> eintragen: Ebene (z. B. Stadtfinale), Wettkampfklasse, Ort, Datum, Anzahl Mannschaften, <b>Spielmodus</b>, Anzahl <span class="B">Spielfelder</span><span class="T">Tische</span>, Wettkampfleitung.<span class="T"> Bei Tischtennis außerdem: ob eine Begegnung bei <b>5 Punkten</b> (bzw. 4 bei 7 Spielen) endet.</span></li>
 <li><b>Meldebogen erstellen und verschicken</b> – siehe Kapitel 3.</li>
 <li><b>Meldungen importieren</b>, sobald die Schulen ihre .json-Dateien geschickt haben: einfach die Dateien aus dem Mail-Programm oder dem Download-Ordner <b>ins Fenster ziehen</b> (mehrere auf einmal) oder „Dateien auswählen“. Meldungen aus älteren Meldebögen (z. B. „WK IV gemischt“) landen automatisch im passenden Wettkampf („WK IV“).</li>
-<li>Optional: <b>Laufzettel</b> drucken. Darauf können die Spieler das Ergebnis auch <b>von Hand</b> eintragen, <span class="B">die Zentrale liest es dann mit der Kamera ein (siehe unten).</span><span class="T">die Zentrale tippt es nach dem Scan des Zettels ab (siehe unten).</span></li>
+<li><b>Laufzettel</b> drucken (eine Seite je Begegnung). Darauf tragen die Spieler das Ergebnis von Hand ein, die Zentrale tippt es im Spielbogen ein (Kapitel 8b).</li>
 </ol>
 <div class="tip">Alles wird automatisch im Browser gespeichert. Für eine Sicherung oder zum Weitergeben an ein anderes Gerät: <span class="btnl">💾 Speichern</span> → Datei. Mit <span class="btnl">📂 Öffnen</span> wieder einlesen.</div>
 </div>
@@ -168,8 +168,8 @@ footer{color:var(--muted);font-size:13px;text-align:center;padding:10px}
   <li><b>Von Hand eintragen:</b> wenn klassisch mit Losen aus dem Hut gelost wurde – Buchstaben je Schule auswählen.</li></ul>
   Danach zeigt das Fenster den Spielplan; <span class="btnl">🖨 Aushang drucken</span> gibt ein Blatt zum Aufhängen. Mit <span class="btnl">✓ Übernehmen</span> festlegen. Nur möglich, solange noch keine Ergebnisse eingetragen sind. Standard-Aufstellungen und Aufstellungen „gegen Schule X“ werden nach der Auslosung automatisch den richtigen Begegnungen zugeordnet.</li>
 <li><b>Aufstellungen</b> einsammeln: Die Betreuer zeigen dir ihren Aufstellungs-QR am Handy → <span class="btnl">📷 Scannen</span> (weißer Knopf rechts in der grünen Reiterleiste) → prüfen → <span class="btnl">Übernehmen</span>.</li>
-<li><b>Spielen:</b> Reiter <span class="btnl">4 <span class="B">Spielfelder</span><span class="T">Tische</span></span> – freie <span class="B">Felder</span><span class="T">Tische</span> bekommen einen Vorschlag → <span class="btnl">▶ Spiel starten</span> → die Spieler gehen mit ihrem <b>Laufzettel</b> <span class="B">aufs Feld</span><span class="T">an den Tisch</span>; das Gerät dort scannt den QR-Code auf dem Laufzettel. Ein anderes Spiel starten: in „Wartende Spiele“ <span class="btnl">▶ Starten auf …</span> → <span class="B">Feld</span><span class="T">Tisch</span> wählen. Eine Begegnung kommt erst dran, wenn beide Schulen ihre vorige Begegnung fertig gespielt haben; gelb markierte Spiele könnten schon vorgezogen werden. <span class="btnl">📱 QR</span> zeigt den Code nur bei Bedarf am Bildschirm (z. B. wenn ein Laufzettel fehlt).</li>
-<li><b>Ergebnisse:</b> Am Spielende bringt das Gerät (oder ein Helfer) den Ergebnis-QR zur Zentrale → <span class="btnl">📷 Scannen</span> → <span class="btnl">Übernehmen</span>. <span class="B">Das Feld</span><span class="T">Der Tisch</span> wird frei und bekommt sofort den nächsten Vorschlag.</li>
+<li><b>Spielen:</b> Reiter <span class="btnl">4 <span class="B">Spielfelder</span><span class="T">Tische</span></span> – freie <span class="B">Felder</span><span class="T">Tische</span> bekommen einen Vorschlag → <span class="btnl">▶ Spiel starten</span> → die Spieler gehen mit ihrem <b>Laufzettel</b> <span class="B">aufs Feld</span><span class="T">an den Tisch</span>; am Ende bringt der Sieger den ausgefüllten Laufzettel zur Zentrale. Ein anderes Spiel starten: in „Wartende Spiele“ <span class="btnl">▶ Starten auf …</span> → <span class="B">Feld</span><span class="T">Tisch</span> wählen. Eine Begegnung kommt erst dran, wenn beide Schulen ihre vorige Begegnung fertig gespielt haben; gelb markierte Spiele könnten schon vorgezogen werden. <span class="btnl">📱 QR</span> zeigt den Code nur bei Bedarf am Bildschirm (z. B. wenn ein Laufzettel fehlt).</li>
+<li><b>Ergebnisse:</b> Den Laufzettel im Spielbogen eintippen – oder, falls am <span class="B">Feld</span><span class="T">Tisch</span> ein Gerät benutzt wurde, bringt es (oder ein Helfer) den Ergebnis-QR zur Zentrale → <span class="btnl">📷 Scannen</span> → <span class="btnl">Übernehmen</span>. <span class="B">Das Feld</span><span class="T">Der Tisch</span> wird frei und bekommt sofort den nächsten Vorschlag.</li>
 <li>Zwischendurch: Reiter <span class="btnl">7 Drucken</span> → <span class="btnl">Neue fertige Spielbögen</span> für die Unterschriften.</li>
 </ol>
 </div>
@@ -192,12 +192,12 @@ footer{color:var(--muted);font-size:13px;text-align:center;padding:10px}
 
 <div class="card" id="feld"><h2><span class="n">7</span>Am <span class="B">Feld</span><span class="T">Tisch</span>: Ergebnis eintragen (Tablet/Handy)</h2>
 <ol>
-<li>Laufzettel-QR (am Bildschirm der Zentrale oder auf dem Papier-Laufzettel) mit der <b>Kamera-App</b> scannen → oben stehen Spiel, <span class="B">Feld</span><span class="T">Tisch</span>, Schulen und Spieler.</li>
+<li>Den Spiel-QR am Bildschirm der Zentrale (<span class="btnl">📱 QR</span>) mit der <b>Kamera-App</b> scannen → oben stehen Spiel, <span class="B">Feld</span><span class="T">Tisch</span>, Schulen und Spieler.</li>
 <li>Nach dem Spiel die <b>Sätze</b> eintragen, z. B. <span class="B">21 : 15</span><span class="T">11 : 7</span>. Nach zwei Ziffern springt der Cursor weiter.</li>
 <li class="onlyB">Unmögliche Ergebnisse (z. B. 21:20) werden rot markiert. Der <b>3. Satz</b> wird erst bei 1:1 freigegeben.</li>
 <li class="onlyT">Ein Satz geht bis 11, ab 10:10 mit zwei Punkten Vorsprung (z. B. 12:10). Unmögliche Ergebnisse (z. B. 11:10) werden rot markiert. Gewonnen hat, wer 3 Sätze hat – der 4. und 5. Satz erscheinen nur, wenn sie gebraucht werden.</li>
 <li><span class="btnl">Ergebnis bestätigen</span> → der <b>Ergebnis-QR</b> erscheint → an der Zentrale scannen lassen.</li>
-<li>Fehler bemerkt? <span class="btnl">✎ Ergebnis korrigieren</span>. Nächstes Spiel: einfach den nächsten Laufzettel-QR scannen. <span class="btnl">☰</span> führt zur Übersicht.</li>
+<li>Fehler bemerkt? <span class="btnl">✎ Ergebnis korrigieren</span>. Nächstes Spiel: einfach den nächsten Spiel-QR scannen. <span class="btnl">☰</span> führt zur Übersicht.</li>
 </ol>
 </div>
 
@@ -213,7 +213,7 @@ footer{color:var(--muted);font-size:13px;text-align:center;padding:10px}
 <tr><td>Neue fertige Spielbögen (Sammeldruck)</td><td>Reiter 7 Drucken</td></tr>
 <tr><td>Komplettpaket: Endergebnis + alle Spielbögen</td><td>Reiter 7 Drucken</td></tr>
 <tr><td><b>Spielbogen</b> = Originalformular „<span class="B">Badminton</span><span class="T">Tischtennis</span> – Spielbogen“ der Landesstelle, fertig ausgefüllt (Veranstaltung, Datum, Ort, WK, Schulen, Mannschaftsaufstellung, <span class="B">alle Spieler, Sätze, Spiele/Sätze/Bälle, Summen, Sieger</span><span class="T">Einzel-Positionen mit Ranglistennummer, Doppel, alle Sätze, Sätze und Punkte je Spiel, entfallene Spiele, Sieger</span>, Klarnamen an den Unterschriften). Öffnet sich als PDF in einem neuen Tab, dort drucken oder speichern. Vor dem Spiel gedruckt: nur Kopf und Aufstellung.</td><td>Reiter 7 Drucken (neue/alle fertigen, Auswahl, einzeln) oder im Spielbogen „🖨 Spielbogen“</td></tr>
-<tr><td><span class="B">Laufzettel mit QR und Ergebnis-Kästchen (je Spiel ein Streifen, eine Seite pro Begegnung)</span><span class="T">Laufzettel ohne QR-Code: je Spiel ein Kärtchen mit fünf Satzkästchen und Unterschrift, zweispaltig, alle Spiele einer Begegnung auf einer Seite</span></td><td>Reiter 7 Drucken oder im Spielbogen „🖨 Laufzettel“</td></tr>
+<tr><td>Laufzettel ohne QR-Code: je Spiel ein Kärtchen mit Satzkästchen und Unterschrift, zweispaltig, alle Spiele einer Begegnung auf einer Seite</td><td>Reiter 7 Drucken oder im Spielbogen „🖨 Laufzettel“</td></tr>
 <tr><td>Betreuer-Zettel</td><td>Ablauf-Liste oder Reiter 7 Drucken</td></tr>
 <tr><td>Aushang Auslosung</td><td>Auslosungs-Fenster</td></tr>
 <tr><td>Aufstellungen je Begegnung (Aushang, zwei pro Seite)</td><td>Reiter 7 Drucken (alle oder einzeln) oder im Spielbogen „🖨 Aufstellung“</td></tr>
@@ -223,16 +223,14 @@ footer{color:var(--muted);font-size:13px;text-align:center;padding:10px}
 <p>Im Druckdialog <b>„Als PDF sichern“</b> wählen – der Dateiname mit Paarung (z. B. „Spielbogen WK II Schule A - Schule B“) ist schon vorgeschlagen.</p>
 </div>
 
-<div class="card" id="handschrift"><h2><span class="n">8b</span><span class="B">Handschriftliche Ergebnisse vom Laufzettel einlesen</span><span class="T">Ergebnisse vom Laufzettel eintragen</span></h2>
-<p class="onlyT">Bei Tischtennis tragen die Spieler die Sätze auf dem <b>Laufzettel</b> ein (ohne QR-Code, alle Spiele einer Begegnung auf einer Seite, zum Auseinanderschneiden). Der Sieger unterschreibt und bringt das Kärtchen zur Zentrale. Dort die Begegnung unter <span class="btnl">3 Begegnungen</span> öffnen und die Sätze im Spielbogen eintippen. Wer am Tisch ein Tablet/Handy nutzen möchte, startet das Spiel mit <span class="btnl">📱 QR</span> und scannt den Code am Bildschirm.</p>
-<div class="onlyB">
-<p>Ohne Tablet oder Handy am Feld geht es auch auf Papier: Jedes Spiel hat auf dem Laufzettel einen Streifen mit QR-Code und 12 Kästchen (drei Sätze, je zwei Kästchen pro Mannschaft).</p>
+<div class="card" id="handschrift"><h2><span class="n">8b</span>Ergebnisse vom Laufzettel eintragen</h2>
+<p>Die <b>Laufzettel</b> haben keinen QR-Code mehr: je Spiel ein Kärtchen mit Spiel, <span class="B">Feld</span><span class="T">Tisch</span>, Schulen, Spielern, <span class="B">drei</span><span class="T">fünf</span> Satzkästchen und Unterschrift des Siegers. Zwei Spalten, alle Spiele einer Begegnung auf <b>einer Seite</b> – zum Auseinanderschneiden.</p>
 <ol>
-<li><b>Ausfüllen:</b> eine Ziffer pro Kästchen, gut lesbar mit dunklem Stift. Einstellige Zahlen am besten ins <b>rechte</b> Kästchen (z. B. leer | 9). Steht die Ziffer links, liest die App sie genauso. Mittig über beide Kästchen geschrieben klappt es meistens, dann aber genauer prüfen. Den 3. Satz nur bei 1:1 eintragen.</li>
-<li><b>Einlesen:</b> In der Zentrale auf <span class="btnl">📷 Scannen</span> und den Zettel ruhig und möglichst gerade vor die Kamera halten, so nah, dass der QR-Code gut sichtbar ist. Oder: den Zettel mit dem Handy fotografieren und unter <span class="btnl">📄 Foto eines Laufzettels öffnen</span> laden. Ein Foto ist meist schärfer als die Webcam.</li>
-<li><b>Prüfen und übernehmen:</b> Die App zeigt den entzerrten Ausschnitt der Kästchen und daneben ihre Lesart. Vergleiche beides, korrigiere bei Bedarf und klicke auf <span class="btnl">Übernehmen</span>. Mit „bitte genau prüfen“ markiert die App unsichere Lesarten, darunter stehen andere mögliche Lesarten zum Anklicken.</li>
+<li>Die Spieler tragen die Sätze ein, der Sieger unterschreibt und bringt das Kärtchen zur Zentrale.</li>
+<li>Dort die Begegnung unter <span class="btnl">3 Begegnungen</span> öffnen und die Sätze im Spielbogen eintippen. Das geht schneller als ein Scan; die App prüft die Regeln (<span class="B">z. B. 21:20 ist kein gültiger Satz</span><span class="T">z. B. 11:10 ist kein gültiger Satz</span>).</li>
+<li>Wer am <span class="B">Feld</span><span class="T">Tisch</span> trotzdem ein Tablet/Handy nutzen möchte: Spiel mit <span class="btnl">📱 QR</span> starten und den Code am Bildschirm scannen; das Gerät zeigt danach einen Ergebnis-QR.</li>
 </ol>
-<p class="note"><b>Wichtig:</b> Die App übernimmt nie selbst, du bestätigst immer. In Tests mit simulierten Fotos waren etwa 97 % der Zettel auf Anhieb komplett richtig gelesen. Fehler kamen fast nur bei sehr unordentlichen Ziffern vor. Ein Blick auf den Ausschnitt genügt. Die App prüft zusätzlich die Badmintonregeln (z. B. 21:20 ist kein gültiger Satz) und wählt die wahrscheinlichste gültige Lesart. Alles läuft im Browser, es wird nichts verschickt. Zettel aus einem parallel laufenden Wettkampf werden automatisch dem richtigen Wettkampf zugeordnet (Hinweis im Dialog), egal welcher gerade geöffnet ist.</p></div>
+<p class="small">Ältere ausgedruckte Laufzettel mit QR-Code und Ziffernkästchen werden beim Scannen weiterhin erkannt.</p>
 </div>
 <div class="card" id="wertung"><h2><span class="n">9</span>Spielmodus und Wertung</h2>
 <div class="onlyB">
