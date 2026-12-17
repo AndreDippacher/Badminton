@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#0f6b4a">
-<title>Badminton – Ergebnis eintragen</title>
+<title>Ergebnis eintragen – Badminton / Tischtennis</title>
 <style>
 :root{--a:#1f5fbf;--aBg:#e9f0fb;--b:#b4461f;--bBg:#fbeee8;--acc:#0f6b4a;--ink:#18231c;--muted:#5d6b62;--line:#d9e0db;--err:#b42318}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -59,7 +59,11 @@ const GS=["1. JE","1. ME","2. JE","2. ME","JD","MD","Mixed"];
 function unb64u(s){ s=s.replace(/-/g,"+").replace(/_/g,"/"); while(s.length%4) s+="="; const bin=atob(s); const u=new Uint8Array(bin.length); for(let i=0;i<bin.length;i++) u[i]=bin.charCodeAt(i); return new TextDecoder().decode(u); }
 function chk(s){ let h=0; for(const c of s) h=(h*31+c.charCodeAt(0))%1679616; return h.toString(36); }
 /* Spielbezeichnung: gemischt (7 Spiele) oder WK III/S (f="SJ"/"SM": 4 Einzel, 2 Doppel) */
-function gLabel(d){ if(d&&d.f&&/^S[JM]$/.test(d.f)){ const x=d.f[1], w=x==="J"?"Jungen":"Mädchen", g=d.g;
+/* Tischtennis (f="T9"/"T7"): Spielfolge laut Spielbogen der Landesstelle */
+const TTS={T9:["D1","D2","E5","E6","E1","E2","E3","E4","D3"],T7:["D1","D2","E1","E2","E3","E4","D3"]};
+const isTTd = d => !!(d&&d.f&&/^T[79]/.test(d.f));
+function gLabel(d){ if(isTTd(d)){ const k=TTS[d.f.slice(0,2)][d.g]||""; return {s:k,l:k[0]==="D"?k[1]+". Doppel":k[1]+". Einzel"}; }
+  if(d&&d.f&&/^S[JM]$/.test(d.f)){ const x=d.f[1], w=x==="J"?"Jungen":"Mädchen", g=d.g;
     return g<4 ? {s:`${g+1}. ${x}E`,l:`${g+1}. ${w}einzel`} : {s:`${g-3}. ${x}D`,l:`${g-3}. ${w}doppel`}; }
   return {s:GS[d.g],l:GL[d.g]}; }
 const LS={ get(k){ try{ return JSON.parse(localStorage.getItem(k)); }catch(e){ return null; } }, set(k,v){ try{ localStorage.setItem(k,JSON.stringify(v)); }catch(e){} } };
@@ -79,32 +83,35 @@ function init(){
   init.started=true; HASH=h;
   const m=/[#&]d=([^&]+)/.exec(h); D=null;
   if(m){ try{ D=JSON.parse(unb64u(m[1])); }catch(e){} }
-  const k=/[#&]s=([A-Za-z0-9]+)\.(\d+)\.(\d+)\.([A-Za-z0-9]+)\.([A-Za-z0-9]+)(?:\.(S[JM]))?/.exec(h);
+  const k=/[#&]s=([A-Za-z0-9]+)\.(\d+)\.(\d+)\.([A-Za-z0-9]+)\.([A-Za-z0-9]+)(?:\.(S[JM]|T[79][JM]?))?/.exec(h);
   if(!D&&k){ D={id:k[1],m:+k[2],g:+k[3],w:"",t:["Mannschaft A","Mannschaft B"],p:["Namen siehe Laufzettel","Namen siehe Laufzettel"],c:"",ti:[k[4],k[5]]}; if(k[6]) D.f=k[6]; }
   if(!D) return startScreen();
   KEY=`bme:${D.id}:${D.m}:${D.g}`;
-  S=LS.get(KEY) || {s:[["",""],["",""],["",""]], confirmed:false};
+  const NS=isTTd(D)?5:3; S=LS.get(KEY) || {s:Array.from({length:NS},()=>["",""]), confirmed:false};
+  while(S.s.length<NS) S.s.push(["",""]);
   S.info=D; save(); remember(); draw();
 }
 function save(){ S.ts=Date.now(); LS.set(KEY,S); }
 function remember(){ const o=LS.get("bme:list"); const l=(o&&o.l)||[]; const i=l.indexOf(HASH); if(i>=0) l.splice(i,1); l.unshift(HASH); LS.set("bme:list",{ts:Date.now(),l:l.slice(0,30)}); }
 
-/* Badminton-Regeln: 21 Punkte, 2 Punkte Vorsprung, spätestens 30:29 */
+/* Badminton: 21 Punkte, 2 Punkte Vorsprung, spätestens 30:29 – Tischtennis: 11 Punkte, ab 10:10 zwei Punkte Vorsprung, 3 Gewinnsätze */
+const TT=()=>isTTd(D), NEED=()=>TT()?3:2, NSETS=()=>TT()?5:3;
 function setValid(a,b){ const hi=Math.max(a,b), lo=Math.min(a,b);
+  if(TT()) return (hi===11&&lo<=9) || (hi>11&&hi-lo===2);
   return (hi===21&&lo<=19) || (hi>21&&hi<=30&&hi-lo===2) || (hi===30&&lo===29); }
 function evaluate(){
   const res=[]; let wa=0,wb=0, err="";
-  for(let i=0;i<3;i++){
-    const [x,y]=S.s[i]; const needed = i<2 || (wa===1&&wb===1);
+  for(let i=0;i<NSETS();i++){
+    const [x,y]=S.s[i]; const needed = i<NEED() || (wa<NEED()&&wb<NEED()&&res.every(r=>r.state==="ok"));
     if(!needed){ res.push({state:"off"}); continue; }
     if(x===""&&y===""){ res.push({state:"empty"}); continue; }
     if(x===""||y===""){ res.push({state:"half"}); continue; }
     const a=+x,b=+y;
-    if(!setValid(a,b)){ res.push({state:"bad"}); if(!err) err=`${i+1}. Satz ${a}:${b} ist nicht möglich: Der Gewinner braucht 21 Punkte mit 2 Punkten Vorsprung (spätestens 30:29).`; continue; }
+    if(!setValid(a,b)){ res.push({state:"bad"}); if(!err) err=TT()?`${i+1}. Satz ${a}:${b} ist nicht möglich: Der Gewinner braucht 11 Punkte, ab 10:10 zwei Punkte Vorsprung.`:`${i+1}. Satz ${a}:${b} ist nicht möglich: Der Gewinner braucht 21 Punkte mit 2 Punkten Vorsprung (spätestens 30:29).`; continue; }
     res.push({state:"ok"}); if(a>b) wa++; else wb++;
   }
   const n=wa+wb;
-  const complete = !err && (wa===2||wb===2) && res.slice(0,n).every(r=>r.state==="ok");
+  const complete = !err && (wa===NEED()||wb===NEED()) && res.slice(0,n).every(r=>r.state==="ok");
   return {res,wa,wb,err,complete};
 }
 const plA=()=>D.p[0]||"Spieler "+D.t[0], plB=()=>D.p[1]||"Spieler "+D.t[1];
@@ -112,10 +119,10 @@ const setsText=E=>S.s.slice(0,E.wa+E.wb).map(s=>(+s[0])+":"+(+s[1]));
 
 function draw(){
   const E=evaluate();
-  const head=`<div class="bar"><button id="home" style="background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.4);color:#fff;border-radius:9px;padding:4px 10px;cursor:pointer" aria-label="Zur Übersicht">☰</button><b>${esc(GS[D.g]||"")}</b><span>${esc(gLabel(D).l||"")}</span>${D.c?`<span class="pill">Feld ${esc(D.c)}</span>`:""}<span class="sp"></span><span class="small">${esc(D.w||"")}</span></div>`;
+  const head=`<div class="bar"><button id="home" style="background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.4);color:#fff;border-radius:9px;padding:4px 10px;cursor:pointer" aria-label="Zur Übersicht">☰</button><b>${esc(gLabel(D).s||"")}</b><span>${esc(gLabel(D).l||"")}</span>${D.c?`<span class="pill">${TT()?"Tisch":"Feld"} ${esc(D.c)}</span>`:""}<span class="sp"></span><span class="small">${esc(D.w||"")}</span></div>`;
   const vs=`<div class="card"><div class="vs"><div class="t a"><div class="sch">${esc(D.t[0])}</div><div class="pl">${esc(plA())}</div></div><div class="g">gegen</div><div class="t b"><div class="sch">${esc(D.t[1])}</div><div class="pl">${esc(plB())}</div></div></div></div>`;
   if(S.confirmed && E.complete) return showResult(head,vs,E);
-  const rows=[0,1,2].map(i=>{ const r=E.res[i]; const off=r.state==="off";
+  const rows=Array.from({length:NSETS()},(_,i)=>i).map(i=>{ const r=E.res[i]; const off=r.state==="off";
     return `<div class="srow ${off?"off":""}"><div class="lab">${i+1}. Satz</div>
       <input class="a ${r.state==="bad"?"bad":""}" inputmode="numeric" pattern="[0-9]*" maxlength="2" data-i="${i}" data-k="0" value="${esc(S.s[i][0])}" ${off?"disabled":""} aria-label="${i+1}. Satz ${esc(D.t[0])}">
       <div class="colon">:</div>
@@ -126,7 +133,7 @@ function draw(){
   <div class="card"><div class="row small" style="justify-content:space-between;margin-bottom:8px;padding:0 44px 0 100px"><span style="color:var(--a);font-weight:800">${esc(D.t[0])}</span><span style="color:var(--b);font-weight:800">${esc(D.t[1])}</span></div>
   <div class="sets">${rows}</div>
   <div class="msg">${esc(E.err)}</div>
-  <div class="sum">${E.complete?`Sieger: <b>${esc(winName)}</b> (${Math.max(E.wa,E.wb)}:${Math.min(E.wa,E.wb)} Sätze)`:(E.wa===1&&E.wb===1?"1:1 – bitte den 3. Satz eintragen":"Sätze nach Spielende eintragen")}</div></div>
+  <div class="sum">${E.complete?`Sieger: <b>${esc(winName)}</b> (${Math.max(E.wa,E.wb)}:${Math.min(E.wa,E.wb)} Sätze)`:(!TT()&&E.wa===1&&E.wb===1?"1:1 – bitte den 3. Satz eintragen":TT()&&E.wa+E.wb>=3?`${E.wa}:${E.wb} – bitte den nächsten Satz eintragen`:"Sätze nach Spielende eintragen")}</div></div>
   <button class="btn pri" id="conf" ${E.complete?"":"disabled"}>Ergebnis bestätigen</button>
   <p class="small muted" style="text-align:center">Nach dem Bestätigen erscheint der Ergebnis-QR für die Zentrale.</p></main>`;
 }
@@ -149,7 +156,7 @@ document.addEventListener("input",e=>{
   t.value=t.value.replace(/\D/g,"").slice(0,2);   // kein stilles Kappen: 31 wird als Fehler angezeigt
   S.s[+t.dataset.i][+t.dataset.k]=t.value;
   // nach Spielende den nicht benötigten 3. Satz leeren
-  const E0=evaluate(); if(E0.res[2].state==="off") S.s[2]=["",""];
+  const E0=evaluate(); E0.res.forEach((r,i)=>{ if(r.state==="off") S.s[i]=["",""]; });
   save();
   const pos=[+t.dataset.i,+t.dataset.k], auto=t.value.length===2;
   draw();
@@ -168,7 +175,7 @@ window.addEventListener("hashchange",init);
 
 function startScreen(){
   const lo=LS.get("bme:list"); const l=((lo&&lo.l)||[]).map(h=>{ try{ const d=JSON.parse(unb64u(/d=([^&]+)/.exec(h)[1])); const st=LS.get(`bme:${d.id}:${d.m}:${d.g}`); return {h,d,st}; }catch(e){ return null; } }).filter(Boolean);
-  document.getElementById("app").innerHTML=`<div class="bar"><b>🏸 Badminton – Ergebnis eintragen</b></div><main>
+  document.getElementById("app").innerHTML=`<div class="bar"><b>🏸 🏓 Ergebnis eintragen</b></div><main>
   <div class="card"><p style="margin-top:0">Zum Starten den <b>Laufzettel-QR</b> an der Zentrale (oder auf dem Papier-Laufzettel) mit der <b>Kamera-App</b> dieses Tablets oder Handys scannen.</p>
   <p class="small muted">Tipp: Diese Seite einmal mit Internet öffnen, dann funktioniert sie in der Halle auch ohne Netz.</p></div>
   ${l.length?`<div class="card list"><b>Zuletzt auf diesem Gerät</b>${l.map(x=>`<button data-h="${esc(x.h)}">${esc(gLabel(x.d).s)} · ${esc(x.d.t[0])} – ${esc(x.d.t[1])}<br><span class="small muted">${x.st&&x.st.confirmed?"bestätigt: "+x.st.s.filter(s=>s[0]!=="").map(s=>s.join(":")).join(" "):"offen"}</span></button>`).join("")}</div>`:""}
