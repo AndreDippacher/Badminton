@@ -79,7 +79,7 @@ function b64u(str){ const b=new TextEncoder().encode(str); let s=""; b.forEach(x
 function chk(s){ let h=0; for(const c of s) h=(h*31+c.charCodeAt(0))%1679616; return h.toString(36); }
 const LS={ get(k){ try{ return JSON.parse(localStorage.getItem(k)); }catch(e){ return null; } }, set(k,v){ try{ localStorage.setItem(k,JSON.stringify(v)); }catch(e){} } };
 
-let D=null,S=null,KEY="",cur="std",REG=false;
+let D=null,S=null,KEY="",cur="std",REG=false,NOTE="";
 const PIDS0=PIDS.slice(), GAMES0=GAMES.slice();
 /* Mehrere Mannschaften auf einem Handy (z. B. WK II und WK IV gleichzeitig): Liste aller gescannten Betreuer-Codes */
 function teamList(){ const v=LS.get("bmb:list"); return v&&Array.isArray(v.l)?v.l:[]; }
@@ -96,12 +96,27 @@ function msg(title,text){ document.getElementById("app").innerHTML=`<div class="
 function init(){
   cleanup();
   PIDS=PIDS0.slice(); GAMES=GAMES0.slice(); TT=false; FMT_S=false; SPORT="Badminton"; REG=false; cur="std";   // beim Wechsel zwischen Mannschaften alles zurücksetzen
-  let h=location.hash, fresh=false;
+  let h=location.hash, fresh=false, ausNote="";
+  /* Aushang-QR der Wettkampfleitung: Gegner (und K.-o.-Runden) für die passenden Mannschaften auf diesem Handy übernehmen */
+  const am=/[#&]a=([^&]+)/.exec(h);
+  if(am){ try{ history.replaceState(null,"",location.pathname+location.search); }catch(e){}
+    let A=null; try{ A=JSON.parse(unb64u(am[1])); }catch(e){}
+    if(!A||A.v!==1||!Array.isArray(A.t)) return msg("Aushang-QR","Der Code wurde nicht vollständig gelesen – bitte noch einmal scannen.");
+    const hits=[];
+    teamList().forEach(x=>{ let d=null; try{ d=JSON.parse(unb64u((/[#&]d=([^&]+)/.exec(x.h)||[])[1]||"")); }catch(e){} if(!d) return;
+      const own=A.t.find(e=>e[0]===d.tid); if(!own || !(d.id==="m"||d.id===A.id)) return;
+      LS.set(`bmb:ao:${d.id}:${d.tid}`,{ts:Date.now(),o:A.t.filter(e=>e!==own).map(e=>[e[0],e[1]]),ko:A.ko?{hf:own[2]||"",p3:A.ko.p3}:null}); hits.push(x); });
+    if(!hits.length) return msg("Erst eure Mannschaft scannen",`Dieser Aushang gehört zu <b>${esc(A.w||"einem Wettkampf")}</b>. Auf diesem Handy ist dafür noch keine Mannschaft. Bitte zuerst euren <b>Mannschafts-QR</b> (aus dem Meldebogen oder vom Betreuer-Zettel) scannen und danach noch einmal diesen Aushang.`);
+    const c0=LS.get("bmb:cur"); const keep=hits.find(x=>c0&&x.h===c0.h)||hits[0]; LS.set("bmb:cur",{ts:Date.now(),h:keep.h});
+    ausNote=`✓ Gegner für ${esc(A.w||"den Wettkampf")} übernommen (${A.t.length-1} Schulen)${A.ko?" – mit Halbfinale, Finale"+(A.ko.p3?" und Spiel um Platz 3":""):""}.`; h="";
+  }
   if(/[#&]d=/.test(h)){ fresh=true; LS.set("bmb:cur",{ts:Date.now(),h}); try{ history.replaceState(null,"",location.pathname+location.search); }catch(e){} }
   else { const c=LS.get("bmb:cur"); h=c&&c.h||""; }
   const m=/[#&]d=([^&]+)/.exec(h); D=null;
   if(m){ try{ D=JSON.parse(unb64u(m[1])); }catch(e){} }
   if(!D) return msg("Mannschaft und Aufstellung","Bitte den <b>Betreuer-QR-Code</b> der Turnierleitung mit der Kamera-App scannen. Dann öffnet sich diese Seite mit eurer Mannschaft.");
+  { const ov=LS.get(`bmb:ao:${D.id}:${D.tid}`); if(ov){ D.o=ov.o||[]; if(ov.ko) D.ko=ov.ko; else delete D.ko; } }   // Gegner aus dem Aushang-QR
+  NOTE=ausNote;
   if(D.v!==2) return msg("Neuer Zettel nötig","Dieser Betreuer-QR stammt aus einer älteren Version. Bitte bei der Turnierleitung einen neuen Betreuer-Zettel holen.");
   if(/^T[79]$/.test(D.f||"")){ TT=true; SPORT="Tischtennis"; PIDS=Object.keys(D.p).sort(); GAMES=TTG[D.f]; }
   else if(D.f==="S"){ // WK III/S: 4 Einzel, 2 Doppel, bis 5 Spieler eines Geschlechts
@@ -188,6 +203,8 @@ function draw(){
   const tabs=[["std","Standard – für alle"],...(D.ko?[...(D.ko.hf?D.o.filter(o=>o[0]===D.ko.hf).map(o=>[o[0],"Halbfinale gegen "+o[1]]):[]),["final","Finale"],...(D.ko.p3?[["p3","Spiel um Platz 3"]]:[])]:D.o.map(o=>[o[0],"gegen "+o[1]]))];
   const TL=teamList();
   document.getElementById("app").innerHTML=`<div class="bar"><div class="k">${SPORT} · Betreuer</div><div class="wkb">${esc(D.w||"Wettkampf")}</div><h1>${REG?(esc((S.s||"").trim())||"Mannschaft melden"):esc(D.s)}</h1><p>${esc((D.e||[]).filter(Boolean).join(" · "))}</p></div><main>
+  ${NOTE?`<div class="okmsg" style="margin-bottom:10px">${NOTE}</div>`:""}
+  ${!REG&&!(D.o||[]).length&&!D.ko?`<div class="card small" style="border-color:#e3c27a;background:#fff8e6"><b>Gegner noch nicht bekannt.</b> Nach der Auslosung den <b>Aushang-QR</b> der Wettkampfleitung scannen – dann könnt ihr die Aufstellung auch je Gegner abgeben. Bis dahin gilt eure Standard-Aufstellung für alle Begegnungen.</div>`:""}
   ${TL.length>1?`<div class="card" style="padding:10px 12px"><div class="small muted" style="margin-bottom:6px">Eure Mannschaften auf diesem Handy – antippen zum Wechseln:</div><div class="teamsw">${TL.map((x,i)=>`<button data-team="${i}" class="${x.id===D.id&&x.tid===D.tid?"on":""}"><b>${esc(x.w||"Wettkampf")}</b><span>${esc(teamLabel(x))}</span></button>`).join("")}</div></div>`:""}
   ${REG?`<div class="card" style="border-color:var(--acc)"><b>Mannschaft melden</b><p class="small muted" style="margin:4px 0 0">Eure Mannschaft ist bei der Turnierleitung noch nicht eingetragen. Tragt hier Schule, Betreuer/in und die Spieler/innen ein und zeigt der Turnierleitung dann den QR-Code. Die Aufstellung (Schritt 3) könnt ihr gleich mit abgeben oder später.</p>
   <label class="small" style="display:block;margin-top:10px;font-weight:700">Schule</label><input type="text" id="sn" value="${esc(S.s||"")}" placeholder="z. B. Frieden-Mittelschule Schweinfurt"></div>`:""}
@@ -209,7 +226,7 @@ function draw(){
   </div>
   <button class="btn pri big" data-act="qr">QR für die Turnierleitung zeigen</button>
   <p class="small muted" style="text-align:center">Die Turnierleitung scannt den Code ein. Übernommen werden ${REG?"Schule, Spieler/innen, ":""}Betreuername, Ersatzspieler und die Aufstellung „${esc(cur==="std"?"Standard":tLab(cur))}“. Für jede Aufstellung einen eigenen Code zeigen.</p>
-  <div class="card small muted" style="margin-top:18px"><b>Datenschutz:</b> Die Namen bleiben nur auf diesem Handy und werden nach 3 Tagen automatisch gelöscht. Übertragen wird nur über den QR-Code an die Turnierleitung – nichts geht ins Internet. <a href="rechtliches.html#datenschutz">Datenschutzhinweis</a> · <a href="rechtliches.html#impressum">Impressum</a>
+  <div class="card small muted" style="margin-top:18px"><b>Datenschutz:</b> Die Namen bleiben nur auf diesem Handy und werden nach 3 Tagen automatisch gelöscht. Übertragen wird nur über den QR-Code an die Turnierleitung – nichts geht ins Internet. Privates Handy: nur, wenn eure Schulleitung die dienstliche Nutzung privater Geräte für Schülerdaten erlaubt hat; sonst ein Dienstgerät nehmen oder alles bei der Turnierleitung eintragen lassen. <a href="rechtliches.html#datenschutz">Datenschutzhinweis</a> · <a href="rechtliches.html#impressum">Impressum</a>
   <div style="margin-top:8px"><button class="btn sm" data-act="wipe">Daten auf diesem Handy jetzt löschen</button></div></div>
   </main>`;
 }

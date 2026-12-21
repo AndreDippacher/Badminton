@@ -56,15 +56,31 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-s
 .aufst select{padding:6px;border:1px solid var(--line);border-radius:6px;font:inherit;margin:2px 6px 2px 0;max-width:260px}
 .team .bt{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin-bottom:10px}
 @media (max-width:640px){.kopf h1{font-size:21px}.karte{padding:14px}}
+/* Mannschafts-QR fürs Betreuer-Handy */
+.qrbox{border:3px solid var(--accent);border-radius:14px;padding:16px;margin:14px 0;background:#fff}
+.qrbox h3{margin:0 0 6px;font-size:20px}
+.qrteams{display:flex;flex-wrap:wrap;gap:16px;margin:10px 0}
+.qrteam{border:1px solid #ccc;border-radius:12px;padding:12px;text-align:center;width:250px}
+.qrteam .wk{display:inline-block;border:2px solid #000;border-radius:6px;padding:0 8px;font-weight:800;font-size:16px}
+.qrteam svg{width:210px;height:210px;display:block;margin:8px auto}
+.qrteam .sn{font-weight:700}
+.dsbox{background:#f4f6f5;border-radius:10px;padding:10px 14px;font-size:14px;line-height:1.45}
+#blatt{display:none}
 @media print{
+  body.blattdruck #app{display:none!important} body.blattdruck #blatt{display:block!important}
+  .blattseite{page-break-after:always;font-size:11pt;color:#000} .blattseite:last-child{page-break-after:auto}
+  .blattseite h1{font-size:18pt;margin:0 0 2mm} .blattseite table{border-collapse:collapse;width:100%;margin:2mm 0}
+  .blattseite td,.blattseite th{border:0.3mm solid #000;padding:1mm 2mm;text-align:left;font-size:10.5pt}
+  .blattseite .bq svg{width:62mm;height:62mm}
   body{background:#fff;font-size:11px}.kopf{background:#fff;color:#000;padding:0 0 8px;border-bottom:2px solid #000}
   .karte{border:none;padding:0;margin:0 0 10px}.knoepfe,.nicht-drucken{display:none!important}
   .tab{min-width:0;font-size:10.5px}.tab input{border:none;padding:1px}.team{border:none;padding:0;page-break-inside:avoid}
   @page{size:A4;margin:12mm}
 }
 </style></head>
-<body><div id="app"><p style="padding:24px">Der Meldebogen wird geladen … Falls nichts passiert: bitte die Datei in einem aktuellen Browser öffnen (Chrome, Edge, Firefox oder Safari).</p></div>
+<body><div id="blatt"></div><div id="app"><p style="padding:24px">Der Meldebogen wird geladen … Falls nichts passiert: bitte die Datei in einem aktuellen Browser öffnen (Chrome, Edge, Firefox oder Safari).</p></div>
 <script>/*PDFLIB*/</script>
+<script>/*QRLIB*/</script>
 <script>var SLPDF=/*SLPDF*/null; var RLPDF=/*RLPDF*/null;
 (function meldebogen(CFG){
   "use strict";
@@ -91,8 +107,10 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-s
   var spOf=function(t){ if(istT(t)) return []; if(!istS(t)) return SP; var x=sexOf(t), w=x==="J"?"Jungen":"Mädchen";
     return [1,2,3,4].map(function(i){ return [i+". "+x+"E",i+". "+w+"einzel",0,x]; }).concat([["1. "+x+"D","1. "+w+"doppel",1,x],["2. "+x+"D","2. "+w+"doppel",1,x]]); };
   var leereAufst=function(t){ return (t?spOf(t):SP).map(function(){ return ["",""]; }); };
-  var neueMannschaft=function(wk,nr){ var s={}; ALLE.forEach(function(p){ s[p[0]]=leer(); }); var t={wk:wk,nr:nr,betreuer:"",handy:"",spieler:s}; t.aufst=leereAufst(t); return t; };
-  var sicher=function(t){ ALLE.forEach(function(p){ if(!t.spieler[p[0]]) t.spieler[p[0]]=leer(); }); if(!t.aufst||t.aufst.length!==spOf(t).length) t.aufst=leereAufst(t); };
+  /* Meldecode: feste Kennung je Mannschaft – steht in der Meldedatei und im Mannschafts-QR, damit die Auswertung beides zusammenführt */
+  var neuCode=function(){ var a="abcdefghjkmnpqrstuvwxyz23456789", r=""; var u=new Uint8Array(8); (window.crypto||{getRandomValues:function(x){ for(var i=0;i<x.length;i++) x[i]=Math.random()*256|0; return x; }}).getRandomValues(u); for(var i=0;i<8;i++) r+=a[u[i]%a.length]; return r; };
+  var neueMannschaft=function(wk,nr){ var s={}; ALLE.forEach(function(p){ s[p[0]]=leer(); }); var t={wk:wk,nr:nr,betreuer:"",handy:"",spieler:s,code:neuCode()}; t.aufst=leereAufst(t); return t; };
+  var sicher=function(t){ if(!t.code) t.code=neuCode(); ALLE.forEach(function(p){ if(!t.spieler[p[0]]) t.spieler[p[0]]=leer(); }); if(!t.aufst||t.aufst.length!==spOf(t).length) t.aufst=leereAufst(t); };
   var neueDaten=function(){ return {schule:{name:"",ort:"",schulnummer:"",ansprechpartner:"",email:"",telefon:""},mannschaften:[]}; };
   /* Eingaben bleiben nur in diesem Browser und werden 3 Tage nach der letzten Änderung automatisch gelöscht */
   var FRIST=3*864e5, daten=neueDaten(), wieder="", abgelaufen="";
@@ -124,7 +142,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-s
       '<div class="knoepfe"><button class="btn haupt-btn" data-act="speichern">💾 Meldung als Datei speichern</button>'+(SLPDF?'<button class="btn haupt-btn" data-act="schuelerliste">📄 Offizielle Schülerliste (PDF)</button>':'')+(RLPDF?'<button class="btn" data-act="rangliste">📄 Rangliste (PDF)</button>':'')+'<button class="btn" data-act="drucken">🖨 Drucken</button>'+
       '<label class="btn">📂 Gespeicherte Meldung öffnen<input type="file" accept=".json,application/json" data-act="laden" hidden></label><button class="btn gefahr" data-act="leeren">🗑 Alle Eingaben löschen</button></div>'+
       '<p id="hinweis" class="meldung" hidden></p>'+
-      '<ol class="schritte"><li>„Meldung als Datei speichern“ klicken. Es entsteht eine Datei „Meldung_'+SPORT+'_….json“.</li><li>Diese Datei per E-Mail'+(CFG.email?" an <b>"+esc(CFG.email)+"</b>":"")+" schicken"+(schluss?", spätestens am "+esc(schluss):"")+".</li>"+
+      '<ol class="schritte"><li>„Meldung als Datei speichern“ klicken. Es entsteht eine Datei „Meldung_'+SPORT+'_….json“.</li><li>Danach erscheint der <b>📱 QR-Code für das Betreuer-Handy</b> und das <b>Mannschaftsblatt</b> zum Ausdrucken.</li><li>Die Datei per E-Mail'+(CFG.email?" an <b>"+esc(CFG.email)+"</b>":"")+" schicken"+(schluss?", spätestens am "+esc(schluss):"")+".</li>"+
       "<li>Später etwas ändern? Die Datei hier öffnen, ändern, neu speichern und noch einmal schicken. Die neue Meldung ersetzt die alte.</li>"+
       (RLPDF?"<li><b>Rangliste (nur falls ihr noch keine habt):</b> bei der Mannschaft „Wir brauchen eine neue Rangliste“ ankreuzen, Reihenfolge festlegen, dann „📄 Rangliste (PDF)“ (eine Seite je Mannschaft). Ausdrucken und zum Wettkampf mitbringen; die Wettkampfleitung bestätigt sie. Habt ihr schon eine unterschriebene Rangliste, bringt diese mit.</li>":"")+
       (SLPDF?"<li><b>Offizielle Schülerliste:</b> „📄 Offizielle Schülerliste (PDF)“ füllt das Formular der Landesstelle für den Schulsport automatisch aus. Ausdrucken, von Betreuer:in und Schulleitung unterschreiben, Schulstempel – und <b>am Wettkampftag vor Beginn beim Wettkampfleiter abgeben</b>.</li>":"")+"</ol>"+
@@ -135,7 +153,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-s
       '<section class="karte klein-text"><b>Datenschutzhinweis:</b> Die Angaben (Name, Vorname, Jahrgang, Schule; Betreuer:in mit freiwilligen Kontaktdaten) werden nur zur Organisation und Durchführung dieses Schulsportwettbewerbs verwendet – für Meldung, Aufstellung, Ergebnisse und die Weitermeldung der Ergebnisse. '+
       'Verantwortlich ist die Wettkampfleitung'+(CFG.email?' ('+esc(CFG.email)+')':'')+'. Die Klasse steht nur auf der Schülerliste und wird nicht mitgeschickt. Die Daten werden gelöscht, sobald sie für den Wettbewerb nicht mehr benötigt werden. '+
       (CFG.datenschutzUrl?'Ausführlich: <a href="'+esc(CFG.datenschutzUrl)+'" target="_blank" rel="noopener">Datenschutzhinweis</a>.':'')+'</section></main>';
-    zeichneTeams();
+    zeichneTeams(); zeigeQR(false);
   }
   function feld(n,l,w,ph){ return '<div class="feld"><label for="s-'+n+'">'+esc(l)+'</label><input id="s-'+n+'" data-schule="'+n+'" value="'+esc(w)+'" placeholder="'+esc(ph)+'"'+(n==="email"?' type="email"':"")+"></div>"; }
   function zeile(p,lab,z,cls){ return '<tr class="'+(cls||"")+'" data-p="'+p+'"><td class="pz">'+esc(lab)+'</td><td><input data-f="nachname" value="'+esc(z.nachname)+'" aria-label="Nachname"></td><td><input data-f="vorname" value="'+esc(z.vorname)+'" aria-label="Vorname"></td><td class="jg"><input data-f="jahrgang" inputmode="numeric" maxlength="4" value="'+esc(z.jahrgang)+'" placeholder="z. B. 2012" aria-label="Jahrgang"></td><td class="kl"><input data-f="klasse" maxlength="6" value="'+esc(z.klasse||"")+'" placeholder="z. B. 8b" aria-label="Klasse"></td></tr>'; }
@@ -209,6 +227,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-s
     });
     var box=document.getElementById("pruefung"); var fehler=alle.filter(function(x){ return x.f; }).length;
     box.innerHTML=alle.length?alle.map(function(x){ return '<li class="'+(x.f?"f":"w")+'">'+esc(x.t)+"</li>"; }).join(""):'<li class="ok">✓ Alles vollständig. Ihr könnt die Meldung speichern und abschicken.</li>';
+    var qw=document.getElementById("qrwarn"); if(qw&&daten.letzte) qw.hidden = vergleich(daten.letzte)===vergleich(alsMeldung());
     return {fehler:fehler};
   }
   function jgText(k){ return k.jgBis?"Jg. "+k.jgVon+"–"+k.jgBis:"Jg. "+k.jgVon+" und jünger"; }
@@ -218,7 +237,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-s
       schule:{name:s.name.trim(),ort:s.ort.trim(),schulnummer:s.schulnummer.trim(),ansprechpartner:s.ansprechpartner.trim(),email:s.email.trim(),telefon:s.telefon.trim()},
       mannschaften:daten.mannschaften.map(function(t){ sicher(t); var sp={}, SPx=spOf(t); spielerOf(t).forEach(function(p){ if(!leerZ(t.spieler[p[0]])) sp[p[0]]=clean(t.spieler[p[0]]); });
         var au=(t.aufst||[]).some(function(x){ return x[0]; }) ? t.aufst.map(function(ps,gi){ return ps.slice(0,SPx[gi][2]?2:1).join(""); }).join(",") : "";
-        return {wk:t.wk,nr:t.nr,betreuer:t.betreuer.trim(),handy:t.handy.trim(),aufstellung:au,spieler:sp,ersatz:(istS(t)||istT(t)?[]:PL.slice(8)).map(function(p){ return t.spieler[p[0]]; }).filter(function(z){ return !leerZ(z); }).map(clean)}; })};
+        return {wk:t.wk,nr:t.nr,code:t.code,betreuer:t.betreuer.trim(),handy:t.handy.trim(),aufstellung:au,spieler:sp,ersatz:(istS(t)||istT(t)?[]:PL.slice(8)).map(function(p){ return t.spieler[p[0]]; }).filter(function(z){ return !leerZ(z); }).map(clean)}; })};
   }
   /* ---------- Offizielle Schülerliste (Formular der Landesstelle) ausfüllen ---------- */
   var VERANST={"Stadtfinale":"Stadt-bzw. Landkreisfinale","Kreisfinale":"Stadt-bzw. Landkreisfinale","Landkreisfinale":"Stadt-bzw. Landkreisfinale","Regionalfinale":"Regionalausscheidung","Bezirksfinale":"Bezirksfinale","Nordbayernfinale":"Qualifikationswettkampf NORD","Südbayernfinale":"Qualifikationswettkampf SÜD","Landesfinale":"Landesfinale"};
@@ -360,17 +379,63 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-s
     var a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([json],{type:"application/json"})); a.download="Meldung_"+SPORT+"_"+slug+".json";
     document.body.appendChild(a); a.click(); setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); },1500);
     h.hidden=false; h.className="meldung"; h.textContent="Gespeichert als „"+a.download+"“ (meist im Ordner „Downloads“). Jetzt diese Datei per E-Mail"+(CFG.email?" an "+CFG.email:"")+" schicken.";
+    daten.letzte=JSON.parse(json); merke(); zeigeQR(true);
   }
+  /* ---------- Mannschafts-QR fürs Betreuer-Handy: aus genau der gespeicherten Meldung ---------- */
+  function vergleich(m){ var x=JSON.parse(JSON.stringify(m)); delete x.gespeichert; return JSON.stringify(x); }
+  function b64u(str){ var b=new TextEncoder().encode(str), s=""; for(var i=0;i<b.length;i++) s+=String.fromCharCode(b[i]); return btoa(s).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,""); }
+  function qrURL(m,mt){ if(!CFG.bz) return "";
+    var k=KL[mt.wk]||{}, sch=[m.schule.name,m.schule.ort].filter(Boolean).join(" ").trim();
+    var label=sch+(m.mannschaften.filter(function(x){ return x.wk===mt.wk; }).length>1?" "+mt.nr:"");
+    var nm=function(z){ return [z.nachname,z.vorname].filter(Boolean).join(" ").trim(); };
+    var t={wk:mt.wk}, P={}; spielerOf(t).forEach(function(p){ P[p[0]]=mt.spieler&&mt.spieler[p[0]]?nm(mt.spieler[p[0]]):""; });
+    var d={v:2,id:"m",tid:mt.code,m:1,w:mt.wk,e:[CFG.ebene||"",datumDe(CFG.veranstaltung.datum),CFG.veranstaltung.ort||""],s:label,b:mt.betreuer||"",p:P,x:(mt.ersatz||[]).map(nm).filter(Boolean),o:[],std:mt.aufstellung||""};
+    if(k.fmt==="T") d.f=k.t7?"T7":"T9"; else if(k.fmt==="S"){ d.f="S"; d.g=spOf(t).map(function(g){ return [g[0],g[2]]; }); }
+    return CFG.bz+"#d="+b64u(JSON.stringify(d)); }
+  function qrSVG(u){ var q=qrcode(0,"M"); q.addData(u); q.make(); return q.createSvgTag({cellSize:4,margin:4,scalable:true}); }
+  function dsText(){ return '<b>Datenschutz:</b> Die Namen stehen nur im QR-Code. Beim Scannen werden sie <b>nur auf dem Handy</b> gespeichert – nichts geht ins Internet und nichts auf einen Server. Nach <b>3 Tagen</b> werden sie automatisch gelöscht, auf dem Handy auch sofort mit „Daten auf diesem Handy jetzt löschen“. Zur Wettkampfleitung kommen die Daten nur, wenn ihr dort euren Code zeigt und er gescannt wird. '+
+    '<b>Privates Handy?</b> Schülerdaten auf privaten Geräten nur, wenn eure Schulleitung die dienstliche Nutzung erlaubt hat (in Bayern: „Erklärung zur dienstlichen Nutzung privater Endgeräte“). Sonst ein Dienstgerät nehmen – oder einfach das ausgedruckte Mannschaftsblatt mitbringen, dann trägt die Wettkampfleitung alles ein.'; }
+  function zeigeQR(scroll){ var alt=document.getElementById("qrbox"); if(alt) alt.remove(); var m=daten.letzte; if(!m||!m.mannschaften||!m.mannschaften.length) return;
+    var geaendert=vergleich(m)!==vergleich(alsMeldung());
+    var box=document.createElement("section"); box.className="qrbox nicht-drucken"; box.id="qrbox";
+    box.innerHTML='<h3>📱 Eure Mannschaft aufs Handy</h3>'+
+      '<p class="meldung w" id="qrwarn"'+(geaendert?'':' hidden')+'>Ihr habt seit dem Speichern etwas geändert. Bitte noch einmal „💾 Meldung als Datei speichern“ – dann passen Datei und QR-Code wieder zusammen.</p>'+
+      (CFG.bz?'<p style="margin:0">Die Betreuerin / der Betreuer scannt den Code mit der <b>Kamera-App des Handys</b> – jetzt oder am Wettkampftag. Dann sind Mannschaft und Standard-Aufstellung auf dem Handy. <b>Am Wettkampftag</b> nur noch den Code auf dem Handy der Wettkampfleitung zeigen – sie scannt ihn ein. Änderungen (z. B. ein krankes Kind) und die Aufstellung je Begegnung gebt ihr ebenfalls über das Handy ab. Die Gegner kommen nach der Auslosung über den <b>Aushang-QR</b> in der Halle aufs Handy.</p>'+
+        '<div class="qrteams">'+m.mannschaften.map(function(mt){ var u=qrURL(m,mt); return '<div class="qrteam"><span class="wk">'+esc(mt.wk)+'</span><div class="sn">'+esc([m.schule.name,m.schule.ort].filter(Boolean).join(" "))+(m.mannschaften.filter(function(x){ return x.wk===mt.wk; }).length>1?" · Mannschaft "+mt.nr:"")+'</div>'+(u?qrSVG(u):"")+'<div style="font-size:13px">Betreuer:in: '+esc(mt.betreuer||"–")+'</div></div>'; }).join("")+'</div>'+
+        '<div class="knoepfe"><button class="btn haupt-btn" data-act="blatt">🖨 Mannschaftsblatt mit QR drucken</button></div>'
+       :'<p class="meldung w">Für diesen Meldebogen ist kein Betreuer-Handy vorgesehen. Bringt das ausgedruckte Mannschaftsblatt mit.</p><div class="knoepfe"><button class="btn" data-act="blatt">🖨 Mannschaftsblatt drucken</button></div>')+
+      '<div class="dsbox">'+dsText()+'</div>';
+    var h=document.getElementById("hinweis"); h.parentNode.insertBefore(box,h.nextSibling);
+    if(scroll) box.scrollIntoView({behavior:"smooth",block:"start"}); }
+  /* Drittes Blatt: je Mannschaft eine Seite mit Spielern, Standard-Aufstellung und QR-Code – bleibt bei der Schule */
+  function blatt(){ var m=daten.letzte; if(!m) return; var el=document.getElementById("blatt"), v=CFG.veranstaltung;
+    var nm=function(z){ return z?[z.vorname,z.nachname].filter(Boolean).join(" ").trim():""; };
+    el.innerHTML=m.mannschaften.map(function(mt){ var t={wk:mt.wk}, u=qrURL(m,mt), SPx=spOf(t), au=String(mt.aufstellung||"").split(",");
+      var lab=function(id){ var p=ALLE.filter(function(x){ return x[0]===id; })[0]; return (p?p[1]:id)+(mt.spieler&&mt.spieler[id]?" – "+nm(mt.spieler[id]):""); };
+      return '<div class="blattseite"><div style="font-size:10pt">'+esc(SPORT)+' · '+esc(v.name)+' · '+esc([datumDe(v.datum),v.ort].filter(Boolean).join(", "))+'</div>'+
+        '<div style="display:inline-block;border:0.6mm solid #000;border-radius:2mm;padding:0 3mm;margin:2mm 0;font-weight:800;font-size:15pt">'+esc(mt.wk)+'</div>'+
+        '<h1>'+esc([m.schule.name,m.schule.ort].filter(Boolean).join(" "))+(m.mannschaften.filter(function(x){ return x.wk===mt.wk; }).length>1?" · Mannschaft "+mt.nr:"")+'</h1>'+
+        '<div>Betreuer:in: <b>'+esc(mt.betreuer||"")+'</b></div>'+
+        '<div style="display:flex;gap:6mm;align-items:flex-start;margin-top:3mm"><div style="flex:1">'+
+        '<table><tr><th>Platz</th><th>Name</th><th>Jahrgang</th></tr>'+spielerOf(t).filter(function(p){ return mt.spieler&&mt.spieler[p[0]]; }).map(function(p){ var z=mt.spieler[p[0]]; return '<tr><td>'+esc(p[1])+'</td><td>'+esc(nm(z))+'</td><td>'+esc(z.jahrgang||"")+'</td></tr>'; }).join("")+
+        (mt.ersatz||[]).map(function(z,i){ return '<tr><td>Ersatz '+(i+1)+'</td><td>'+esc(nm(z))+'</td><td>'+esc(z.jahrgang||"")+'</td></tr>'; }).join("")+'</table>'+
+        (SPx.length&&mt.aufstellung?'<b>Standard-Aufstellung</b><table>'+SPx.map(function(g,gi){ var ids=(au[gi]||"").match(/[JM][1-5]/g)||[]; return '<tr><td style="width:30%">'+esc(g[1])+'</td><td>'+ids.map(function(id){ return esc(lab(id)); }).join(" / ")+'</td></tr>'; }).join("")+'</table>':
+         (SPx.length?'':'<p style="font-size:10pt">Tischtennis: Einzel-Positionen und Doppel werden vor jeder Begegnung festgelegt (am Handy oder bei der Wettkampfleitung).</p>'))+
+        '</div>'+(u?'<div class="bq" style="text-align:center">'+qrSVG(u)+'<div style="font-size:9pt;font-weight:700">Mit dem Handy scannen</div></div>':'')+'</div>'+
+        (u?'<ol style="font-size:10.5pt;line-height:1.4;padding-left:5mm"><li>QR-Code mit der Kamera-App des Handys scannen (jetzt oder am Wettkampftag).</li><li>Am Wettkampftag den Code auf dem Handy der Wettkampfleitung zeigen – sie scannt ihn ein. Ihr müsst nichts mehr abgeben außer der unterschriebenen Schülerliste.</li><li>Änderungen (z. B. krankes Kind) und die Aufstellung je Begegnung ebenfalls am Handy eintragen und den Code zeigen.</li><li>Nach der Auslosung den <b>Aushang-QR</b> in der Halle scannen – dann kennt das Handy eure Gegner.</li></ol>':'<p>Dieses Blatt am Wettkampftag mitbringen.</p>')+
+        '<p style="font-size:9pt;line-height:1.35;border-top:0.3mm solid #000;padding-top:2mm">'+dsText().replace(/<[^>]+>/g,"")+'</p>'+
+        '<p style="font-size:8.5pt;color:#555">Dieses Blatt bleibt bei der Schule. Abgegeben wird die Meldedatei (per E-Mail) und am Wettkampftag die unterschriebene Schülerliste. Kennung: '+esc(mt.code||"")+'</p></div>'; }).join("");
+    document.body.classList.add("blattdruck"); var weg=function(){ document.body.classList.remove("blattdruck"); window.removeEventListener("afterprint",weg); }; window.addEventListener("afterprint",weg); window.print(); setTimeout(weg,60000); }
   function laden(datei){
     var r=new FileReader(); r.onload=function(){ var h=document.getElementById("hinweis");
       try{ var m=JSON.parse(r.result); if(!m||m.format!=="badminton-meldung") throw 0;
         var neu=neueDaten(); Object.keys(neu.schule).forEach(function(f){ neu.schule[f]=String((m.schule||{})[f]||""); });
-        (m.mannschaften||[]).forEach(function(mt){ var t=neueMannschaft(mt.wk,parseInt(mt.nr,10)||1); t.betreuer=String(mt.betreuer||""); t.handy=String(mt.handy||"");
+        (m.mannschaften||[]).forEach(function(mt){ var t=neueMannschaft(mt.wk,parseInt(mt.nr,10)||1); if(/^[a-z0-9]{6,12}$/.test(mt.code||"")) t.code=mt.code; t.betreuer=String(mt.betreuer||""); t.handy=String(mt.handy||"");
           ALLE.filter(function(p){ return p[0][0]!=="E"; }).forEach(function(p){ var z=(mt.spieler||{})[p[0]]; if(z) t.spieler[p[0]]={nachname:String(z.nachname||""),vorname:String(z.vorname||""),jahrgang:z.jahrgang?String(z.jahrgang):""}; });
           if(mt.aufstellung){ var g=String(mt.aufstellung).split(","); t.aufst=spOf(t).map(function(_,i){ var ids=(g[i]||"").match(/[JM][1-5]/g)||[]; return [ids[0]||"",ids[1]||""]; }); }
           (mt.ersatz||[]).slice(0,2).forEach(function(z,i){ t.spieler["E"+(i+1)]={nachname:String(z.nachname||""),vorname:String(z.vorname||""),jahrgang:z.jahrgang?String(z.jahrgang):""}; });
           neu.mannschaften.push(t); });
-        daten=neu; merke(); wieder=""; seite(); h=document.getElementById("hinweis"); h.hidden=false; h.className="meldung"; h.textContent="Meldung geladen. Ihr könnt sie jetzt ändern und neu speichern.";
+        neu.letzte=m; daten=neu; merke(); wieder=""; seite(); zeigeQR(false); h=document.getElementById("hinweis"); h.hidden=false; h.className="meldung"; h.textContent="Meldung geladen. Ihr könnt sie jetzt ändern und neu speichern.";
       }catch(e){ h.hidden=false; h.className="meldung w"; h.textContent="Diese Datei ist keine Meldung aus diesem Meldebogen."; } };
     r.readAsText(datei);
   }
@@ -394,8 +459,9 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-s
       else if(act==="rl-sort"){ rlSort(T); }
       merke(); var y0=window.scrollY; zeichneTeams(); window.scrollTo(0,y0); }
     else if(act==="drucken") window.print();
+    else if(act==="blatt") blatt();
     else if(act==="leeren"){ if(b.getAttribute("data-sicher")!=="1"){ b.setAttribute("data-sicher","1"); b.textContent="Wirklich alle Eingaben löschen?"; setTimeout(function(){ b.removeAttribute("data-sicher"); b.textContent="🗑 Alle Eingaben löschen"; },4000); return; }
-      daten=neueDaten(); loeschen(); wieder=""; abgelaufen=""; seite();
+      daten=neueDaten(); loeschen(); wieder=""; abgelaufen=""; seite(); var qb=document.getElementById("qrbox"); if(qb) qb.remove();
       var h=document.getElementById("hinweis"); h.hidden=false; h.className="meldung"; h.textContent="Alle Eingaben auf diesem Computer sind gelöscht."; }
   });
   app.addEventListener("input",function(e){ var el=e.target;
