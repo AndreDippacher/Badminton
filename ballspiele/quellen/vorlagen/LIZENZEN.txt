@@ -1,0 +1,9 @@
+qrcode.min.js  – QR Code Generator for JavaScript, Copyright (c) 2009 Kazuhiko Arase, MIT License (https://opensource.org/licenses/MIT)
+jsQR.min.js    – jsQR, Copyright Cosmo Wolfe, Apache License 2.0 (https://www.apache.org/licenses/LICENSE-2.0)
+pdf-lib.min.js – pdf-lib, Copyright (c) 2019 Andrew Dillon, MIT License
+schuelerliste.pdf – Formular „Schülerliste“, Bayerisches Landesamt für Schule / Landesstelle für den Schulsport (unverändert, wird nur ausgefüllt)
+rangliste.pdf – Formular „Rangliste: Badminton“, Bayerisches Landesamt für Schule / Landesstelle für den Schulsport (unverändert, wird nur ausgefüllt)
+zettel.js / ziffern-modell.js – Ziffernerkennung für handschriftliche Laufzettel. Eigenes kleines Faltungsnetz, trainiert mit dem
+   Ziffern-Ausschnitt des npm-Pakets „mnist“ (Copyright (c) 2015 Juan Cazala, MIT License), der auf dem MNIST-Datensatz von
+   Yann LeCun, Corinna Cortes und Christopher J. C. Burges beruht. Ausgeliefert werden nur die trainierten Gewichte, keine Bilddaten.
+spielbogen.pdf – Formular „Badminton – Spielbogen“, Bayerisches Landesamt für Schule / Landesstelle für den Schulsport (unverändert, wird nur überdruckt)
