@@ -47,6 +47,13 @@ function vb6Fill(P1,P2,c,m,S){ const {T,X}=P1, me=c.meta; const pl=(sd,k)=>{ con
   const G=176.5; P2.T(S.w[0],G-9,180.5,12,{b:1,r:1}); P2.T(S.w[1],G+9,180.5,12,{b:1}); P2.T(S.balls[0],G-9,198.5,12,{b:1,r:1}); P2.T(S.balls[1],G+9,198.5,12,{b:1});
   const I=infoOf(m), kp=sd=>pNm(tmOf(c,m,sd).players.find(q=>q.ka)); [I.sr1,I.ka||kp(0),I.kb||kp(1),me.leiter].forEach((t,i)=>P2.T(t,337,[182,200.5,221.5,242.5][i],10,{w:155})); }
 
+/* Das Original besteht aus zwei Querseiten. Beide ausfüllen, an der Zeile 22/23 nahtlos aneinandersetzen und auf eine Hochkant-Seite A4 verkleinern */
+async function vb6Eins(doc,tpl,c,m,S){ const L=PDFLib, tmp=await L.PDFDocument.create(), f=await tmp.embedFont(L.StandardFonts.Helvetica), fb=await tmp.embedFont(L.StandardFonts.HelveticaBold); const [a,b]=await tmp.copyPages(tpl,[0,1]); tmp.addPage(a); tmp.addPage(b); const pa=pen(a,f,fb); pa.Wh(733,559,799,580.2); pa.T("21",763.6,567.9-2.6,10,{c:1,col:pa.black}); pa.T("22",763.6,580.2-2.6,10,{c:1,col:pa.black}); // der Fußtext „WK-Bogen VB“ des Originals liegt sonst über 21 und 22
+  vb6Fill(pa,pen(b,f,fb),c,m,S);
+  const H=595.2, X0=8, X1=808, O=[30,580.4], U=[31.6,280]; const src=await L.PDFDocument.load(await tmp.save()); const e=await doc.embedPages(src.getPages(),[O,U].map(([o,u])=>({left:X0,right:X1,top:H-o,bottom:H-u})));
+  const pg=doc.addPage([595.28,841.89]), k=(595.28-30)/(X1-X0), top=841.89-26; const h1=(O[1]-O[0])*k, h2=(U[1]-U[0])*k; pg.drawPage(e[0],{x:15,y:top-h1,width:(X1-X0)*k,height:h1}); pg.drawPage(e[1],{x:15,y:top-h1-h2,width:(X1-X0)*k,height:h2});
+  const note=infoOf(m).note; if(note){ const F=await doc.embedFont(L.StandardFonts.Helvetica), FB=await doc.embedFont(L.StandardFonts.HelveticaBold), P=pen(pg,F,FB); let y=26+h1+h2+22; P.T("Besondere Vorkommnisse",40,y,11,{b:1,col:P.black}); y+=16; note.split("\n").forEach(z=>{ let l=""; const raus=()=>{ if(y<825) P.T(l,40,y,10); y+=14; }; z.split(" ").forEach(w=>{ if(F.widthOfTextAtSize(P.clean(l+" "+w),10)>510){ raus(); l=w; } else l=(l+" "+w).trim(); }); raus(); }); } }
+
 /* ---------- Handball ---------- */
 const HY1=[159,180,200,221,241,261,282,302,322,343,363,383], HY2=[430,450,471,491,511,532,552,572,593,613,633,656], HYT=[159.5,180,200.5,221,241,261.5,282,302,322.5,343,363,383.5,407,430,450.5,471,491,511.5,532,552,572.5,593,613,633];
 function hbFill(P,c,m,S,seite){ const {T,X,Ln}=P, me=c.meta, R=c.rules, ev=m.p.ev; const nr=(sd,k)=>{ const q=tmOf(c,m,sd).players[k]; return q&&q.nr||"?"; };
@@ -99,10 +106,10 @@ function stateFor(c,m){ const r=resOf(c,m); if(r.S) return r.S; const R=c.rules;
 async function bogenDoc(list,opt={}){ const L=PDFLib, doc=await L.PDFDocument.create(), F=await doc.embedFont(L.StandardFonts.Helvetica), FB=await doc.embedFont(L.StandardFonts.HelveticaBold); const tpl={}; const get=async k=>tpl[k]||(tpl[k]=await L.PDFDocument.load(b64bytes(PDFB[k]))); const add=async(k,i=0)=>{ const [p]=await doc.copyPages(await get(k),[i]); doc.addPage(p); return pen(p,F,FB); };
   (opt.ende||[]).forEach(c=>endSeite(doc,F,FB,c));
   for(const {c,m} of list){ if(m.a==null||m.b==null) continue; const S=stateFor(c,m), leer=!m.p; if(leer) m.p={ev:[],info:{}}; const titel=`${wkText(c.wk,c.sex)} · ${tmOf(c,m,0).name} – ${tmOf(c,m,1).name}`;
-    if(c.sport==="vb"){ if(c.rules.f===6){ const a=await add("vb6",0), b=await add("vb6",1); vb6Fill(a,b,c,m,S); } else { const Fm=VBF[c.rules.f], n=Math.max(1,Math.ceil(S.sets.length/Fm.sets)); for(let i=0;i<n;i++) vbFill(await add(Fm.file),c,m,S,i,Fm); } }
+    if(c.sport==="vb"){ if(c.rules.f===6) await vb6Eins(doc,await get("vb6"),c,m,S); else { const Fm=VBF[c.rules.f], n=Math.max(1,Math.ceil(S.sets.length/Fm.sets)); for(let i=0;i<n;i++) vbFill(await add(Fm.file),c,m,S,i,Fm); } }
     else if(c.sport==="hb"){ const cnt=[0,0]; m.p.ev.forEach(e=>{ if(e[0]==="G"&&e[3]<=2) cnt[e[3]-1]++; }); const n=Math.max(1,Math.ceil(Math.max(...cnt)/23)); for(let i=0;i<n;i++) hbFill(await add("hb"),c,m,S,i); }
     else bbFill(await add("bb"),c,m,S);
-    if(c.sport!=="hb"&&infoOf(m).note) notizSeite(doc,F,FB,c,m,titel); if(leer) m.p=null; }
+    if(c.sport!=="hb"&&c.rules.f!==6&&infoOf(m).note) notizSeite(doc,F,FB,c,m,titel); if(leer) m.p=null; }
   return doc; }
 /* Endergebnis als eigene Seite */
 function endSeite(doc,F,FB,c){ let pg=doc.addPage([595.28,841.89]), P=pen(pg,F,FB); const k=P.black, L=PDFLib, gr=L.rgb(.4,.4,.4); const T=(t,x,y,s,o={})=>P.T(t,x,y,s,{col:k,...o}); let y=56; const fertig=c.matches.filter(m=>!annul(c,m)).every(m=>resOf(c,m).done);
