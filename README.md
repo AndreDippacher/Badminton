@@ -1,4 +1,6 @@
-# Badminton-Wettkampf (Schulsport Bayern)
+# Wettkampf-Programm Schulsport Bayern
+
+Badminton, Tischtennis, Volleyball, Handball und Basketball in einem Programm. Die Sportart wird oben umgeschaltet. Badminton und Tischtennis liegen im Hauptordner, die drei Ballsportarten in **ballspiele/** (Quelltexte: ballspiele/quellen, Bau mit `python3 bauen.py`).
 
 - **index.html** – Auswertung für die Zentrale (PC/Mac): Rahmendaten, Mannschaften, Spielbögen, Spielfelder, Endergebnis, Druck, Ergebnis-Scanner per Webcam
 - **zaehler.html** – Zähl-App für die iPads an den Feldern (wird über den Laufzettel-QR geöffnet)

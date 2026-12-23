@@ -312,9 +312,11 @@ video#scv{width:100%;max-height:50vh;border-radius:12px;background:#000;transfor
 .bzq{flex:none;width:44mm;height:44mm}
 .pg .meld td{height:9mm}
 .sch2{font-size:11px;font-weight:700;text-transform:none;opacity:.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:4px}
-#sportSw{display:inline-flex;margin-left:6px;border:1px solid rgba(255,255,255,.45);border-radius:999px;overflow:hidden;margin-right:8px;flex:none}
-#sportSw button{background:transparent;color:#fff;border:0;padding:6px 12px;font-weight:700;cursor:pointer;font-size:14px}
+#sportSw{display:inline-flex;margin-left:0;border:1px solid rgba(255,255,255,.45);border-radius:999px;overflow:hidden;margin-right:8px;flex:none}
+#sportSw{flex-wrap:nowrap;overflow-x:auto;max-width:100%}
+#sportSw button{background:transparent;color:#fff;border:0;padding:6px 10px;font-weight:700;cursor:pointer;font-size:14px;white-space:nowrap}
 #sportSw button.on{background:#fff;color:var(--acc)}
+@media(max-width:640px){#sportSw button{padding:8px 13px}#sportSw button:not(.on) .sl{display:none}}
 .hallbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 10px}
 .hchip{display:inline-flex;align-items:center;gap:7px;padding:6px 12px;border-radius:999px;border:2px solid var(--hd);background:#fff;color:var(--hi);cursor:pointer;font-size:14px;user-select:none}
 .hchip input{display:none}.hchip i{width:30px;height:16px;border-radius:9px;background:#ccc;position:relative;flex:none}
@@ -332,8 +334,8 @@ video#scv{width:100%;max-height:50vh;border-radius:12px;background:#000;transfor
     <button class="tbtn" id="bSave" title="Als Datei speichern">💾 Speichern</button>
     <button class="tbtn" id="bLoad" title="Datei öffnen">📂 Öffnen</button>
     <button class="tbtn" id="bPrint">🖨 Drucken</button>
-    <span class="sport" id="sportSw" title="Sportart wechseln"></span>
   </div>
+  <div style="margin-top:8px"><span class="sport" id="sportSw" title="Sportart wechseln"></span></div>
   <div class="compbar" id="compBar"></div>
   <div class="tabrow"><nav class="tabs" id="tabs">
     <button data-t="start">1 Rahmendaten</button>
@@ -661,7 +663,7 @@ function renderCompBar(){
   const hall=new Set(hallComps());
   const tt=isTT(C), hasO=DB.list.some(c=>isTT(c)!==tt&&!isBlank(c));
   const list=[...DB.list].filter(c=>isTT(c)===tt).filter(c=>!(DB.list.length===1&&isBlank(c))).sort((a,b)=>(b.meta.datum||"").localeCompare(a.meta.datum||"")||(a.created||0)-(b.created||0));
-  $("#sportSw").innerHTML=`<button class="${tt?"":"on"}" data-sport="bad" title="Badminton-Wettkämpfe">🏸 Badminton</button><button class="${tt?"on":""}" data-sport="tt" title="Tischtennis-Wettkämpfe">🏓 Tischtennis</button>`;
+  $("#sportSw").innerHTML=`<button class="${tt?"":"on"}" data-sport="bad" title="Badminton-Wettkämpfe">🏸<span class="sl"> Badminton</span></button><button class="${tt?"on":""}" data-sport="tt" title="Tischtennis-Wettkämpfe">🏓<span class="sl"> Tischtennis</span></button>`+[["vb","🏐","Volleyball"],["hb","🤾","Handball"],["bb","🏀","Basketball"]].map(([k,i,l])=>`<button data-ball="${k}" title="${l}-Wettkämpfe">${i}<span class="sl"> ${l}</span></button>`).join("");
   $("#compBar").innerHTML=`<span class="lbl">Wettkämpfe:</span>`+list.map(c=>{ const p=compProgress(c);
     const st=p.d===0?"noch nicht begonnen":p.d===p.t?"fertig ✓":`${p.d}/${p.t} Spiele`;
     return `<button class="cchip ${c===C?"on":""}" data-comp="${c.id}" title="${esc(compTitle(c))}${hall.has(c)&&hall.size>1?" – teilt sich die "+SPORT(c).felder+" mit den anderen 🔗-Wettkämpfen":""}"><b>${hall.size>1&&hall.has(c)?`<i style="display:inline-block;width:10px;height:10px;border-radius:3px;background:${cpal(c).bd};margin-right:5px"></i>🔗 `:""}${esc(c.meta.wk||"Neuer Wettkampf")}</b><span>${c.n} Mannsch. · ${c.meta.datum?deDate(c.meta.datum)+" · ":""}${st}</span></button>`; }).join("")
@@ -1411,13 +1413,15 @@ $("#meldIn").addEventListener("change", e=>{ const files=[...e.target.files]; e.
       if(d&&d.format==="badminton-wettkampf"){ const dt=new DataTransfer(); dt.items.add(f); const fi=$("#fileIn"); fi.files=dt.files; fi.dispatchEvent(new Event("change")); } else rest.push(f); }
     if(rest.length) importFiles(rest); }); })();
 async function importFiles(files){ let n=0;
-  const report=[];
+  const report=[], ball=[];
   for(const f of files){ const txt=await f.text(); let data=null; try{ data=JSON.parse(txt); }catch(_){}
+    if(BALL(data)){ ball.push([f.name||"Datei",txt]); continue; }
     if(data && data.format==="badminton-meldung"){ importMeldung(data,report); n+=(data.mannschaften||[]).length; continue; }
     if(data){ const arr = Array.isArray(data) ? data : (data.meldungen || [data]);
       arr.forEach(md=>{ if(!md || (!md.schule && !md.spieler)) return; const ti=freeTeamSlot(md.schule); if(ti<0) return; applyMeldung(ti,md); n++; }); }
     else { const ti=freeTeamSlot(""); if(ti<0) continue; applyTextList(ti, txt); n++; } }
   save(); render();
+  if(ball.length&&handOver(ball)) return;
   if(report.length) modal(`<h2>Meldungen importiert</h2>${report.map(r=>`<p class="${r.ok?"note info":"note"}">${r.ok?"✓":"⚠"} ${esc(r.t)}</p>`).join("")}<div class="row"><span class="sp"></span><button class="btn pri" data-x>OK</button></div>`);
   else toast(n?`${n} Meldung(en) übernommen`:"Keine passende Meldung gefunden");
 }
@@ -1445,8 +1449,9 @@ function exportFile(){
   document.body.appendChild(a); a.click(); setTimeout(()=>{URL.revokeObjectURL(a.href); a.remove();},1500); toast("Datei wird gespeichert");
 }
 $("#fileIn").addEventListener("change", async e=>{
-  const f=e.target.files[0]; e.target.value=""; if(!f) return;
-  try{ const d=JSON.parse(await f.text()); const all=(d.wettkaempfe&&d.wettkaempfe.length)?d.wettkaempfe:[d.wettkampf||d];
+  const f=e.target.files[0]; e.target.value=""; if(f) openWK(await f.text(),f.name); });
+function openWK(txt,name){
+  try{ const d=JSON.parse(txt); if(BALL(d)){ handOver([[name||"Datei",txt]]); return; } const all=(d.wettkaempfe&&d.wettkaempfe.length)?d.wettkaempfe:[d.wettkampf||d];
     if(!all.every(c=>c&&c.teams&&c.matches)) throw 0;
     const dup=all.filter(c=>DB.list.some(x=>x.id===c.id)); let over=true;
     if(dup.length) over=confirm(`${dup.length>1?"Diese Wettkämpfe sind":"Dieser Wettkampf ist"} schon vorhanden. Mit dem Stand aus der Datei überschreiben?\n(Abbrechen = zusätzlich als Kopie laden)`);
@@ -1456,7 +1461,7 @@ $("#fileIn").addEventListener("change", async e=>{
     const c=all.find(x=>d.wettkampf&&x.id===d.wettkampf.id)||all[0];
     DB.cur=c.id; C=c; view={tab:"result",match:null}; saveNow(); render(); toast(all.length>1?`${all.length} Wettkämpfe geladen`:"Wettkampf geladen");
   }catch(err){ alert("Die Datei konnte nicht gelesen werden."); }
-});
+}
 
 /* ================== Excel-Import (altes Auswertungsprogramm) ================== */
 async function unzip(buf){
@@ -1625,6 +1630,7 @@ async function openScanner(){
     setTimeout(tick,180); };
   const showScan=txt=>{ if(/^BMA[12]\|/.test(String(txt))) return showLineup(txt,out,()=>{ paused=false; },()=>{ paused=false; lastTxt=""; });
     const r=parseResult(txt);
+    if(/^BS(E1|M1|P)\|/.test(String(txt))) r.err="Dieser Code gehört zu Volleyball, Handball oder Basketball. Bitte oben die Sportart umschalten und dort scannen.";
     if(r.err){ out.innerHTML=`<p class="note">${esc(r.err)}</p>`; setTimeout(()=>{ paused=false; lastTxt=""; },1500); return; }
     const {c,mi,gi,sets}=r; const m=c.matches[mi], g=m.games[gi];
     if(r.moved) setTimeout(()=>{ const o=out.querySelector(".card"); if(o) o.insertAdjacentHTML("afterbegin",`<p class="note info" style="margin-top:0">QR stammt von vor der Auslosung – richtig zugeordnet.</p>`); },0);
@@ -2452,8 +2458,17 @@ function prMeld(){
   return h;
 }
 
+/* ================== Volleyball, Handball, Basketball (Ordner ballspiele) ================== */
+const BALL=o=>o&&/^ballspiele-/.test(o.format||"");
+function toBall(k){ saveNow(); location.href="ballspiele/index.html"+(k?"?s="+k:""); }
+/* Datei aus dem Ballsport-Teil: dorthin weiterreichen statt abweisen */
+function handOver(files){ try{ sessionStorage.setItem("wk:import",JSON.stringify(files)); toBall(""); return true; }catch(e){ alert("Diese Datei gehört zu Volleyball, Handball oder Basketball. Bitte oben umschalten und dort öffnen."); return false; } }
+document.addEventListener("click",e=>{ const b=e.target.closest("[data-ball]"); if(b) toBall(b.dataset.ball); });
 /* ================== Start ================== */
 load(); render();
+{ const q=new URLSearchParams(location.search).get("s"); if(q){ try{ history.replaceState(null,"",location.pathname+location.hash); }catch(e){} const b=q==="tt"||q==="bad"?document.querySelector(`#sportSw [data-sport="${q}"]`):null; if(b&&!b.classList.contains("on")) b.click(); }
+  let h=null; try{ h=JSON.parse(sessionStorage.getItem("wk:import")); sessionStorage.removeItem("wk:import"); }catch(e){}
+  if(Array.isArray(h)&&h.length){ const m=[]; h.forEach(([n,t])=>{ let o=null; try{ o=JSON.parse(t); }catch(e){} if(o&&o.format==="badminton-meldung") m.push({name:n,text:async()=>t}); else openWK(t); }); if(m.length) importFiles(m); } }
 window.addEventListener("beforeunload", saveNow);
 if("serviceWorker" in navigator && location.protocol==="https:") navigator.serviceWorker.register("sw.js").catch(()=>{});
 window.BM={table,matchRes,gameRes,fromExcel,readXlsx,get C(){return C;}, DB:()=>DB};
